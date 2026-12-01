@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blox Hub - 42 Experiencias Multijugador</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { overflow: hidden; background: #0f172a; color: #f8fafc; user-select: none; touch-action: none; }
+
+    /* Pantalla inicial */
+    #introScreen {
+      position: fixed; inset: 0; z-index: 40;
+      background: radial-gradient(circle at top, #1e293b, #090d16);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .login-box {
+      width: 100%; max-width: 375px; background: #161b26;
+      border: 1px solid #2a3346; border-radius: 18px; padding: 26px;
+      display: flex; flex-direction: column; gap: 15px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .login-box h1 { font-size: 1.85rem; text-align: center; letter-spacing: 1px; color: #38bdf8; }
+    .login-box p { font-size: 0.9rem; color: #94a3b8; text-align: center; }
+    .login-box input[type="text"] {
+      padding: 12px 14px; border-radius: 10px; border: 1px solid #2a3346;
+      background: #0d1117; color: #fff; font-size: 1rem; outline: none;
+    }
+    .color-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.95rem; color: #cbd5e1; }
+    .btn-primary {
+      padding: 14px; border: none; border-radius: 12px; background: #2563eb;
+      color: #fff; font-size: 1.05rem; font-weight: 800; cursor: pointer;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+
+    /* Menú principal */
+    #hubMenu {
+      position: fixed; inset: 0; z-index: 30;
+      display: none; grid-template-columns: 205px 1fr; grid-template-rows: 60px 1fr;
+      background: #f3f4f6; color: #111827; touch-action: auto;
+    }
+    .topbar {
+      grid-column: 1 / -1; background: #ffffff; border-bottom: 1px solid #e5e7eb;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px;
+    }
+    .brand { font-weight: 900; font-size: 1.15rem; color: #111827; white-space: nowrap; }
+    .search-wrap { flex: 1; max-width: 430px; }
+    .search-wrap input {
+      width: 100%; padding: 8px 14px; border-radius: 999px; border: 1px solid #d1d5db;
+      background: #f9fafb; color: #111827; font-size: 0.9rem; outline: none;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .robux-pill {
+      background: #ecfdf5; border: 1px solid #10b981; color: #047857;
+      padding: 5px 11px; border-radius: 999px; font-weight: 900; font-size: 0.85rem; white-space: nowrap;
+    }
+    .user-badge {
+      display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.88rem; white-space: nowrap;
+    }
+    .user-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #111827; }
+
+    .sidebar {
+      background: #ffffff; border-right: 1px solid #e5e7eb;
+      padding: 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .nav-btn {
+      width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px;
+      border: none; background: transparent; color: #374151; font-weight: 700;
+      font-size: 0.9rem; cursor: pointer;
+    }
+    .nav-btn:hover { background: #f3f4f6; }
+    .nav-btn.active { background: #111827; color: #ffffff; }
+
+    .main-content { padding: 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .section-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .section-title { font-size: 1.25rem; font-weight: 900; color: #111827; }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid #d1d5db;
+      background: #fff; font-size: 0.8rem; font-weight: 700; cursor: pointer; color: #374151;
+    }
+    .pill.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+    .games-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 14px;
+      padding-bottom: 40px;
+    }
+    .game-card {
+      background: #ffffff; border-radius: 12px; overflow: hidden;
+      border: 1px solid #e5e7eb; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex; flex-direction: column; transition: transform 0.15s ease;
+    }
+    .game-card:hover { transform: translateY(-2px); }
+    .game-thumb { height: 112px; width: 100%; overflow: hidden; background: #1e293b; }
+    .game-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .game-body {
+      padding: 10px; display: flex; flex-direction: column; gap: 6px;
+      flex: 1; justify-content: space-between;
+    }
+    .game-name { font-weight: 800; font-size: 0.94rem; color: #111827; line-height: 1.2; }
+    .game-meta { font-size: 0.76rem; color: #6b7280; }
+    .play-game-btn {
+      margin-top: 4px; width: 100%; padding: 8px; border: none; border-radius: 8px;
+      background: #16a34a; color: #fff; font-weight: 800; font-size: 0.88rem; cursor: pointer;
+    }
+    .play-game-btn:hover { background: #15803d; }
+
+    /* Catálogo de Avatares: Comprar + Personalizar + Misiones */
+    #avatarsPanel, #settingsPanel { display: none; padding-bottom: 40px; }
+    .avatars-top-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .mode-switch { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mode-btn {
+      padding: 8px 16px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #ffffff; color: #1f2937; font-weight: 800; font-size: 0.88rem; cursor: pointer;
+    }
+    .mode-btn.active { background: #2563eb; color: #ffffff; border-color: #2563eb; }
+    .quests-btn {
+      padding: 8px 14px; border-radius: 999px; border: none;
+      background: #10b981; color: #fff; font-weight: 800; font-size: 0.84rem; cursor: pointer;
+    }
+    .quests-btn:hover { background: #059669; }
+
+    .item-type-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .shop-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px;
+    }
+    .shop-card {
+      background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 7px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .item-swatch {
+      width: 58px; height: 58px; border-radius: 14px; border: 2px solid rgba(15,23,42,0.12);
+      display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+    }
+    .item-cat-tag { font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; }
+    .item-title { font-weight: 800; font-size: 0.9rem; color: #111827; text-align: center; }
+    .item-price { font-size: 0.8rem; font-weight: 800; color: #047857; }
+    .item-btn {
+      width: 100%; padding: 8px; border: none; border-radius: 8px;
+      font-weight: 800; font-size: 0.83rem; cursor: pointer; color: #fff;
+    }
+    .btn-buy { background: #2563eb; }
+    .btn-equip { background: #16a34a; }
+    .btn-equipped { background: #4b5563; cursor: default; }
+
+    .customize-box {
+      display: none; background: #ffffff; border: 1px solid #e5e7eb;
+      border-radius: 14px; padding: 16px; max-width: 680px;
+      flex-direction: column; gap: 14px;
+    }
+    .custom-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
+    }
+    .custom-field {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .custom-field label { font-size: 0.82rem; font-weight: 800; color: #334155; }
+    .custom-field select, .custom-field input[type="color"] {
+      width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #fff; font-weight: 700; color: #0f172a;
+    }
+
+    #settingsPanel {
+      background: #ffffff; border: 1px solid #e5e7eb;
+      border-radius: 12px; padding: 18px; max-width: 520px;
+    }
+    .setting-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 0; border-bottom: 1px solid #f1f5f9; gap: 12px;
+    }
+    .setting-item:last-child { border-bottom: none; }
+    .setting-item label { font-weight: 600; color: #1f2937; font-size: 0.92rem; }
+
+    @media (max-width: 700px) {
+      #hubMenu { grid-template-columns: 1fr; grid-template-rows: 56px 46px 1fr; }
+      .sidebar {
+        flex-direction: row; border-right: none; border-bottom: 1px solid #e5e7eb;
+        padding: 6px 10px; overflow-x: auto;
+      }
+      .nav-btn { width: auto; padding: 6px 12px; text-align: center; white-space: nowrap; }
+      .games-grid, .shop-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .game-thumb { height: 95px; }
+      .user-badge span:last-child { display: none; }
+    }
+
+    /* HUD dentro del juego */
+    #robloxMenuBtn {
+      position: fixed; top: 10px; left: 10px; z-index: 15;
+      width: 40px; height: 40px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      font-size: 1.2rem; font-weight: 900; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+    }
+
+    #gameHudBar {
+      position: fixed; top: 10px; right: 10px; z-index: 14;
+      display: none; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .hud-chip {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.18);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 800; color: #fff;
+    }
+    #hudQuest {
+      position: fixed; top: 52px; right: 10px; z-index: 14; display: none;
+      background: rgba(16, 185, 129, 0.92); color: #fff;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+    }
+    #hudMission {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 12;
+      display: none; background: rgba(15, 23, 42, 0.82); color: #f8fafc;
+      padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      text-align: center; max-width: 90vw; pointer-events: none;
+    }
+
+    /* Pausa */
+    #inGameModal {
+      position: fixed; inset: 0; z-index: 35;
+      background: rgba(9, 13, 22, 0.75); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pause-card {
+      width: 100%; max-width: 340px; background: #1e2433;
+      border: 1px solid #334155; border-radius: 16px; padding: 22px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .pause-header {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #334155; padding-bottom: 10px;
+    }
+    .pause-btn {
+      width: 100%; padding: 12px; border-radius: 10px; border: none;
+      font-size: 0.95rem; font-weight: 800; cursor: pointer;
+    }
+    .btn-resume { background: #334155; color: #fff; }
+    .btn-reset { background: #f59e0b; color: #111827; }
+    .btn-leave { background: #ef4444; color: #fff; }
+
+    /* Chat compacto */
+    #chatBox {
+      position: fixed; top: 10px; left: 58px; width: 230px; z-index: 12;
+      display: none; flex-direction: column; gap: 4px;
+    }
+    #messages {
+      height: 92px; overflow-y: auto; background: rgba(0,0,0,0.45);
+      border-radius: 8px; padding: 6px 8px; color: white; font-size: 0.78rem;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    #chatForm { display: flex; }
+    #chatInput {
+      width: 100%; padding: 6px 8px; border-radius: 6px; border: none;
+      background: rgba(0,0,0,0.68); color: white; font-size: 0.8rem;
+    }
+    @media (max-width: 700px) {
+      #chatBox { width: 175px; }
+      #messages { height: 68px; font-size: 0.72rem; }
+      #hudMission { bottom: 168px; font-size: 0.74rem; }
+    }
+
+    /* Controles táctiles para celular */
+    #mobileControls {
+      position: fixed; bottom: 16px; left: 14px; right: 14px; display: none;
+      justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 14;
+    }
+    .dpad { display: grid; grid-template-columns: repeat(3, 48px); gap: 5px; pointer-events: auto; }
+    .btn-touch {
+      width: 48px; height: 48px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(15, 23, 42, 0.55); color: white; font-size: 1.15rem; font-weight: bold;
+    }
+    .btn-touch:active { background: rgba(56, 189, 248, 0.7); }
+    .action-pad { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; }
+    .action-row { display: flex; gap: 8px; }
+    .btn-act {
+      padding: 0 14px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(37, 99, 235, 0.78); color: white; font-weight: 800; font-size: 0.82rem;
+    }
+    .btn-jump {
+      width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      background: rgba(22, 163, 74, 0.82); color: white; font-weight: 900; font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pantalla inicial -->
+  <div id="introScreen">
+    <div class="login-box">
+      <h1>BLOX STUDIO</h1>
+      <p>42 experiencias grandes, Robux por misiones y catálogo con tienda y personalización.</p>
+      <input type="text" id="playerName" placeholder="Tu nombre..." maxlength="15" />
+      <div class="color-row">
+        <span>Color de ropa inicial:</span>
+        <input type="color" id="playerColor" value="#00a2ff" />
+      </div>
+      <button id="playBtn" class="btn-primary">ENTRAR AL HUB</button>
+    </div>
+  </div>
+
+  <!-- Menú principal -->
+  <div id="hubMenu">
+    <header class="topbar">
+      <div class="brand">RBLX HUB</div>
+      <div class="search-wrap">
+        <input type="text" id="gameSearch" placeholder="Buscar entre 42 experiencias..." />
+      </div>
+      <div class="topbar-right">
+        <div class="robux-pill" id="hubRobux">💎 R$ 300</div>
+        <div class="user-badge">
+          <span class="user-dot" id="hudColorDot"></span>
+          <span id="hudPlayerName">Jugador</span>
+        </div>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <button class="nav-btn active" id="navHome">Experiencias (42)</button>
+      <button class="nav-btn" id="navAvatars">Catálogo Avatar</button>
+      <button class="nav-btn" id="navSettings">Ajustes</button>
+    </aside>
+
+    <main class="main-content">
+      <div id="gamesView">
+        <div class="section-header">
+          <h2 class="section-title" id="gamesHeading">Experiencias Destacadas (42)</h2>
+          <div class="filter-pills" id="categoryPills">
+            <button class="pill active" data-cat="TODOS">Todas</button>
+            <button class="pill" data-cat="ROLEPLAY">Ciudad / Autos</button>
+            <button class="pill" data-cat="HUEVO">Roba un Huevo</button>
+            <button class="pill" data-cat="OBBY">Mega Obby</button>
+            <button class="pill" data-cat="ARENA">Arena / Lava</button>
+          </div>
+        </div>
+        <div class="games-grid" id="gamesGrid"></div>
+      </div>
+
+      <div id="avatarsPanel">
+        <div class="avatars-top-bar">
+          <div class="mode-switch">
+            <button class="mode-btn active" id="modeBuyBtn">🛒 Comprar Ropa y Accesorios</button>
+            <button class="mode-btn" id="modeCustomBtn">🎨 Personalizar Avatar</button>
+          </div>
+          <button class="quests-btn" id="openQuestsBtn">🎯 Misiones R$</button>
+        </div>
+
+        <div id="questsSubView" style="display:none;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:16px;max-width:680px;flex-direction:column;gap:10px;margin-bottom:14px;">
+          <h3 style="font-size:1.05rem;font-weight:900;color:#0f172a;">Misiones para ganar Robux (R$)</h3>
+          <p style="font-size:0.86rem;color:#475569;">Completa estas misiones dentro de las experiencias para sumar Robux a tu cuenta:</p>
+          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🏙️ Ciudad / Autos: Junta 10 monedas → <strong>+120 R$</strong></div>
+          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🥚 Roba un Huevo: Anota 1 punto en la base verde → <strong>+150 R$</strong></div>
+          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🏃 Mega Obby: Llega a la cima alta → <strong>+180 R$</strong></div>
+          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🔥 Arena / Lava: Junta 8 monedas → <strong>+140 R$</strong></div>
+        </div>
+
+        <div id="buySubView">
+          <div class="item-type-pills" id="itemTypePills">
+            <button class="pill active" data-type="ALL">Todo</button>
+            <button class="pill" data-type="HAT">Sombreros</button>
+            <button class="pill" data-type="SHIRT">Ropa</button>
+            <button class="pill" data-type="SHOES">Zapatos</button>
+            <button class="pill" data-type="GEAR">Accesorios</button>
+          </div>
+          <div class="shop-grid" id="shopGrid"></div>
+        </div>
+
+        <div class="customize-box" id="customSubView">
+          <h3 style="font-size:1.05rem;font-weight:900;color:#0f172a;">Personaliza tu estilo en detalle</h3>
+          <div class="custom-grid">
+            <div class="custom-field">
+              <label for="customSkinColor">Color de piel</label>
+              <input type="color" id="customSkinColor" value="#fde047" />
+            </div>
+            <div class="custom-field">
+              <label for="customTorsoColor">Color de camisa / torso</label>
+              <input type="color" id="customTorsoColor" value="#00a2ff" />
+            </div>
+            <div class="custom-field">
+              <label for="customLegsColor">Color de pantalón / piernas</label>
+              <input type="color" id="customLegsColor" value="#1e3a8a" />
+            </div>
+            <div class="custom-field">
+              <label for="equipHatSelect">Sombrero equipado</label>
+              <select id="equipHatSelect"></select>
+            </div>
+            <div class="custom-field">
+              <label for="equipShirtSelect">Ropa / estampado equipado</label>
+              <select id="equipShirtSelect"></select>
+            </div>
+            <div class="custom-field">
+              <label for="equipShoesSelect">Zapatos equipados</label>
+              <select id="equipShoesSelect"></select>
+            </div>
+            <div class="custom-field">
+              <label for="equipGearSelect">Accesorio en espalda</label>
+              <select id="equipGearSelect"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="settingsPanel">
+        <h2 class="section-title">Ajustes de PC y Celular</h2>
+        <div class="setting-item">
+          <label for="fogToggle">Niebla ambiental en 3D</label>
+          <input type="checkbox" id="fogToggle" checked />
+        </div>
+        <div class="setting-item">
+          <label for="speedRange">Velocidad de personaje</label>
+          <input type="range" id="speedRange" min="14" max="36" value="22" />
+        </div>
+        <div class="setting-item">
+          <label for="sensRange">Sensibilidad de cámara (dedo / mouse)</label>
+          <input type="range" id="sensRange" min="3" max="16" value="8" />
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- HUD en partida -->
+  <button id="robloxMenuBtn" title="Menú (Esc)">☰</button>
+  <div id="gameHudBar">
+    <div class="hud-chip" id="hudRobux">💎 R$ 300</div>
+    <div class="hud-chip" id="hudCoins">🪙 0</div>
+    <div class="hud-chip" id="hudScore">🏆 0 pts</div>
+  </div>
+  <div id="hudQuest">🎯 Misión R$: cargando...</div>
+  <div id="hudMission">Desliza el dedo o arrastra mouse para girar cámara</div>
+
+  <!-- Ventana de pausa -->
+  <div id="inGameModal">
+    <div class="pause-card">
+      <div class="pause-header">
+        <h3 id="pauseGameTitle">Menú de la Experiencia</h3>
+        <span>ESC</span>
+      </div>
+      <button class="pause-btn btn-resume" id="resumeBtn">Reanudar</button>
+      <button class="pause-btn btn-reset" id="resetCharBtn">Reiniciar personaje</button>
+      <button class="pause-btn btn-leave" id="leaveGameBtn">Salir al menú</button>
+    </div>
+  </div>
+
+  <div id="chatBox">
+    <div id="messages"></div>
+    <form id="chatForm">
+      <input type="text" id="chatInput" placeholder="Chat..." autocomplete="off" />
+    </form>
+  </div>
+
+  <!-- Controles táctiles para celular -->
+  <div id="mobileControls">
+    <div class="dpad">
+      <div></div><button class="btn-touch" data-key="KeyW">▲</button><div></div>
+      <button class="btn-touch" data-key="KeyA">◀</button>
+      <button class="btn-touch" data-key="KeyS">▼</button>
+      <button class="btn-touch" data-key="KeyD">▶</button>
+    </div>
+    <div class="action-pad">
+      <div class="action-row">
+        <button class="btn-act" id="sprintTouch">CORRER</button>
+        <button class="btn-act" id="actionTouch">AUTO / E</button>
+      </div>
+      <button class="btn-jump" id="jumpTouch">SALTAR</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

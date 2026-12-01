@@ -1,0 +1,1352 @@
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x7dd3fc);
+const fog = new THREE.Fog(0x7dd3fc, 110, 440);
+scene.fog = fog;
+
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1500);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+scene.add(ambientLight);
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.92);
+dirLight.position.set(100, 150, 100);
+dirLight.castShadow = true;
+scene.add(dirLight);
+
+function makeCoverImage(title, tag, c1, c2, accent) {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="400" height="220" viewBox="0 0 400 220">
+      <defs>
+        <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${c1}"/>
+          <stop offset="100%" stop-color="${c2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="400" height="220" fill="url(#g)"/>
+      <circle cx="330" cy="48" r="52" fill="${accent}" opacity="0.28"/>
+      <polygon points="30,175 105,90 180,175" fill="${accent}" opacity="0.45"/>
+      <rect x="215" y="108" width="65" height="67" rx="10" fill="#ffffff" opacity="0.18"/>
+      <rect x="295" y="126" width="48" height="49" rx="8" fill="#ffffff" opacity="0.25"/>
+      <rect x="16" y="15" width="126" height="26" rx="13" fill="rgba(0,0,0,0.48)"/>
+      <text x="79" y="33" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${tag}</text>
+      <text x="18" y="202" fill="#ffffff" font-family="sans-serif" font-size="21" font-weight="900">${title}</text>
+    </svg>
+  `.trim();
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function createStudTexture(baseHex) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = 'rgba(0,0,0,0.14)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 124, 124);
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.beginPath();
+  ctx.arc(36, 36, 14, 0, Math.PI * 2);
+  ctx.arc(92, 36, 14, 0, Math.PI * 2);
+  ctx.arc(36, 92, 14, 0, Math.PI * 2);
+  ctx.arc(92, 92, 14, 0, Math.PI * 2);
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+const RAW_GAMES = [
+  { id: 'ciudad_central_rp', title: 'Ciudad Central RP', cat: 'ROLEPLAY', mode: 'city', c1: '#0284c7', c2: '#16a34a', acc: '#facc15', sky: 0x7dd3fc, ground: '#4ade80' },
+  { id: 'roba_huevo_1', title: 'Roba un Huevo: Arena Gigante', cat: 'HUEVO', mode: 'egg', c1: '#d97706', c2: '#7c2d12', acc: '#fde047', sky: 0x93c5fd, ground: '#86efac' },
+  { id: 'mega_obby_1', title: 'Mega Obby Arcoíris Extremo', cat: 'OBBY', mode: 'obby', c1: '#16a34a', c2: '#0284c7', acc: '#facc15', sky: 0x7dd3fc, ground: '#4ade80' },
+  { id: 'autopista_turbo', title: 'Autopista y Rampas Turbo', cat: 'ROLEPLAY', mode: 'city', c1: '#dc2626', c2: '#1e293b', acc: '#38bdf8', sky: 0xbae6fd, ground: '#64748b' },
+  { id: 'roba_huevo_neon', title: 'Roba un Huevo: Neón Cyber', cat: 'HUEVO', mode: 'egg', c1: '#4f46e5', c2: '#090d16', acc: '#22d3ee', sky: 0x1e1b4b, ground: '#312e81' },
+  { id: 'lava_floor', title: 'El Piso es Lava: Torres Altas', cat: 'ARENA', mode: 'lava', c1: '#b91c1c', c2: '#450a0a', acc: '#fb923c', sky: 0x451a1a, ground: '#ef4444' },
+  { id: 'ciudad_millonarios', title: 'Mansiones y Bulevar RP', cat: 'ROLEPLAY', mode: 'city', c1: '#059669', c2: '#065f46', acc: '#fde047', sky: 0x7dd3fc, ground: '#34d399' },
+  { id: 'roba_huevo_pirata', title: 'Roba un Huevo del Corsario', cat: 'HUEVO', mode: 'egg', c1: '#0369a1', c2: '#0f766e', acc: '#fde68a', sky: 0x7dd3fc, ground: '#fde047' },
+  { id: 'parkour_cielo', title: 'Parkour en las Nubes 2', cat: 'OBBY', mode: 'obby', c1: '#6366f1', c2: '#ec4899', acc: '#67e8f9', sky: 0x38bdf8, ground: '#e0f2fe' },
+  { id: 'torres_guerra', title: 'Fortaleza de 12 Torres', cat: 'ARENA', mode: 'arena', c1: '#ea580c', c2: '#991b1b', acc: '#fde047', sky: 0xfdba74, ground: '#94a3b8' },
+  { id: 'costa_paseo_rp', title: 'Costa y Paseo RP', cat: 'ROLEPLAY', mode: 'city', c1: '#0ea5e9', c2: '#eab308', acc: '#ffffff', sky: 0x7dd3fc, ground: '#fef08a' },
+  { id: 'roba_huevo_lava', title: 'Roba un Huevo del Volcán', cat: 'HUEVO', mode: 'egg', c1: '#991b1b', c2: '#1f2937', acc: '#f97316', sky: 0x7f1d1d, ground: '#475569' },
+  { id: 'obby_galaxia', title: 'Obby Espacial Galaxia', cat: 'OBBY', mode: 'obby', c1: '#090d16', c2: '#581c87', acc: '#e879f9', sky: 0x090d16, ground: '#1e1b4b' },
+  { id: 'circuito_f1', title: 'Gran Circuito de Velocidad', cat: 'ROLEPLAY', mode: 'city', c1: '#1d4ed8', c2: '#111827', acc: '#facc15', sky: 0x93c5fd, ground: '#4ade80' },
+  { id: 'obby_dulces', title: 'Obby Mundo de Dulces', cat: 'OBBY', mode: 'obby', c1: '#ec4899', c2: '#f43f5e', acc: '#fef08a', sky: 0xfbcfe8, ground: '#f9a8d4' },
+  { id: 'roba_huevo_castillo', title: 'Roba un Huevo Medieval', cat: 'HUEVO', mode: 'egg', c1: '#78350f', c2: '#374151', acc: '#fbbf24', sky: 0x93c5fd, ground: '#86efac' },
+  { id: 'supervivencia_tsunami', title: 'Escape de Lava Rápida', cat: 'ARENA', mode: 'lava', c1: '#dc2626', c2: '#ea580c', acc: '#fef08a', sky: 0xfca5a5, ground: '#ef4444' },
+  { id: 'ciudad_nocturna', title: 'Ciudad Neón Nocturna RP', cat: 'ROLEPLAY', mode: 'city', c1: '#312e81', c2: '#0f172a', acc: '#22d3ee', sky: 0x0f172a, ground: '#1e293b' },
+  { id: 'obby_ninja', title: 'Entrenamiento Ninja Obby', cat: 'OBBY', mode: 'obby', c1: '#1f2937', c2: '#b91c1c', acc: '#facc15', sky: 0xd1d5db, ground: '#9ca3af' },
+  { id: 'arena_coliseo', title: 'Coliseo Gigante de Saltos', cat: 'ARENA', mode: 'arena', c1: '#d97706', c2: '#78350f', acc: '#fef08a', sky: 0xfde68a, ground: '#eab308' },
+  { id: 'pueblo_nevado', title: 'Pueblo Nevado RP', cat: 'ROLEPLAY', mode: 'city', c1: '#38bdf8', c2: '#94a3b8', acc: '#ffffff', sky: 0xe0f2fe, ground: '#f8fafc' },
+  { id: 'roba_huevo_selva', title: 'Roba un Huevo Selva', cat: 'HUEVO', mode: 'egg', c1: '#15803d', c2: '#14532d', acc: '#facc15', sky: 0x86efac, ground: '#22c55e' },
+  { id: 'obby_imposible', title: 'Torre del Infierno Obby', cat: 'OBBY', mode: 'obby', c1: '#7f1d1d', c2: '#312e81', acc: '#f43f5e', sky: 0x1e1b4b, ground: '#334155' },
+  { id: 'carrera_desierto', title: 'Rally del Desierto', cat: 'ROLEPLAY', mode: 'city', c1: '#ea580c', c2: '#a16207', acc: '#fef08a', sky: 0xfde68a, ground: '#facc15' },
+  { id: 'obby_agua', title: 'Parque Acuático Obby', cat: 'OBBY', mode: 'obby', c1: '#0284c7', c2: '#06b6d4', acc: '#fef08a', sky: 0x7dd3fc, ground: '#38bdf8' },
+  { id: 'arena_isla', title: 'Islas Flotantes Arena', cat: 'ARENA', mode: 'arena', c1: '#0d9488', c2: '#1d4ed8', acc: '#a7f3d0', sky: 0xbae6fd, ground: '#4ade80' },
+  { id: 'distrito_escolar', title: 'Distrito Escolar y Ciudad', cat: 'ROLEPLAY', mode: 'city', c1: '#2563eb', c2: '#f59e0b', acc: '#ffffff', sky: 0x7dd3fc, ground: '#4ade80' },
+  { id: 'roba_huevo_futuro', title: 'Roba un Huevo Cyber', cat: 'HUEVO', mode: 'egg', c1: '#0891b2', c2: '#1e1b4b', acc: '#f472b6', sky: 0x0f172a, ground: '#334155' },
+  { id: 'obby_bloques', title: 'Parkour Bloques 3D', cat: 'OBBY', mode: 'obby', c1: '#16a34a', c2: '#78350f', acc: '#4ade80', sky: 0x7dd3fc, ground: '#22c55e' },
+  { id: 'arena_fortaleza', title: 'Asalto a la Fortaleza', cat: 'ARENA', mode: 'arena', c1: '#4b5563', c2: '#1f2937', acc: '#fbbf24', sky: 0x93c5fd, ground: '#86efac' },
+  { id: 'obby_arcoiris_2', title: 'Super Obby Mega Salto', cat: 'OBBY', mode: 'obby', c1: '#8b5cf6', c2: '#ec4899', acc: '#facc15', sky: 0x7dd3fc, ground: '#4ade80' },
+  { id: 'mundo_libre', title: 'Mundo Libre Gigante', cat: 'ROLEPLAY', mode: 'city', c1: '#10b981', c2: '#3b82f6', acc: '#fde047', sky: 0x7dd3fc, ground: '#4ade80' },
+  { id: 'ciudad_policia', title: 'Comisaría y Autos RP', cat: 'ROLEPLAY', mode: 'city', c1: '#1e3a8a', c2: '#0284c7', acc: '#facc15', sky: 0x7dd3fc, ground: '#4ade80' },
+  { id: 'roba_huevo_glaciar', title: 'Roba un Huevo Glaciar', cat: 'HUEVO', mode: 'egg', c1: '#0284c7', c2: '#cbd5e1', acc: '#fef08a', sky: 0xe0f2fe, ground: '#f8fafc' },
+  { id: 'obby_selva_2', title: 'Templo de la Selva Obby', cat: 'OBBY', mode: 'obby', c1: '#15803d', c2: '#a16207', acc: '#fde047', sky: 0x86efac, ground: '#22c55e' },
+  { id: 'lava_volcan_2', title: 'Volcán en Erupción', cat: 'ARENA', mode: 'lava', c1: '#7f1d1d', c2: '#c2410c', acc: '#fde047', sky: 0x451a1a, ground: '#ef4444' },
+  { id: 'ciudad_resort', title: 'Resort y Pistas RP', cat: 'ROLEPLAY', mode: 'city', c1: '#06b6d4', c2: '#f59e0b', acc: '#ffffff', sky: 0x7dd3fc, ground: '#fde047' },
+  { id: 'roba_huevo_espacio', title: 'Roba un Huevo Lunar', cat: 'HUEVO', mode: 'egg', c1: '#1e1b4b', c2: '#090d16', acc: '#38bdf8', sky: 0x090d16, ground: '#334155' },
+  { id: 'obby_cristal', title: 'Cueva de Cristal Obby', cat: 'OBBY', mode: 'obby', c1: '#0e7490', c2: '#6366f1', acc: '#67e8f9', sky: 0xbae6fd, ground: '#93c5fd' },
+  { id: 'arena_titanes', title: 'Arena de Titanes', cat: 'ARENA', mode: 'arena', c1: '#991b1b', c2: '#1e293b', acc: '#facc15', sky: 0xfdba74, ground: '#94a3b8' },
+  { id: 'ciudad_metro', title: 'Metrópolis Central RP', cat: 'ROLEPLAY', mode: 'city', c1: '#334155', c2: '#0284c7', acc: '#22d3ee', sky: 0xbae6fd, ground: '#64748b' },
+  { id: 'roba_huevo_final', title: 'Roba un Huevo Supremo', cat: 'HUEVO', mode: 'egg', c1: '#b45309', c2: '#4c1d95', acc: '#fde047', sky: 0x312e81, ground: '#4ade80' }
+];
+
+const GAMES_CATALOG = RAW_GAMES.map((g, idx) => ({
+  ...g,
+  seed: idx + 1,
+  rating: `${91 + (idx % 8)}% · ${g.cat}`,
+  cover: makeCoverImage(g.title, g.cat, g.c1, g.c2, g.acc)
+}));
+
+const SHOP_ITEMS = [
+  { id: 'hat_none', type: 'HAT', catLabel: 'Sombrero', name: 'Sin Sombrero', price: 0, color: '#cbd5e1', icon: '🙂', style: 'none' },
+  { id: 'hat_cap_red', type: 'HAT', catLabel: 'Sombrero', name: 'Gorra Deportiva Roja', price: 70, color: '#ef4444', icon: '🧢', style: 'cap' },
+  { id: 'hat_cap_blue', type: 'HAT', catLabel: 'Sombrero', name: 'Gorra Azul Pro', price: 85, color: '#2563eb', icon: '🧢', style: 'cap' },
+  { id: 'hat_crown', type: 'HAT', catLabel: 'Sombrero', name: 'Corona Real Dorada', price: 150, color: '#facc15', icon: '👑', style: 'crown' },
+  { id: 'hat_tophat', type: 'HAT', catLabel: 'Sombrero', name: 'Sombrero Elegante', price: 110, color: '#1e293b', icon: '🎩', style: 'tophat' },
+  { id: 'hat_horns', type: 'HAT', catLabel: 'Sombrero', name: 'Cuernos Neón', price: 140, color: '#ec4899', icon: '😈', style: 'horns' },
+  { id: 'hat_halo', type: 'HAT', catLabel: 'Sombrero', name: 'Halo Luminoso', price: 165, color: '#fef08a', icon: '😇', style: 'halo' },
+
+  { id: 'shirt_basic', type: 'SHIRT', catLabel: 'Ropa', name: 'Camiseta Clásica', price: 0, color: '#00a2ff', icon: '👕', style: 'basic' },
+  { id: 'shirt_hoodie', type: 'SHIRT', catLabel: 'Ropa', name: 'Sudadera Urbana', price: 95, color: '#10b981', icon: '🧥', style: 'hoodie' },
+  { id: 'shirt_jacket', type: 'SHIRT', catLabel: 'Ropa', name: 'Chaqueta Turbo', price: 130, color: '#f97316', icon: '🏎️', style: 'jacket' },
+  { id: 'shirt_cyber', type: 'SHIRT', catLabel: 'Ropa', name: 'Armadura Cyber', price: 170, color: '#8b5cf6', icon: '⚡', style: 'cyber' },
+  { id: 'shirt_striped', type: 'SHIRT', catLabel: 'Ropa', name: 'Camiseta Deportiva', price: 115, color: '#ef4444', icon: '🎽', style: 'striped' },
+
+  { id: 'shoes_none', type: 'SHOES', catLabel: 'Zapatos', name: 'Pies Descalzos', price: 0, color: '#fde047', icon: '🦶', style: 'none' },
+  { id: 'shoes_sneakers', type: 'SHOES', catLabel: 'Zapatos', name: 'Tenis Blancos Pro', price: 75, color: '#ffffff', icon: '👟', style: 'sneakers' },
+  { id: 'shoes_boots', type: 'SHOES', catLabel: 'Zapatos', name: 'Botas de Aventura', price: 105, color: '#78350f', icon: '🥾', style: 'boots' },
+  { id: 'shoes_neon', type: 'SHOES', catLabel: 'Zapatos', name: 'Tenis Neón Turbo', price: 145, color: '#22d3ee', icon: '🔥', style: 'neon' },
+  { id: 'shoes_gold', type: 'SHOES', catLabel: 'Zapatos', name: 'Botas Doradas', price: 160, color: '#eab308', icon: '✨', style: 'boots' },
+
+  { id: 'gear_none', type: 'GEAR', catLabel: 'Accesorio', name: 'Sin Accesorio', price: 0, color: '#cbd5e1', icon: '🎒', style: 'none' },
+  { id: 'gear_backpack', type: 'GEAR', catLabel: 'Accesorio', name: 'Mochila Escolar', price: 80, color: '#2563eb', icon: '🎒', style: 'backpack' },
+  { id: 'gear_wings', type: 'GEAR', catLabel: 'Accesorio', name: 'Alas Celestiales', price: 190, color: '#f8fafc', icon: '🪽', style: 'wings' },
+  { id: 'gear_jetpack', type: 'GEAR', catLabel: 'Accesorio', name: 'Jetpack Propulsor', price: 210, color: '#ef4444', icon: '🚀', style: 'jetpack' },
+  { id: 'gear_shield', type: 'GEAR', catLabel: 'Accesorio', name: 'Escudo de Arena', price: 155, color: '#f59e0b', icon: '🛡️', style: 'shield' }
+];
+
+let robuxCount = 300;
+let questTarget = 10;
+let questReward = 120;
+let questDone = false;
+let questLabel = '';
+let gModeCurrent = 'city';
+
+let ownedItemIds = ['hat_none', 'shirt_basic', 'shoes_none', 'gear_none'];
+let equippedItems = { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_none', GEAR: 'gear_none' };
+let customColors = { skin: '#fde047', torso: '#00a2ff', legs: '#1e3a8a' };
+let selectedShopType = 'ALL';
+
+const platforms = [];
+const propsObjects = [];
+const movingPlatforms = [];
+const coinsList = [];
+const carsList = [];
+let eggObj = null;
+let eggBaseZone = null;
+let checkpointPos = { x: 0, y: 2, z: 0 };
+
+let coinsCount = 0;
+let scoreCount = 0;
+let isSprinting = false;
+let activeCar = null;
+let hasEgg = false;
+
+let inActiveGame = false;
+let isPaused = false;
+
+function updateHudStats() {
+  document.getElementById('hubRobux').textContent = `💎 R$ ${robuxCount}`;
+  document.getElementById('hudRobux').textContent = `💎 R$ ${robuxCount}`;
+  document.getElementById('hudCoins').textContent = `🪙 ${coinsCount}`;
+  document.getElementById('hudScore').textContent = `🏆 ${scoreCount} pts`;
+
+  const questEl = document.getElementById('hudQuest');
+  if (!questEl) return;
+  if (questDone) {
+    questEl.textContent = `✅ Misión completada (+${questReward} R$)`;
+    questEl.style.background = 'rgba(37, 99, 235, 0.92)';
+  } else {
+    questEl.textContent = `🎯 ${questLabel} → +${questReward} R$`;
+    questEl.style.background = 'rgba(16, 185, 129, 0.92)';
+  }
+}
+
+function completeQuestIfReady(currentProgress) {
+  if (!questDone && currentProgress >= questTarget) {
+    questDone = true;
+    robuxCount += questReward;
+    updateHudStats();
+  }
+}
+
+function getItemById(id) {
+  return SHOP_ITEMS.find((it) => it.id === id) || SHOP_ITEMS[0];
+}
+
+function buildCosmeticMeshes(avatarGroup) {
+  const oldCosmetics = avatarGroup.userData.cosmeticsGroup;
+  if (oldCosmetics) {
+    avatarGroup.remove(oldCosmetics);
+  }
+  const cGroup = new THREE.Group();
+
+  const hat = getItemById(equippedItems.HAT);
+  if (hat.style === 'cap') {
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.9), new THREE.MeshStandardMaterial({ color: hat.color }));
+    crown.position.set(0, 3.12, 0);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 0.45), new THREE.MeshStandardMaterial({ color: hat.color }));
+    visor.position.set(0, 3.02, 0.52);
+    cGroup.add(crown, visor);
+  } else if (hat.style === 'crown') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.44, 0.35, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.2 }));
+    base.position.set(0, 3.22, 0);
+    cGroup.add(base);
+  } else if (hat.style === 'tophat') {
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 16), new THREE.MeshStandardMaterial({ color: hat.color }));
+    brim.position.set(0, 3.08, 0);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.65, 16), new THREE.MeshStandardMaterial({ color: hat.color }));
+    top.position.set(0, 3.42, 0);
+    cGroup.add(brim, top);
+  } else if (hat.style === 'horns') {
+    const lHorn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 8), new THREE.MeshStandardMaterial({ color: hat.color }));
+    lHorn.position.set(-0.32, 3.25, 0);
+    lHorn.rotation.z = 0.25;
+    const rHorn = lHorn.clone();
+    rHorn.position.x = 0.32;
+    rHorn.rotation.z = -0.25;
+    cGroup.add(lHorn, rHorn);
+  } else if (hat.style === 'halo') {
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.07, 10, 24), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15 }));
+    halo.rotation.x = Math.PI / 2;
+    halo.position.set(0, 3.35, 0);
+    cGroup.add(halo);
+  }
+
+  const shirt = getItemById(equippedItems.SHIRT);
+  if (shirt.style === 'hoodie') {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.26, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    stripe.position.set(0, 1.85, 0);
+    cGroup.add(stripe);
+  } else if (shirt.style === 'jacket') {
+    const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.35, 0.72), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    lapel.position.set(0, 1.45, 0);
+    cGroup.add(lapel);
+  } else if (shirt.style === 'cyber') {
+    const core = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.74), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4 }));
+    core.position.set(0, 1.55, 0);
+    cGroup.add(core);
+  } else if (shirt.style === 'striped') {
+    const band1 = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.22, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    band1.position.set(0, 1.72, 0);
+    const band2 = band1.clone();
+    band2.position.y = 1.25;
+    cGroup.add(band1, band2);
+  }
+
+  const shoes = getItemById(equippedItems.SHOES);
+  if (shoes.style !== 'none') {
+    const shoeMat = new THREE.MeshStandardMaterial({ color: shoes.color, emissive: shoes.style === 'neon' ? 0x0891b2 : 0x000000 });
+    const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.32, 0.82), shoeMat);
+    lShoe.position.set(-0.32, 0.16, 0.12);
+    const rShoe = lShoe.clone();
+    rShoe.position.x = 0.32;
+    cGroup.add(lShoe, rShoe);
+  }
+
+  const gear = getItemById(equippedItems.GEAR);
+  if (gear.style === 'backpack') {
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.42), new THREE.MeshStandardMaterial({ color: gear.color }));
+    pack.position.set(0, 1.52, -0.52);
+    cGroup.add(pack);
+  } else if (gear.style === 'wings') {
+    const wingMat = new THREE.MeshStandardMaterial({ color: gear.color });
+    const lWing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.75, 0.16), wingMat);
+    lWing.position.set(-0.95, 1.85, -0.45);
+    lWing.rotation.z = 0.25;
+    const rWing = lWing.clone();
+    rWing.position.x = 0.95;
+    rWing.rotation.z = -0.25;
+    cGroup.add(lWing, rWing);
+  } else if (gear.style === 'jetpack') {
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.05, 12), new THREE.MeshStandardMaterial({ color: gear.color }));
+    tank.position.set(-0.26, 1.5, -0.5);
+    const tank2 = tank.clone();
+    tank2.position.x = 0.26;
+    cGroup.add(tank, tank2);
+  } else if (gear.style === 'shield') {
+    const shield = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.25, 0.22), new THREE.MeshStandardMaterial({ color: gear.color, metalness: 0.4, roughness: 0.3 }));
+    shield.position.set(0, 1.5, -0.46);
+    cGroup.add(shield);
+  }
+
+  avatarGroup.add(cGroup);
+  avatarGroup.userData.cosmeticsGroup = cGroup;
+}
+
+function applyAvatarCustomization() {
+  const shirt = getItemById(equippedItems.SHIRT);
+  const activeTorsoColor = shirt.style === 'basic' ? customColors.torso : shirt.color;
+  playerProfile.color = activeTorsoColor;
+  document.getElementById('hudColorDot').style.background = activeTorsoColor;
+
+  if (myAvatar && myAvatar.userData) {
+    myAvatar.userData.torsoMat.color.set(activeTorsoColor);
+    myAvatar.userData.skinMat.color.set(customColors.skin);
+    myAvatar.userData.legsMat.color.set(customColors.legs);
+    buildCosmeticMeshes(myAvatar);
+  }
+}
+
+function renderShopCatalog() {
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+
+  const list = SHOP_ITEMS.filter((it) => selectedShopType === 'ALL' || it.type === selectedShopType);
+  list.forEach((item) => {
+    const owned = ownedItemIds.includes(item.id);
+    const equipped = equippedItems[item.type] === item.id;
+
+    let btnClass = 'btn-buy';
+    let btnText = `Comprar (${item.price} R$)`;
+    if (equipped) {
+      btnClass = 'btn-equipped';
+      btnText = 'Equipado';
+    } else if (owned) {
+      btnClass = 'btn-equip';
+      btnText = 'Equipar';
+    }
+
+    const card = document.createElement('div');
+    card.className = 'shop-card';
+    card.innerHTML = `
+      <div class="item-cat-tag">${item.catLabel}</div>
+      <div class="item-swatch" style="background:${item.color}">${item.icon}</div>
+      <div class="item-title">${item.name}</div>
+      <div class="item-price">${item.price === 0 ? 'Gratis' : `💎 ${item.price} R$`}</div>
+      <button class="item-btn ${btnClass}">${btnText}</button>
+    `;
+
+    card.querySelector('.item-btn').onclick = () => {
+      if (equipped) return;
+      if (owned) {
+        equippedItems[item.type] = item.id;
+        applyAvatarCustomization();
+        renderShopCatalog();
+        renderCustomizeControls();
+        return;
+      }
+      if (robuxCount >= item.price) {
+        robuxCount -= item.price;
+        ownedItemIds.push(item.id);
+        equippedItems[item.type] = item.id;
+        updateHudStats();
+        applyAvatarCustomization();
+        renderShopCatalog();
+        renderCustomizeControls();
+      } else {
+        alert('¡No tienes suficientes Robux! Completa misiones en las experiencias para ganar más R$.');
+      }
+    };
+
+    grid.appendChild(card);
+  });
+}
+
+function fillSelectWithOwned(selectEl, type, currentVal) {
+  selectEl.innerHTML = '';
+  const items = SHOP_ITEMS.filter((it) => it.type === type && ownedItemIds.includes(it.id));
+  items.forEach((it) => {
+    const opt = document.createElement('option');
+    opt.value = it.id;
+    opt.textContent = it.name;
+    if (it.id === currentVal) opt.selected = true;
+    selectEl.appendChild(opt);
+  });
+}
+
+function renderCustomizeControls() {
+  document.getElementById('customSkinColor').value = customColors.skin;
+  document.getElementById('customTorsoColor').value = customColors.torso;
+  document.getElementById('customLegsColor').value = customColors.legs;
+
+  fillSelectWithOwned(document.getElementById('equipHatSelect'), 'HAT', equippedItems.HAT);
+  fillSelectWithOwned(document.getElementById('equipShirtSelect'), 'SHIRT', equippedItems.SHIRT);
+  fillSelectWithOwned(document.getElementById('equipShoesSelect'), 'SHOES', equippedItems.SHOES);
+  fillSelectWithOwned(document.getElementById('equipGearSelect'), 'GEAR', equippedItems.GEAR);
+}
+
+document.getElementById('modeBuyBtn').onclick = () => {
+  document.getElementById('modeBuyBtn').classList.add('active');
+  document.getElementById('modeCustomBtn').classList.remove('active');
+  document.getElementById('buySubView').style.display = 'block';
+  document.getElementById('customSubView').style.display = 'none';
+  document.getElementById('questsSubView').style.display = 'none';
+  renderShopCatalog();
+};
+
+document.getElementById('modeCustomBtn').onclick = () => {
+  document.getElementById('modeCustomBtn').classList.add('active');
+  document.getElementById('modeBuyBtn').classList.remove('active');
+  document.getElementById('buySubView').style.display = 'none';
+  document.getElementById('customSubView').style.display = 'flex';
+  document.getElementById('questsSubView').style.display = 'none';
+  renderCustomizeControls();
+};
+
+document.getElementById('openQuestsBtn').onclick = () => {
+  const qBox = document.getElementById('questsSubView');
+  const isOpen = qBox.style.display === 'flex';
+  qBox.style.display = isOpen ? 'none' : 'flex';
+};
+
+document.querySelectorAll('#itemTypePills .pill').forEach((pill) => {
+  pill.onclick = () => {
+    document.querySelectorAll('#itemTypePills .pill').forEach((p) => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedShopType = pill.dataset.type;
+    renderShopCatalog();
+  };
+});
+
+document.getElementById('customSkinColor').addEventListener('input', (e) => {
+  customColors.skin = e.target.value;
+  applyAvatarCustomization();
+});
+document.getElementById('customTorsoColor').addEventListener('input', (e) => {
+  customColors.torso = e.target.value;
+  applyAvatarCustomization();
+});
+document.getElementById('customLegsColor').addEventListener('input', (e) => {
+  customColors.legs = e.target.value;
+  applyAvatarCustomization();
+});
+document.getElementById('equipHatSelect').addEventListener('change', (e) => {
+  equippedItems.HAT = e.target.value;
+  applyAvatarCustomization();
+});
+document.getElementById('equipShirtSelect').addEventListener('change', (e) => {
+  equippedItems.SHIRT = e.target.value;
+  applyAvatarCustomization();
+});
+document.getElementById('equipShoesSelect').addEventListener('change', (e) => {
+  equippedItems.SHOES = e.target.value;
+  applyAvatarCustomization();
+});
+document.getElementById('equipGearSelect').addEventListener('change', (e) => {
+  equippedItems.GEAR = e.target.value;
+  applyAvatarCustomization();
+});
+
+function clearMapObjects() {
+  for (const plat of platforms) scene.remove(plat.mesh);
+  platforms.length = 0;
+  for (const obj of propsObjects) scene.remove(obj);
+  propsObjects.length = 0;
+  movingPlatforms.length = 0;
+  coinsList.length = 0;
+  carsList.length = 0;
+  if (eggObj) { scene.remove(eggObj); eggObj = null; }
+  eggBaseZone = null;
+  activeCar = null;
+  hasEgg = false;
+}
+
+function createBlock(x, y, z, w, h, d, color, isGround = false, groundHex = '#4ade80', isLava = false) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  let mat;
+  if (isGround) {
+    const tex = createStudTexture(groundHex);
+    tex.repeat.set(w / 6, d / 6);
+    mat = new THREE.MeshStandardMaterial({ map: tex });
+  } else {
+    mat = new THREE.MeshStandardMaterial({ color, roughness: 0.45 });
+  }
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, y, z);
+  mesh.receiveShadow = true;
+  mesh.castShadow = true;
+  scene.add(mesh);
+
+  const plat = {
+    mesh, isLava,
+    minX: x - w / 2, maxX: x + w / 2,
+    minY: y - h / 2, maxY: y + h / 2,
+    minZ: z - d / 2, maxZ: z + d / 2
+  };
+  platforms.push(plat);
+  return plat;
+}
+
+function createCoin(x, y, z) {
+  const coin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.75, 0.75, 0.25, 16),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, metalness: 0.6, roughness: 0.2 })
+  );
+  coin.rotation.x = Math.PI / 2;
+  coin.position.set(x, y, z);
+  scene.add(coin);
+  propsObjects.push(coin);
+  coinsList.push({ mesh: coin, collected: false });
+}
+
+function createHouse(x, z, wallColor, roofColor, floors = 2) {
+  const house = new THREE.Group();
+  for (let f = 0; f < floors; f++) {
+    const h = 7;
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(16, h, 16), new THREE.MeshStandardMaterial({ color: wallColor }));
+    walls.position.y = f * h + h / 2;
+    walls.castShadow = true;
+    house.add(walls);
+
+    const winMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.25 });
+    [[-4.5, f * h + 3.8, 8.05], [4.5, f * h + 3.8, 8.05], [-4.5, f * h + 3.8, -8.05], [4.5, f * h + 3.8, -8.05]].forEach(([wx, wy, wz]) => {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.3, 0.2), winMat);
+      win.position.set(wx, wy, wz);
+      house.add(win);
+    });
+  }
+
+  const topY = floors * 7;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(12.5, 5.5, 4), new THREE.MeshStandardMaterial({ color: roofColor }));
+  roof.position.y = topY + 2.75;
+  roof.rotation.y = Math.PI / 4;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(2.8, 4.4, 0.4), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  door.position.set(0, 2.2, 8.08);
+  house.add(roof, door);
+
+  house.position.set(x, 0, z);
+  scene.add(house);
+  propsObjects.push(house);
+}
+
+function createFountain(x, z) {
+  const f = new THREE.Group();
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(8, 8.6, 1.4, 20), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+  basin.position.y = 0.7;
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(7.1, 7.1, 1.15, 20), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15 }));
+  water.position.y = 0.85;
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.6, 5.5, 14), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+  spire.position.y = 3.2;
+  f.add(basin, water, spire);
+  f.position.set(x, 0, z);
+  scene.add(f);
+  propsObjects.push(f);
+}
+
+function createLampPost(x, z) {
+  const lamp = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 8, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+  pole.position.y = 4;
+  const bulb = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.85, 1.2), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.8 }));
+  bulb.position.y = 8.2;
+  lamp.add(pole, bulb);
+  lamp.position.set(x, 0, z);
+  scene.add(lamp);
+  propsObjects.push(lamp);
+}
+
+function createArchway(x, y, z, colorHex = 0xfacc15) {
+  const arch = new THREE.Group();
+  const pillarMat = new THREE.MeshStandardMaterial({ color: colorHex });
+  const leftP = new THREE.Mesh(new THREE.BoxGeometry(1.8, 12, 1.8), pillarMat);
+  leftP.position.set(-7, 6, 0);
+  const rightP = leftP.clone();
+  rightP.position.x = 7;
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(16, 2, 2.4), pillarMat);
+  topBar.position.set(0, 12.2, 0);
+  arch.add(leftP, rightP, topBar);
+  arch.position.set(x, y, z);
+  scene.add(arch);
+  propsObjects.push(arch);
+}
+
+function createCar(x, z, colorHex) {
+  const car = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.15, 5.2), new THREE.MeshStandardMaterial({ color: colorHex }));
+  body.position.y = 0.92;
+  body.castShadow = true;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.95, 2.5), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+  cabin.position.set(0, 1.82, -0.2);
+
+  const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.45, 14);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+  [[-1.52, 0.55, 1.55], [1.52, 0.55, 1.55], [-1.52, 0.55, -1.55], [1.52, 0.55, -1.55]].forEach(([wx, wy, wz]) => {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.position.set(wx, wy, wz);
+    car.add(w);
+  });
+
+  car.add(body, cabin);
+  car.position.set(x, 0, z);
+  scene.add(car);
+  propsObjects.push(car);
+  carsList.push({ mesh: car, ry: 0, speed: 0 });
+}
+
+function createTree(x, y, z) {
+  const tree = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 4.8, 1.5), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  trunk.position.y = 2.4;
+  const leaves1 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 4.0, 5.2), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+  leaves1.position.y = 5.8;
+  const leaves2 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.0, 3.6), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+  leaves2.position.y = 8.4;
+  tree.add(trunk, leaves1, leaves2);
+  tree.position.set(x, y, z);
+  scene.add(tree);
+  propsObjects.push(tree);
+}
+
+function createClouds() {
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+  [
+    [-90, 44, -95], [90, 46, -85], [0, 48, -155], [-125, 42, 35], [120, 44, 45],
+    [-65, 50, 125], [75, 45, 130], [0, 54, 10]
+  ].forEach(([x, y, z]) => {
+    const cloud = new THREE.Group();
+    const c1 = new THREE.Mesh(new THREE.BoxGeometry(20, 3.6, 10), cloudMat);
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(12, 4.8, 7), cloudMat);
+    c2.position.set(2.5, 1.6, 0);
+    cloud.add(c1, c2);
+    cloud.position.set(x, y, z);
+    scene.add(cloud);
+    propsObjects.push(cloud);
+  });
+}
+
+function createPerimeterWalls(size, colorHex) {
+  const half = size / 2;
+  createBlock(0, 2.5, -half, size, 5, 2.5, colorHex);
+  createBlock(0, 2.5, half, size, 5, 2.5, colorHex);
+  createBlock(-half, 2.5, 0, 2.5, 5, size, colorHex);
+  createBlock(half, 2.5, 0, 2.5, 5, size, colorHex);
+}
+
+function interactAction() {
+  if (!inActiveGame || isPaused) return;
+
+  if (activeCar) {
+    myData.x = activeCar.mesh.position.x + 3.2;
+    myData.y = 1.5;
+    myData.z = activeCar.mesh.position.z;
+    activeCar = null;
+    document.getElementById('hudMission').textContent = 'Saliste del auto · Acércate y pulsa AUTO / E para volver a subir';
+    return;
+  }
+
+  for (const car of carsList) {
+    const dist = Math.hypot(myData.x - car.mesh.position.x, myData.z - car.mesh.position.z);
+    if (dist < 5.2) {
+      activeCar = car;
+      document.getElementById('hudMission').textContent = '¡Manejando auto! WASD o flechas para conducir · E para bajar';
+      return;
+    }
+  }
+
+  if (eggObj && !hasEgg) {
+    const distEgg = Math.hypot(myData.x - eggObj.position.x, myData.z - eggObj.position.z);
+    if (distEgg < 5.0) {
+      hasEgg = true;
+      document.getElementById('hudMission').textContent = '🥚 ¡Robaste el Huevo! Cruza hasta la base VERDE para anotar';
+    }
+  }
+}
+
+function loadGameMap(gameId) {
+  const g = GAMES_CATALOG.find((item) => item.id === gameId) || GAMES_CATALOG[0];
+  clearMapObjects();
+
+  gModeCurrent = g.mode;
+  questDone = false;
+  if (g.mode === 'city') {
+    questLabel = 'Junta 10 monedas';
+    questTarget = 10;
+    questReward = 120;
+  } else if (g.mode === 'egg') {
+    questLabel = 'Anota 1 punto con el Huevo';
+    questTarget = 1;
+    questReward = 150;
+  } else if (g.mode === 'obby') {
+    questLabel = 'Llega a la cima alta';
+    questTarget = 28;
+    questReward = 180;
+  } else {
+    questLabel = 'Junta 8 monedas';
+    questTarget = 8;
+    questReward = 140;
+  }
+  updateHudStats();
+
+  scene.background = new THREE.Color(g.sky);
+  fog.color = new THREE.Color(g.sky);
+  checkpointPos = { x: 0, y: 2, z: 0 };
+
+  const mapSize = 440;
+  const isLavaGround = g.mode === 'lava';
+  createBlock(0, -0.5, 0, mapSize, 1, mapSize, 0x4ade80, true, g.ground, isLavaGround);
+  createPerimeterWalls(mapSize, isLavaGround ? 0x7f1d1d : 0x334155);
+  createClouds();
+
+  const treeCoords = [
+    [-80, -70], [80, -70], [-95, 70], [95, 70], [-145, -25], [145, -25],
+    [-130, 125], [130, 125], [0, -145], [0, 145], [-165, -110], [165, 110],
+    [-55, -155], [55, -155], [-55, 155], [55, 155], [-175, 20], [175, -20]
+  ];
+  treeCoords.forEach(([tx, tz]) => createTree(tx, 0, tz));
+
+  if (g.mode === 'city') {
+    createBlock(0, 0.05, 0, 24, 0.18, 400, 0x1e293b);
+    createBlock(0, 0.05, 0, 400, 0.18, 24, 0x1e293b);
+    createBlock(0, 0.05, -115, 400, 0.18, 18, 0x334155);
+    createBlock(0, 0.05, 115, 400, 0.18, 18, 0x334155);
+    createBlock(-115, 0.05, 0, 18, 0.18, 400, 0x334155);
+    createBlock(115, 0.05, 0, 18, 0.18, 400, 0x334155);
+
+    createFountain(26, 26);
+    createArchway(0, 0, -34, 0x38bdf8);
+
+    createBlock(0, 1.6, -54, 18, 3.2, 18, 0xf59e0b);
+    createBlock(0, 3.6, -74, 18, 7.2, 16, 0xfacc15);
+    createBlock(0, 5.2, -94, 22, 1.5, 18, 0x22c55e);
+
+    const houses = [
+      [-48, -48, 0xfef3c7, 0xdc2626, 2],
+      [48, -48, 0xe0f2fe, 0x2563eb, 3],
+      [-48, 48, 0xfce7f3, 0xdb2777, 2],
+      [48, 48, 0xdcfce7, 0x16a34a, 3],
+      [-48, -160, 0xfde68a, 0xb45309, 2],
+      [48, -160, 0xddd6fe, 0x6d28d9, 3],
+      [-48, 160, 0xffedd5, 0xea580c, 2],
+      [48, 160, 0xcffafe, 0x0891b2, 3],
+      [-160, -48, 0xfecdd3, 0xe11d48, 2],
+      [160, -48, 0xbef264, 0x65a30d, 3],
+      [-160, 48, 0xfde047, 0xca8a04, 2],
+      [160, 48, 0xa5f3fc, 0x0284c7, 3]
+    ];
+    houses.forEach(([hx, hz, wc, rc, fl]) => createHouse(hx, hz, wc, rc, fl));
+
+    [[-16, -30], [16, -30], [-16, 30], [16, 30], [-16, -115], [16, -115], [-16, 115], [16, 115], [-115, -35], [115, 35]].forEach(([lx, lz]) => {
+      createLampPost(lx, lz);
+    });
+
+    createCar(6, -16, 0xef4444);
+    createCar(-6, 18, 0x3b82f6);
+    createCar(28, 6, 0xfacc15);
+    createCar(-32, -115, 0x22c55e);
+    createCar(36, 115, 0xec4899);
+    createCar(-115, -28, 0x06b6d4);
+    createCar(115, 32, 0xf97316);
+    createCar(18, -115, 0x8b5cf6);
+    createCar(-24, 115, 0xf43f5e);
+    createCar(115, -42, 0x10b981);
+
+    for (let i = -160; i <= 160; i += 20) {
+      if (i !== 0) {
+        createCoin(0, 1.5, i);
+        createCoin(i, 1.5, 0);
+      }
+    }
+    createCoin(0, 6.8, -94);
+    document.getElementById('hudMission').textContent = '🏙️ Ciudad Grande: 10 autos, rampas de salto, plaza con fuente y monedas';
+  } else if (g.mode === 'egg') {
+    createBlock(0, 0.25, 100, 32, 0.6, 32, 0x22c55e);
+    createArchway(0, 0.5, 82, 0x22c55e);
+    eggBaseZone = { x: 0, z: 100, radius: 14 };
+
+    createBlock(0, 0.25, -150, 34, 0.6, 34, 0xef4444);
+    createArchway(0, 0.5, -132, 0xef4444);
+
+    createBlock(-38, 3.0, -25, 24, 6, 9, 0x64748b);
+    createBlock(38, 3.0, -25, 24, 6, 9, 0x64748b);
+    createBlock(0, 2.5, -65, 26, 5, 9, 0xf59e0b);
+    createBlock(-58, 3.5, 28, 22, 7, 9, 0x3b82f6);
+    createBlock(58, 3.5, 28, 22, 7, 9, 0x8b5cf6);
+    createBlock(0, 4.5, -108, 24, 9, 9, 0xec4899);
+    createBlock(0, 3.2, 55, 24, 6.4, 9, 0x06b6d4);
+
+    createCar(12, 62, 0x38bdf8);
+    createCar(-14, -95, 0xf97316);
+    createCar(24, -15, 0x22c55e);
+    createCar(-24, 15, 0xfacc15);
+
+    eggObj = new THREE.Mesh(
+      new THREE.SphereGeometry(1.4, 18, 18),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xb45309, metalness: 0.5, roughness: 0.2 })
+    );
+    eggObj.scale.set(0.85, 1.25, 0.85);
+    eggObj.position.set(0, 2.2, -150);
+    scene.add(eggObj);
+
+    for (let z = -125; z <= 75; z += 15) {
+      createCoin(Math.sin(z * 0.08) * 26, 1.5, z);
+    }
+    document.getElementById('hudMission').textContent = '🥚 Roba un Huevo: ve a la base ROJA (-150) y llévalo a la base VERDE (+100)';
+  } else if (g.mode === 'obby') {
+    const colors = [0xfacc15, 0xf97316, 0xef4444, 0xec4899, 0xa855f7, 0x38bdf8, 0x22c55e];
+    createArchway(0, 0, -8, 0xfacc15);
+    for (let i = 0; i < 46; i++) {
+      const x = Math.sin((i + g.seed) * 0.65) * 28;
+      const y = 1.4 + i * 0.75;
+      const z = -16 - i * 7.2;
+      const isRest = i % 10 === 9;
+      const plat = createBlock(x, y, z, isRest ? 15 : 7.0, 1.2, isRest ? 15 : 7.0, isRest ? 0x10b981 : colors[i % colors.length]);
+      if (!isRest && i % 3 === 1) {
+        movingPlatforms.push({ plat, baseX: x, range: 11, speed: 0.03 + (i % 3) * 0.007, phase: i });
+      }
+      if (i % 2 === 0) createCoin(x, y + 1.6, z);
+      if (i === 22) createArchway(x, y + 0.5, z, 0x38bdf8);
+    }
+    const endY = 1.8 + 46 * 0.75;
+    const endZ = -16 - 46 * 7.2;
+    createBlock(0, endY, endZ, 32, 2.0, 32, 0xfbbf24);
+    createArchway(0, endY + 0.8, endZ + 10, 0xf59e0b);
+    createCoin(0, endY + 2.2, endZ);
+    document.getElementById('hudMission').textContent = '🏃 Mega Obby de 46 etapas: plataformas móviles y meta dorada';
+  } else {
+    createBlock(0, 1.5, 0, 28, 3, 28, 0x334155);
+    createArchway(0, 3, 0, 0xfacc15);
+
+    const islands = [
+      [-45, 3.5, -40, 20, 7, 20, 0xf59e0b],
+      [45, 4.5, -40, 20, 9, 20, 0x3b82f6],
+      [-45, 3.5, 42, 20, 7, 20, 0x10b981],
+      [45, 4.5, 42, 20, 9, 20, 0x8b5cf6],
+      [0, 7.0, -92, 26, 14, 26, 0xfacc15],
+      [0, 5.5, 92, 24, 11, 24, 0xec4899],
+      [-100, 5.0, 0, 22, 10, 22, 0x06b6d4],
+      [100, 5.0, 0, 22, 10, 22, 0xf97316],
+      [-95, 6.5, -95, 22, 13, 22, 0x22c55e],
+      [95, 6.5, -95, 22, 13, 22, 0xef4444],
+      [-95, 6.5, 95, 22, 13, 22, 0x38bdf8],
+      [95, 6.5, 95, 22, 13, 22, 0xa855f7]
+    ];
+    islands.forEach(([ix, iy, iz, iw, ih, id, ic]) => {
+      createBlock(ix, iy, iz, iw, ih, id, ic);
+      createCoin(ix, iy + ih / 2 + 1.5, iz);
+    });
+
+    document.getElementById('hudMission').textContent = isLavaGround
+      ? '🔥 ¡El suelo es lava! Salta entre las 12 torres altas y junta monedas'
+      : '⚔️ Mega Arena: explora las 12 torres en un mapa enorme';
+  }
+
+  respawnPlayer();
+  camYaw = 0;
+  camPitch = 0.35;
+  inActiveGame = true;
+  setPauseModal(false);
+
+  document.getElementById('pauseGameTitle').textContent = g.title;
+  document.getElementById('hubMenu').style.display = 'none';
+  document.getElementById('robloxMenuBtn').style.display = 'flex';
+  document.getElementById('gameHudBar').style.display = 'flex';
+  document.getElementById('hudQuest').style.display = 'block';
+  document.getElementById('hudMission').style.display = 'block';
+  document.getElementById('chatBox').style.display = 'flex';
+  document.getElementById('mobileControls').style.display = 'flex';
+
+  if (!myAvatar) {
+    myAvatar = createAvatar(playerProfile.color, playerProfile.name);
+  } else {
+    applyAvatarCustomization();
+  }
+}
+
+function renderGamesList(filterText = '', category = 'TODOS') {
+  const grid = document.getElementById('gamesGrid');
+  grid.innerHTML = '';
+  const cleanFilter = filterText.trim().toLowerCase();
+  const filtered = GAMES_CATALOG.filter((g) => {
+    const matchText = g.title.toLowerCase().includes(cleanFilter) || g.cat.toLowerCase().includes(cleanFilter);
+    const matchCat = category === 'TODOS' || g.cat === category;
+    return matchText && matchCat;
+  });
+
+  filtered.forEach((game) => {
+    const card = document.createElement('div');
+    card.className = 'game-card';
+    card.innerHTML = `
+      <div class="game-thumb">
+        <img src="${game.cover}" alt="${game.title}" />
+      </div>
+      <div class="game-body">
+        <div>
+          <div class="game-name">${game.title}</div>
+          <div class="game-meta">${game.rating}</div>
+        </div>
+        <button class="play-game-btn">Jugar</button>
+      </div>
+    `;
+    card.querySelector('.play-game-btn').onclick = () => loadGameMap(game.id);
+    grid.appendChild(card);
+  });
+}
+
+function createFaceTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fde047';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.arc(44, 52, 7, 0, Math.PI * 2);
+  ctx.arc(84, 52, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(64, 68, 22, 0.2 * Math.PI, 0.8 * Math.PI);
+  ctx.stroke();
+  return new THREE.CanvasTexture(canvas);
+}
+
+function createAvatar(colorHex, name) {
+  const group = new THREE.Group();
+
+  const torsoMat = new THREE.MeshStandardMaterial({ color: colorHex });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 0.65), torsoMat);
+  torso.position.y = 1.45;
+  torso.castShadow = true;
+  group.add(torso);
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: customColors.skin });
+  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 0.5), skinMat);
+  leftArm.position.set(-0.86, 1.45, 0);
+  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 0.5), skinMat);
+  rightArm.position.set(0.86, 1.45, 0);
+  group.add(leftArm, rightArm);
+
+  const faceMat = new THREE.MeshStandardMaterial({ map: createFaceTexture() });
+  const head = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.85, 0.85),
+    [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat]
+  );
+  head.position.y = 2.62;
+  group.add(head);
+
+  const legsMat = new THREE.MeshStandardMaterial({ color: customColors.legs });
+  const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.85, 0.55), legsMat);
+  leftLeg.position.set(-0.32, 0.42, 0);
+  const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.85, 0.55), legsMat);
+  rightLeg.position.set(0.32, 0.42, 0);
+  group.add(leftLeg, rightLeg);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 10, 256, 44);
+  ctx.fillStyle = 'white';
+  ctx.font = 'bold 28px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(name, 128, 42);
+
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas) }));
+  sprite.position.y = 3.85;
+  sprite.scale.set(3, 0.75, 1);
+  group.add(sprite);
+
+  group.userData = { leftArm, rightArm, leftLeg, rightLeg, torsoMat, skinMat, legsMat, cosmeticsGroup: null, walkPhase: 0 };
+  buildCosmeticMeshes(group);
+  scene.add(group);
+  return group;
+}
+
+function respawnPlayer() {
+  activeCar = null;
+  myData.x = checkpointPos.x;
+  myData.y = checkpointPos.y;
+  myData.z = checkpointPos.z;
+  myData.vy = 0;
+  myData.onGround = false;
+}
+
+function setPauseModal(open) {
+  isPaused = open;
+  document.getElementById('inGameModal').style.display = open ? 'flex' : 'none';
+  if (open) {
+    isDraggingCam = false;
+    camTouchId = null;
+    Object.keys(keys).forEach((k) => (keys[k] = false));
+  }
+}
+
+let playerProfile = { name: 'Jugador', color: '#00a2ff' };
+let selectedCategory = 'TODOS';
+let moveSpeed = 0.22;
+let camSensitivity = 0.008;
+let camYaw = 0;
+let camPitch = 0.35;
+let camDistance = 12;
+let isDraggingCam = false;
+let lastMouseX = 0;
+let lastMouseY = 0;
+let camTouchId = null;
+let lastTouchX = 0;
+let lastTouchY = 0;
+
+let myAvatar = null;
+let myData = { x: 0, y: 2, z: 0, ry: 0, vy: 0, onGround: false };
+const keys = {};
+
+document.getElementById('playBtn').onclick = () => {
+  const name = document.getElementById('playerName').value.trim() || 'Jugador';
+  const color = document.getElementById('playerColor').value;
+  customColors.torso = color;
+  playerProfile = { name, color };
+  document.getElementById('hudPlayerName').textContent = name;
+  document.getElementById('hudColorDot').style.background = color;
+  document.getElementById('introScreen').style.display = 'none';
+  document.getElementById('hubMenu').style.display = 'grid';
+  updateHudStats();
+  renderGamesList();
+  renderShopCatalog();
+  renderCustomizeControls();
+};
+
+const navHome = document.getElementById('navHome');
+const navAvatars = document.getElementById('navAvatars');
+const navSettings = document.getElementById('navSettings');
+const gamesView = document.getElementById('gamesView');
+const avatarsPanel = document.getElementById('avatarsPanel');
+const settingsPanel = document.getElementById('settingsPanel');
+
+function setActiveNav(btn) {
+  [navHome, navAvatars, navSettings].forEach((b) => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function showHubTab(tabName) {
+  gamesView.style.display = tabName === 'games' ? 'block' : 'none';
+  avatarsPanel.style.display = tabName === 'avatars' ? 'block' : 'none';
+  settingsPanel.style.display = tabName === 'settings' ? 'block' : 'none';
+}
+
+navHome.onclick = () => { setActiveNav(navHome); showHubTab('games'); };
+navAvatars.onclick = () => { setActiveNav(navAvatars); renderShopCatalog(); renderCustomizeControls(); showHubTab('avatars'); };
+navSettings.onclick = () => { setActiveNav(navSettings); showHubTab('settings'); };
+
+document.querySelectorAll('#categoryPills .pill').forEach((pill) => {
+  pill.onclick = () => {
+    document.querySelectorAll('#categoryPills .pill').forEach((p) => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedCategory = pill.dataset.cat;
+    renderGamesList(document.getElementById('gameSearch').value, selectedCategory);
+  };
+});
+
+document.getElementById('gameSearch').addEventListener('input', (e) => {
+  setActiveNav(navHome);
+  showHubTab('games');
+  renderGamesList(e.target.value, selectedCategory);
+});
+
+document.getElementById('fogToggle').addEventListener('change', (e) => (scene.fog = e.target.checked ? fog : null));
+document.getElementById('speedRange').addEventListener('input', (e) => (moveSpeed = Number(e.target.value) / 100));
+document.getElementById('sensRange').addEventListener('input', (e) => (camSensitivity = Number(e.target.value) / 1000));
+
+renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+renderer.domElement.addEventListener('mousedown', (e) => {
+  if (!inActiveGame || isPaused) return;
+  isDraggingCam = true;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+});
+window.addEventListener('mouseup', () => (isDraggingCam = false));
+window.addEventListener('mousemove', (e) => {
+  if (!isDraggingCam || !inActiveGame || isPaused) return;
+  const dx = e.clientX - lastMouseX;
+  const dy = e.clientY - lastMouseY;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+  camYaw -= dx * camSensitivity;
+  camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * camSensitivity));
+});
+renderer.domElement.addEventListener('wheel', (e) => {
+  if (!inActiveGame || isPaused) return;
+  camDistance = Math.max(5, Math.min(34, camDistance + e.deltaY * 0.01));
+});
+
+renderer.domElement.addEventListener('touchstart', (e) => {
+  if (!inActiveGame || isPaused) return;
+  for (const t of e.changedTouches) {
+    if (camTouchId === null) {
+      camTouchId = t.identifier;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+      break;
+    }
+  }
+}, { passive: false });
+
+renderer.domElement.addEventListener('touchmove', (e) => {
+  if (!inActiveGame || isPaused || camTouchId === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === camTouchId) {
+      e.preventDefault();
+      const dx = t.clientX - lastTouchX;
+      const dy = t.clientY - lastTouchY;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+      camYaw -= dx * (camSensitivity * 1.35);
+      camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35)));
+      break;
+    }
+  }
+}, { passive: false });
+
+renderer.domElement.addEventListener('touchend', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === camTouchId) camTouchId = null;
+  }
+});
+
+document.getElementById('robloxMenuBtn').onclick = () => setPauseModal(!isPaused);
+document.getElementById('resumeBtn').onclick = () => setPauseModal(false);
+document.getElementById('resetCharBtn').onclick = () => { respawnPlayer(); setPauseModal(false); };
+document.getElementById('leaveGameBtn').onclick = () => {
+  inActiveGame = false;
+  setPauseModal(false);
+  updateHudStats();
+  document.getElementById('robloxMenuBtn').style.display = 'none';
+  document.getElementById('gameHudBar').style.display = 'none';
+  document.getElementById('hudQuest').style.display = 'none';
+  document.getElementById('hudMission').style.display = 'none';
+  document.getElementById('chatBox').style.display = 'none';
+  document.getElementById('mobileControls').style.display = 'none';
+  document.getElementById('hubMenu').style.display = 'grid';
+};
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && inActiveGame) { setPauseModal(!isPaused); return; }
+  if (isPaused || document.activeElement === document.getElementById('chatInput')) return;
+  if (e.code === 'KeyE') interactAction();
+  if (e.code === 'ShiftLeft') isSprinting = true;
+  keys[e.code] = true;
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ShiftLeft') isSprinting = false;
+  keys[e.code] = false;
+});
+
+document.querySelectorAll('.btn-touch').forEach((btn) => {
+  btn.addEventListener('touchstart', (e) => { e.preventDefault(); if (!isPaused) keys[btn.dataset.key] = true; });
+  btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[btn.dataset.key] = false; });
+});
+document.getElementById('jumpTouch').addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (!isPaused && myData.onGround && !activeCar) { myData.vy = 0.29; myData.onGround = false; }
+});
+document.getElementById('sprintTouch').addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  isSprinting = !isSprinting;
+  e.target.style.background = isSprinting ? 'rgba(245, 158, 11, 0.9)' : 'rgba(37, 99, 235, 0.78)';
+});
+document.getElementById('actionTouch').addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  interactAction();
+});
+
+const chatForm = document.getElementById('chatForm');
+const chatInput = document.getElementById('chatInput');
+const messagesDiv = document.getElementById('messages');
+chatForm.onsubmit = (e) => {
+  e.preventDefault();
+  const txt = chatInput.value.trim();
+  if (txt) {
+    const line = document.createElement('div');
+    line.innerHTML = `<strong style="color:${playerProfile.color}">${playerProfile.name}:</strong> ${txt}`;
+    messagesDiv.appendChild(line);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    chatInput.value = '';
+    chatInput.blur();
+  }
+};
+
+function animateLimbs(avatar, isMoving, onGround) {
+  const u = avatar.userData;
+  if (!u) return;
+  if (!onGround) {
+    u.leftArm.rotation.x = Math.PI * 0.85;
+    u.rightArm.rotation.x = Math.PI * 0.85;
+    u.leftLeg.rotation.x = 0.25;
+    u.rightLeg.rotation.x = -0.25;
+  } else if (isMoving) {
+    u.walkPhase += 0.22;
+    const swing = Math.sin(u.walkPhase) * 0.65;
+    u.leftArm.rotation.x = swing;
+    u.rightArm.rotation.x = -swing;
+    u.leftLeg.rotation.x = -swing;
+    u.rightLeg.rotation.x = swing;
+  } else {
+    u.leftArm.rotation.x = 0;
+    u.rightArm.rotation.x = 0;
+    u.leftLeg.rotation.x = 0;
+    u.rightLeg.rotation.x = 0;
+  }
+}
+
+let clockTick = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  clockTick += 1;
+
+  for (const mp of movingPlatforms) {
+    const newX = mp.baseX + Math.sin(clockTick * mp.speed + mp.phase) * mp.range;
+    const deltaX = newX - mp.plat.mesh.position.x;
+    mp.plat.mesh.position.x = newX;
+    mp.plat.minX += deltaX;
+    mp.plat.maxX += deltaX;
+  }
+  for (const c of coinsList) {
+    if (!c.collected) c.mesh.rotation.z += 0.05;
+  }
+
+  if (myAvatar) {
+    let moved = false;
+
+    if (!isPaused && activeCar) {
+      const accel = (keys['KeyW'] || keys['ArrowUp']) ? 0.52 : (keys['KeyS'] || keys['ArrowDown']) ? -0.34 : 0;
+      if (accel !== 0) {
+        if (keys['KeyA'] || keys['ArrowLeft']) activeCar.ry += 0.045;
+        if (keys['KeyD'] || keys['ArrowRight']) activeCar.ry -= 0.045;
+        activeCar.mesh.position.x += Math.sin(activeCar.ry) * accel;
+        activeCar.mesh.position.z += Math.cos(activeCar.ry) * accel;
+        activeCar.mesh.rotation.y = activeCar.ry;
+        moved = true;
+      }
+      myData.x = activeCar.mesh.position.x;
+      myData.y = activeCar.mesh.position.y + 1.1;
+      myData.z = activeCar.mesh.position.z;
+      myData.ry = activeCar.ry;
+      myData.onGround = true;
+    } else if (!isPaused) {
+      const forwardX = -Math.sin(camYaw);
+      const forwardZ = -Math.cos(camYaw);
+      const rightX = Math.cos(camYaw);
+      const rightZ = -Math.sin(camYaw);
+
+      let moveX = 0;
+      let moveZ = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) { moveX += forwardX; moveZ += forwardZ; }
+      if (keys['KeyS'] || keys['ArrowDown']) { moveX -= forwardX; moveZ -= forwardZ; }
+      if (keys['KeyA'] || keys['ArrowLeft']) { moveX -= rightX; moveZ -= rightZ; }
+      if (keys['KeyD'] || keys['ArrowRight']) { moveX += rightX; moveZ += rightZ; }
+
+      const len = Math.hypot(moveX, moveZ);
+      const curSpeed = isSprinting ? moveSpeed * 1.55 : moveSpeed;
+      if (len > 0) {
+        moveX = (moveX / len) * curSpeed;
+        moveZ = (moveZ / len) * curSpeed;
+        myData.x += moveX;
+        myData.z += moveZ;
+        myData.ry = Math.atan2(moveX, moveZ);
+        moved = true;
+      }
+
+      if (keys['Space'] && myData.onGround) {
+        myData.vy = 0.29;
+        myData.onGround = false;
+      }
+
+      myData.vy -= 0.015;
+      myData.y += myData.vy;
+      myData.onGround = false;
+
+      for (const plat of platforms) {
+        if (
+          myData.x > plat.minX - 0.5 && myData.x < plat.maxX + 0.5 &&
+          myData.z > plat.minZ - 0.5 && myData.z < plat.maxZ + 0.5 &&
+          myData.y >= plat.maxY - 0.35 && myData.y <= plat.maxY + 0.25 &&
+          myData.vy <= 0
+        ) {
+          if (plat.isLava) {
+            respawnPlayer();
+            break;
+          }
+          myData.y = plat.maxY;
+          myData.vy = 0;
+          myData.onGround = true;
+        }
+      }
+    }
+
+    if (myData.y < -15) respawnPlayer();
+
+    for (const c of coinsList) {
+      if (!c.collected) {
+        const d = Math.hypot(myData.x - c.mesh.position.x, myData.z - c.mesh.position.z);
+        if (d < 1.9 && Math.abs(myData.y - c.mesh.position.y) < 2.6) {
+          c.collected = true;
+          c.mesh.visible = false;
+          coinsCount += 1;
+          scoreCount += 10;
+          updateHudStats();
+          if (gModeCurrent === 'city' || gModeCurrent === 'arena' || gModeCurrent === 'lava') {
+            completeQuestIfReady(coinsCount);
+          }
+        }
+      }
+    }
+
+    if (gModeCurrent === 'obby' && myData.y >= 28) {
+      completeQuestIfReady(myData.y);
+    }
+
+    if (eggObj && hasEgg) {
+      eggObj.position.set(myData.x, myData.y + 4.3, myData.z);
+      if (eggBaseZone && Math.hypot(myData.x - eggBaseZone.x, myData.z - eggBaseZone.z) < eggBaseZone.radius) {
+        hasEgg = false;
+        scoreCount += 100;
+        coinsCount += 10;
+        updateHudStats();
+        completeQuestIfReady(1);
+        eggObj.position.set(0, 2.2, -150);
+        document.getElementById('hudMission').textContent = '🎉 ¡Punto anotado (+100 pts, +10 monedas)! El Huevo volvió a la base roja';
+      }
+    }
+
+    myAvatar.position.set(myData.x, myData.y, myData.z);
+    myAvatar.rotation.y = myData.ry;
+    animateLimbs(myAvatar, moved, myData.onGround);
+
+    const horizDist = Math.cos(camPitch) * camDistance;
+    const vertDist = Math.sin(camPitch) * camDistance;
+    camera.position.set(
+      myData.x + Math.sin(camYaw) * horizDist,
+      myData.y + 1.8 + vertDist,
+      myData.z + Math.cos(camYaw) * horizDist
+    );
+    camera.lookAt(myData.x, myData.y + 1.8, myData.z);
+  }
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
