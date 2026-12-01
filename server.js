@@ -14,22 +14,57 @@ const io = new Server(server, {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ---------- Salas ----------
+// ---------- Salas (una por experiencia, máximo 20 jugadores cada una) ----------
 const MAX_POR_SALA = 20; // cambia este número cuando quieras
-const rooms = {};        // { 'sala-1': { players: {} }, ... }
-let contadorSalas = 0;
+const MAX_SALAS = 300;   // tope de seguridad
+const rooms = {};        // { 'mega_obby_1#1': { gameId, num, players: {} } }
 const lastChat = {};
+const lastMove = {};
 
-function buscarSala() {
+function cleanGameId(id) {
+  return typeof id === 'string' && /^[a-z0-9_]{1,40}$/.test(id) ? id : 'general';
+}
+
+function roomInfo(room) {
+  return {
+    name: 'Sala ' + room.num,
+    count: Object.keys(room.players).length,
+    max: MAX_POR_SALA
+  };
+}
+
+function findRoom(gameId) {
+  const used = new Set();
   for (const id in rooms) {
-    if (Object.keys(rooms[id].players).length < MAX_POR_SALA) return id;
+    const r = rooms[id];
+    if (r.gameId !== gameId) continue;
+    used.add(r.num);
+    if (Object.keys(r.players).length < MAX_POR_SALA) return id;
   }
+  if (Object.keys(rooms).length >= MAX_SALAS) return null;
+  let n = 1;
+  while (used.has(n)) n++;
+  const id = gameId + '#' + n;
+  rooms[id] = { gameId, num: n, players: {} };
+  console.log('Sala creada:', id);
+  return id;
+}
 
-  contadorSalas++;
-  const nuevaId = 'sala-' + contadorSalas;
-  rooms[nuevaId] = { players: {} };
-  console.log('Sala creada:', nuevaId);
-  return nuevaId;
+function leaveRoom(socket) {
+  const roomId = socket.data.room;
+  if (!roomId) return;
+  const room = rooms[roomId];
+  socket.leave(roomId);
+  socket.data.room = null;
+  if (!room) return;
+  delete room.players[socket.id];
+  io.to(roomId).emit('playerDisconnected', socket.id);
+  if (Object.keys(room.players).length === 0) {
+    delete rooms[roomId];
+    console.log('Sala borrada:', roomId);
+  } else {
+    io.to(roomId).emit('roomInfo', roomInfo(room));
+  }
 }
 
 // ---------- Ayudas de validación ----------
@@ -43,10 +78,21 @@ function cleanName(name) {
   return limpio || 'Jugador';
 }
 
-function cleanColor(color) {
+function cleanColor(color, fallback) {
   return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)
     ? color
-    : '#00a2ff';
+    : fallback;
+}
+
+function cleanEq(eq) {
+  const out = { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_none', GEAR: 'gear_none' };
+  if (eq && typeof eq === 'object') {
+    for (const k of Object.keys(out)) {
+      const v = eq[k];
+      if (typeof v === 'string' && /^[a-z_]{1,24}$/.test(v)) out[k] = v;
+    }
+  }
+  return out;
 }
 
 // ---------- Conexiones ----------
@@ -54,52 +100,62 @@ io.on('connection', (socket) => {
   console.log('Jugador conectado:', socket.id);
 
   socket.on('joinGame', (profile) => {
-    if (socket.data.room) return; // ya entró
+    if (socket.data.room) return; // ya está en una sala
     if (!profile || typeof profile !== 'object') profile = {};
 
-    const roomId = buscarSala();
-    socket.data.room = roomId;
-    socket.join(roomId);
+    const roomId = findRoom(cleanGameId(profile.gameId));
+    if (!roomId) {
+      socket.emit('serverFull');
+      return;
+    }
+    const room = rooms[roomId];
 
     const jugador = {
       id: socket.id,
       name: cleanName(profile.name),
-      color: cleanColor(profile.color),
+      color: cleanColor(profile.color, '#00a2ff'),
+      skin: cleanColor(profile.skin, '#fde047'),
+      legs: cleanColor(profile.legs, '#1e3a8a'),
+      eq: cleanEq(profile.eq),
       x: 0,
       y: 2,
       z: 0,
       ry: 0
     };
+    room.players[socket.id] = jugador;
+    socket.data.room = roomId;
+    socket.join(roomId);
 
-    rooms[roomId].players[socket.id] = jugador;
-
-    // Solo ve a los de su sala
-    socket.emit('currentPlayers', rooms[roomId].players);
+    socket.emit('currentPlayers', room.players);
     socket.to(roomId).emit('newPlayer', jugador);
+    io.to(roomId).emit('roomInfo', roomInfo(room));
     console.log(jugador.name, 'entró a', roomId);
   });
+
+  socket.on('leaveGame', () => leaveRoom(socket));
 
   socket.on('playerMovement', (data) => {
     const roomId = socket.data.room;
     if (!roomId || !data || typeof data !== 'object') return;
-
     const p = rooms[roomId] && rooms[roomId].players[socket.id];
     if (!p) return;
-
     if (!isNum(data.x) || !isNum(data.y) || !isNum(data.z) || !isNum(data.ry)) return;
+    if (Math.abs(data.x) > 1000 || Math.abs(data.z) > 1000 || data.y < -100 || data.y > 1000) return;
+
+    const ahora = Date.now();
+    if (lastMove[socket.id] && ahora - lastMove[socket.id] < 40) return; // máx ~25 por segundo
+    lastMove[socket.id] = ahora;
 
     p.x = data.x;
     p.y = data.y;
     p.z = data.z;
     p.ry = data.ry;
-
-    socket.to(roomId).emit('playerMoved', p);
+    socket.to(roomId).emit('playerMoved', { id: p.id, x: p.x, y: p.y, z: p.z, ry: p.ry });
   });
 
   socket.on('chatMessage', (text) => {
     const roomId = socket.data.room;
     const p = roomId && rooms[roomId] && rooms[roomId].players[socket.id];
-
     if (!p || typeof text !== 'string') return;
 
     const msg = text.trim().slice(0, 200);
@@ -110,35 +166,34 @@ io.on('connection', (socket) => {
     lastChat[socket.id] = ahora;
 
     io.to(roomId).emit('chatMessage', {
+      id: socket.id,
       name: p.name,
       color: p.color,
       text: msg
     });
   });
 
+  // Lista de salas de una experiencia (para mostrarla en el lobby)
+  socket.on('getRooms', (gameId, cb) => {
+    if (typeof cb !== 'function') return;
+    const gid = cleanGameId(gameId);
+    const list = [];
+    for (const id in rooms) {
+      if (rooms[id].gameId === gid) list.push(roomInfo(rooms[id]));
+    }
+    list.sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+    cb(list);
+  });
+
   socket.on('disconnect', () => {
     console.log('Jugador desconectado:', socket.id);
-
-    const roomId = socket.data.room;
-
-    if (roomId && rooms[roomId]) {
-      delete rooms[roomId].players[socket.id];
-
-      io.to(roomId).emit('playerDisconnected', socket.id);
-
-      // borra la sala si quedó vacía
-      if (Object.keys(rooms[roomId].players).length === 0) {
-        delete rooms[roomId];
-        console.log('Sala borrada:', roomId);
-      }
-    }
-
+    leaveRoom(socket);
     delete lastChat[socket.id];
+    delete lastMove[socket.id];
   });
 });
 
 const PORT = process.env.PORT || 4000;
-
 server.listen(PORT, () => {
   console.log(`Servidor multijugador corriendo en el puerto ${PORT}`);
 });
