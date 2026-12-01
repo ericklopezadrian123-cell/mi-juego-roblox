@@ -14,8 +14,23 @@ const io = new Server(server, {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-const players = {};
-const lastChat = {}; // para frenar el spam del chat
+// ---------- Salas ----------
+const MAX_POR_SALA = 20; // cambia este número cuando quieras
+const rooms = {};        // { 'sala-1': { players: {} }, ... }
+let contadorSalas = 0;
+const lastChat = {};
+
+function buscarSala() {
+  for (const id in rooms) {
+    if (Object.keys(rooms[id].players).length < MAX_POR_SALA) return id;
+  }
+
+  contadorSalas++;
+  const nuevaId = 'sala-' + contadorSalas;
+  rooms[nuevaId] = { players: {} };
+  console.log('Sala creada:', nuevaId);
+  return nuevaId;
+}
 
 // ---------- Ayudas de validación ----------
 function isNum(n) {
@@ -39,10 +54,14 @@ io.on('connection', (socket) => {
   console.log('Jugador conectado:', socket.id);
 
   socket.on('joinGame', (profile) => {
-    if (players[socket.id]) return;
+    if (socket.data.room) return; // ya entró
     if (!profile || typeof profile !== 'object') profile = {};
 
-    players[socket.id] = {
+    const roomId = buscarSala();
+    socket.data.room = roomId;
+    socket.join(roomId);
+
+    const jugador = {
       id: socket.id,
       name: cleanName(profile.name),
       color: cleanColor(profile.color),
@@ -52,13 +71,21 @@ io.on('connection', (socket) => {
       ry: 0
     };
 
-    socket.emit('currentPlayers', players);
-    socket.broadcast.emit('newPlayer', players[socket.id]);
+    rooms[roomId].players[socket.id] = jugador;
+
+    // Solo ve a los de su sala
+    socket.emit('currentPlayers', rooms[roomId].players);
+    socket.to(roomId).emit('newPlayer', jugador);
+    console.log(jugador.name, 'entró a', roomId);
   });
 
   socket.on('playerMovement', (data) => {
-    const p = players[socket.id];
-    if (!p || !data || typeof data !== 'object') return;
+    const roomId = socket.data.room;
+    if (!roomId || !data || typeof data !== 'object') return;
+
+    const p = rooms[roomId] && rooms[roomId].players[socket.id];
+    if (!p) return;
+
     if (!isNum(data.x) || !isNum(data.y) || !isNum(data.z) || !isNum(data.ry)) return;
 
     p.x = data.x;
@@ -66,22 +93,23 @@ io.on('connection', (socket) => {
     p.z = data.z;
     p.ry = data.ry;
 
-    socket.broadcast.emit('playerMoved', p);
+    socket.to(roomId).emit('playerMoved', p);
   });
 
   socket.on('chatMessage', (text) => {
-    const p = players[socket.id];
+    const roomId = socket.data.room;
+    const p = roomId && rooms[roomId] && rooms[roomId].players[socket.id];
+
     if (!p || typeof text !== 'string') return;
 
     const msg = text.trim().slice(0, 200);
     if (!msg) return;
 
-    // máximo 1 mensaje cada 500 ms por jugador
     const ahora = Date.now();
     if (lastChat[socket.id] && ahora - lastChat[socket.id] < 500) return;
     lastChat[socket.id] = ahora;
 
-    io.emit('chatMessage', {
+    io.to(roomId).emit('chatMessage', {
       name: p.name,
       color: p.color,
       text: msg
@@ -91,10 +119,21 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     console.log('Jugador desconectado:', socket.id);
 
-    delete players[socket.id];
-    delete lastChat[socket.id];
+    const roomId = socket.data.room;
 
-    io.emit('playerDisconnected', socket.id);
+    if (roomId && rooms[roomId]) {
+      delete rooms[roomId].players[socket.id];
+
+      io.to(roomId).emit('playerDisconnected', socket.id);
+
+      // borra la sala si quedó vacía
+      if (Object.keys(rooms[roomId].players).length === 0) {
+        delete rooms[roomId];
+        console.log('Sala borrada:', roomId);
+      }
+    }
+
+    delete lastChat[socket.id];
   });
 });
 
