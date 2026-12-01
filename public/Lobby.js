@@ -1,0 +1,191 @@
+// lobby.js: miniaturas únicas + ventana de detalle de cada experiencia.
+// Se carga DESPUÉS de game.js y reemplaza solo la lista de juegos del lobby.
+(function () {
+  const MODE_LABEL = { city: 'Ciudad', egg: 'Roba un Huevo', obby: 'Obby', lava: 'Piso es Lava', arena: 'Arena' };
+  const DESC = {
+    city: 'recorres una ciudad enorme con casas, fuente, rampas de salto y 10 autos para manejar. Junta monedas por las calles y gana Robux.',
+    egg: 'tu objetivo es robar el Huevo dorado de la base roja y llevarlo a la base verde sin soltarlo. Usa los autos para escapar rápido.',
+    obby: 'saltas por 46 etapas de plataformas de colores, con plataformas móviles y puntos de descanso, hasta llegar a la meta dorada.',
+    lava: '¡El suelo es lava! Salta entre torres altas y junta monedas sin caerte.',
+    arena: 'exploras un mapa enorme con 12 torres e islas altas. Salta, explora y junta monedas.'
+  };
+  const GOAL = {
+    city: 'Junta 10 monedas → +120 R$',
+    egg: 'Anota 1 punto con el Huevo → +150 R$',
+    obby: 'Llega a la cima alta → +180 R$',
+    lava: 'Junta 8 monedas → +140 R$',
+    arena: 'Junta 8 monedas → +140 R$'
+  };
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function rng(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- Miniaturas ----------
+  function makeCover(g) {
+    const r = rng(g.seed * 7919);
+    let art = '';
+
+    if (g.mode === 'city') {
+      art += `<circle cx="330" cy="52" r="32" fill="${g.acc}" opacity="0.4"/>`;
+      let x = 8;
+      while (x < 392) {
+        const w = 24 + Math.floor(r() * 26);
+        const h = 50 + Math.floor(r() * 85);
+        const y = 172 - h;
+        art += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#0f172a" opacity="0.55"/>`;
+        for (let wy = y + 8; wy < 164; wy += 14) {
+          for (let wx = x + 5; wx < x + w - 6; wx += 9) {
+            if (r() > 0.45) art += `<rect x="${wx}" y="${wy}" width="4" height="6" fill="${g.acc}" opacity="0.9"/>`;
+          }
+        }
+        x += w + 4;
+      }
+      art += `<rect x="0" y="172" width="400" height="48" fill="#0f172a" opacity="0.6"/>`;
+      art += `<rect x="0" y="176" width="400" height="3" fill="#ffffff" opacity="0.3"/>`;
+    } else if (g.mode === 'egg') {
+      art += `<circle cx="70" cy="48" r="30" fill="#ffffff" opacity="0.15"/>`;
+      art += `<ellipse cx="200" cy="102" rx="46" ry="62" fill="${g.acc}"/>`;
+      art += `<ellipse cx="184" cy="80" rx="11" ry="20" fill="#ffffff" opacity="0.55"/>`;
+      art += `<rect x="0" y="170" width="400" height="50" fill="#0f172a" opacity="0.5"/>`;
+      art += `<rect x="24" y="150" width="90" height="24" rx="6" fill="#ef4444" opacity="0.9"/>`;
+      art += `<rect x="286" y="150" width="90" height="24" rx="6" fill="#22c55e" opacity="0.95"/>`;
+    } else if (g.mode === 'obby') {
+      const cols = ['#facc15', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#38bdf8', '#22c55e'];
+      for (let i = 0; i < 7; i++) {
+        art += `<rect x="${18 + i * 52}" y="${160 - i * 17}" width="42" height="9" rx="3" fill="${cols[(i + g.seed) % 7]}"/>`;
+      }
+      art += `<circle cx="353" cy="40" r="16" fill="#fde047"/>`;
+      art += `<rect x="0" y="176" width="400" height="44" fill="#0f172a" opacity="0.5"/>`;
+    } else if (g.mode === 'lava') {
+      for (let i = 0; i < 4; i++) {
+        const h = 50 + Math.floor(r() * 60);
+        art += `<rect x="${34 + i * 92}" y="${170 - h}" width="38" height="${h}" fill="#1f2937" opacity="0.9"/>`;
+        art += `<rect x="${34 + i * 92}" y="${170 - h}" width="38" height="6" fill="${g.acc}"/>`;
+      }
+      art += `<rect x="0" y="166" width="400" height="54" fill="#f97316" opacity="0.9"/>`;
+      for (let i = 0; i < 9; i++) {
+        art += `<circle cx="${Math.floor(r() * 400)}" cy="${170 + Math.floor(r() * 12)}" r="${4 + Math.floor(r() * 6)}" fill="#fde047" opacity="0.8"/>`;
+      }
+    } else {
+      for (let i = 0; i < 3; i++) {
+        const tx = 40 + i * 120;
+        const th = 70 + (i === 1 ? 35 : 0);
+        art += `<rect x="${tx}" y="${172 - th}" width="76" height="${th}" fill="#0f172a" opacity="0.55"/>`;
+        for (let c = 0; c < 3; c++) {
+          art += `<rect x="${tx + 4 + c * 26}" y="${172 - th - 10}" width="16" height="10" fill="#0f172a" opacity="0.55"/>`;
+        }
+        art += `<rect x="${tx + 30}" y="${172 - 28}" width="16" height="28" rx="8" fill="${g.acc}" opacity="0.85"/>`;
+      }
+      art += `<rect x="0" y="172" width="400" height="48" fill="#0f172a" opacity="0.5"/>`;
+    }
+
+    const title = esc(g.title);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220" viewBox="0 0 400 220">
+      <defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${g.c1}"/><stop offset="100%" stop-color="${g.c2}"/>
+      </linearGradient></defs>
+      <rect width="400" height="220" fill="url(#g)"/>
+      ${art}
+      <rect x="14" y="14" width="104" height="24" rx="12" fill="rgba(0,0,0,0.5)"/>
+      <text x="66" y="31" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${esc(g.cat)}</text>
+      <text x="17" y="205" fill="#000000" opacity="0.6" font-family="sans-serif" font-size="20" font-weight="900">${title}</text>
+      <text x="16" y="204" fill="#ffffff" font-family="sans-serif" font-size="20" font-weight="900">${title}</text>
+    </svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  GAMES_CATALOG.forEach((g) => { g.cover = makeCover(g); });
+
+  // ---------- Ventana de detalle ----------
+  const style = document.createElement('style');
+  style.textContent = `
+    #gameDetail{position:fixed;inset:0;z-index:45;background:rgba(9,13,22,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;touch-action:auto}
+    .gd-card{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:#fff;color:#111827;border-radius:16px;position:relative;-webkit-overflow-scrolling:touch;touch-action:auto}
+    .gd-cover img{width:100%;display:block;border-radius:16px 16px 0 0}
+    .gd-close{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+    .gd-body{padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px}
+    .gd-title{font-size:1.2rem;font-weight:900}
+    .gd-meta{font-size:.85rem;color:#6b7280;margin-top:2px}
+    .gd-play{width:100%;padding:13px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:1.05rem;font-weight:900;cursor:pointer}
+    .gd-play:hover{background:#15803d}
+    .gd-sec{background:#f3f4f6;border-radius:10px;padding:10px 12px}
+    .gd-sec h4{font-size:.85rem;font-weight:900;margin-bottom:4px;color:#111827}
+    .gd-sec p{font-size:.86rem;color:#374151;line-height:1.4}
+    .game-card{cursor:pointer}
+  `;
+  document.head.appendChild(style);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'gameDetail';
+  overlay.innerHTML = '<div class="gd-card" id="gdCard"></div>';
+  document.body.appendChild(overlay);
+  const card = overlay.querySelector('#gdCard');
+
+  function closeDetail() { overlay.style.display = 'none'; }
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDetail(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && overlay.style.display === 'flex') closeDetail();
+  });
+
+  function openDetail(g) {
+    card.innerHTML = `
+      <div class="gd-cover"><img src="${g.cover}" alt="" /></div>
+      <button class="gd-close">✕</button>
+      <div class="gd-body">
+        <div>
+          <div class="gd-title">${esc(g.title)}</div>
+          <div class="gd-meta">👍 ${esc(g.rating)} · ${MODE_LABEL[g.mode] || ''}</div>
+        </div>
+        <button class="gd-play">▶ Jugar</button>
+        <div class="gd-sec"><h4>Descripción</h4><p>En «${esc(g.title)}» ${DESC[g.mode] || ''}</p></div>
+        <div class="gd-sec"><h4>🎯 Misión</h4><p>${GOAL[g.mode] || ''}</p></div>
+        <div class="gd-sec"><h4>🌐 Servidores</h4><p>Próximamente: aquí verás las salas y cuántos jugadores hay en cada una.</p></div>
+      </div>`;
+    card.querySelector('.gd-close').onclick = closeDetail;
+    card.querySelector('.gd-play').onclick = () => { closeDetail(); loadGameMap(g.id); };
+    card.scrollTop = 0;
+    overlay.style.display = 'flex';
+  }
+
+  // ---------- Lista del lobby (reemplaza la de game.js) ----------
+  window.renderGamesList = function (filterText = '', category = 'TODOS') {
+    const grid = document.getElementById('gamesGrid');
+    grid.innerHTML = '';
+    const f = filterText.trim().toLowerCase();
+    const filtered = GAMES_CATALOG.filter((g) => {
+      const okText = g.title.toLowerCase().includes(f) || g.cat.toLowerCase().includes(f);
+      const okCat = category === 'TODOS' || g.cat === category;
+      return okText && okCat;
+    });
+
+    filtered.forEach((game) => {
+      const c = document.createElement('div');
+      c.className = 'game-card';
+      c.innerHTML = `
+        <div class="game-thumb"><img src="${game.cover}" alt="${esc(game.title)}" /></div>
+        <div class="game-body">
+          <div>
+            <div class="game-name">${esc(game.title)}</div>
+            <div class="game-meta">${esc(game.rating)}</div>
+          </div>
+          <button class="play-game-btn">Jugar</button>
+        </div>`;
+      c.addEventListener('click', (e) => {
+        if (e.target.closest('.play-game-btn')) return;
+        openDetail(game);
+      });
+      c.querySelector('.play-game-btn').onclick = () => loadGameMap(game.id);
+      grid.appendChild(c);
+    });
+  };
+})();
