@@ -322,7 +322,7 @@
     createBlock(0, 1, 0, 22, 2, 22, th.accent);
     arch(0, 2, -9, th.accent);
     for (let i = 0; i < n; i++) {
-      const x = Math.sin((i + off) * 0.62) * 30, y = 1.4 + i * 0.9, z = -16 - i * 7.4;
+      const x = Math.sin((i + off) * 0.62) * 22, y = 1.4 + i * 0.9, z = -16 - i * 7.4;
       const col = th.cols[i % th.cols.length];
       if (i % 10 === 9) {
         createBlock(x, y, z, 16, 1.4, 16, 0x10b981);
@@ -332,11 +332,11 @@
       } else if (i % 5 === 3) {
         const safe = Math.floor(C.R() * 3);
         for (let j = 0; j < 3; j++) {
-          const px = x + (j - 1) * 8.5;
-          if (j === safe) createBlock(px, y, z, 7, 1.2, 7, col);
-          else createBlock(px, y, z, 7, 1.2, 7, 0xdc2626, false, '#4ade80', true);
+          const px = x + (j - 1) * 6.5;
+          if (j === safe) createBlock(px, y, z, 5.5, 1.2, 5.5, col);
+          else createBlock(px, y, z, 5.5, 1.2, 5.5, 0xdc2626, false, '#4ade80', true);
         }
-        createCoin(x + (safe - 1) * 8.5, y + 1.8, z);
+        createCoin(x + (safe - 1) * 6.5, y + 1.8, z);
       } else {
         const s = C.rnd(6.5, 9), plat = createBlock(x, y, z, s, 1.2, s, col);
         if (i % 3 === 1) movingPlatforms.push({ plat, baseX: x, range: C.rnd(8, 12), speed: 0.03 + (i % 3) * 0.007, phase: i });
@@ -349,7 +349,7 @@
         animated.push({ o: ring, type: 'spin', s: 0.02 });
       }
     }
-    const ex = Math.sin((n + off) * 0.62) * 30, ey = 1.4 + n * 0.9 + 0.5;
+    const ex = Math.sin((n + off) * 0.62) * 22, ey = 1.4 + n * 0.9 + 0.5;
     createBlock(ex, ey, zEnd, 30, 2, 30, 0xfbbf24);
     arch(ex, ey + 1, zEnd + 10, 0xf59e0b);
     for (let k = 0; k < 5; k++) createCoin(ex + (k - 2) * 5, ey + 2.6, zEnd);
