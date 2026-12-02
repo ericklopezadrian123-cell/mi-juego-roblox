@@ -144,10 +144,10 @@
       <div class="gd-body">
         <div>
           <div class="gd-title">${esc(g.title)}</div>
-          <div class="gd-meta">👍 ${esc(g.rating)} · ${MODE_LABEL[g.mode] || ''}</div>
+          <div class="gd-meta">👍 ${esc(g.rating)}</div>
         </div>
         <button class="gd-play">▶ Jugar</button>
-        <div class="gd-sec"><h4>Descripción</h4><p>En «${esc(g.title)}» ${DESC[g.mode] || ''}</p></div>
+        <div class="gd-sec"><h4>Descripción</h4><p>${g.desc ? esc(g.desc) : 'En «' + esc(g.title) + '» ' + (DESC[g.mode] || '')}</p></div>
         <div class="gd-sec"><h4>🎯 Misión</h4><p>${GOAL[g.mode] || ''}</p></div>
         <div class="gd-sec"><h4>🌐 Servidores</h4><p>Próximamente: aquí verás las salas y cuántos jugadores hay en cada una.</p></div>
       </div>`;
@@ -168,11 +168,14 @@
       return okText && okCat;
     });
 
+    const hd = document.getElementById('gamesHeading');
+    if (hd) hd.textContent = 'Experiencias Destacadas (' + filtered.length + ')';
+
     filtered.forEach((game) => {
       const c = document.createElement('div');
       c.className = 'game-card';
       c.innerHTML = `
-        <div class="game-thumb"><img src="${game.cover}" alt="${esc(game.title)}" /></div>
+        <div class="game-thumb"><img src="${game.cover}" alt="${esc(game.title)}" loading="lazy" /></div>
         <div class="game-body">
           <div>
             <div class="game-name">${esc(game.title)}</div>
