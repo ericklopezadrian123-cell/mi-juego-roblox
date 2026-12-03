@@ -13,6 +13,7 @@ const io = new Server(server, {
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
+require('./cuentas')(app, express); // cuentas y progreso guardado
 app.get('/sitemap.xml', (req, res) => {
   res.type('application/xml');
   res.send(`<?xml version="1.0" encoding="UTF-8"?>
@@ -98,7 +99,7 @@ function cleanEq(eq) {
   if (eq && typeof eq === 'object') {
     for (const k of Object.keys(out)) {
       const v = eq[k];
-      if (typeof v === 'string' && /^[a-z_]{1,24}$/.test(v)) out[k] = v;
+      if (typeof v === 'string' && /^[a-z0-9_]{1,32}$/.test(v)) out[k] = v;
     }
   }
   return out;

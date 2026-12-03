@@ -24,6 +24,7 @@
       display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .login-box {
+      max-height: 100%; overflow-y: auto; touch-action: pan-y;
       width: 100%; max-width: 375px; background: #161b26;
       border: 1px solid #2a3346; border-radius: 18px; padding: 26px;
       display: flex; flex-direction: column; gap: 15px;
@@ -482,9 +483,11 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="game.js"></script>
+  <script src="accesorios.js"></script>
   <script src="worlds.js"></script>
   <script src="Lobby.js"></script>
   <script src="multiplayer.js"></script>
   <script src="pelea.js"></script>
+  <script src="cuentas.js"></script>
 </body>
 </html>

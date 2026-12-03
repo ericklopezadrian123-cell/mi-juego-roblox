@@ -214,7 +214,7 @@ function buildCosmeticMeshes(avatarGroup) {
     visor.position.set(0, 3.02, 0.52);
     cGroup.add(crown, visor);
   } else if (hat.style === 'crown') {
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.44, 0.35, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.2 }));
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.44, 0.35, 8), new THREE.MeshStandardMaterial({ color: hat.color, metalness: 0.6, roughness: 0.2 }));
     base.position.set(0, 3.22, 0);
     cGroup.add(base);
   } else if (hat.style === 'tophat') {
@@ -232,7 +232,7 @@ function buildCosmeticMeshes(avatarGroup) {
     rHorn.rotation.z = -0.25;
     cGroup.add(lHorn, rHorn);
   } else if (hat.style === 'halo') {
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.07, 10, 24), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15 }));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.07, 10, 24), new THREE.MeshStandardMaterial({ color: hat.color, emissive: hat.color }));
     halo.rotation.x = Math.PI / 2;
     halo.position.set(0, 3.35, 0);
     cGroup.add(halo);
