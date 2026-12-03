@@ -190,7 +190,7 @@ function updateHudStats() {
 function completeQuestIfReady(currentProgress) {
   if (!questDone && currentProgress >= questTarget) {
     questDone = true;
-    robuxCount += questReward;
+    robuxCount += questReward * (window.multPremio || 1);
     updateHudStats();
   }
 }
@@ -1154,7 +1154,7 @@ document.querySelectorAll('.btn-touch').forEach((btn) => {
 });
 document.getElementById('jumpTouch').addEventListener('touchstart', (e) => {
   e.preventDefault();
-  if (!isPaused && myData.onGround && !activeCar) { myData.vy = 0.29; myData.onGround = false; }
+  if (!isPaused && myData.onGround && !activeCar) { myData.vy = 0.29 * (window.multSalto || 1); myData.onGround = false; }
 });
 document.getElementById('sprintTouch').addEventListener('touchstart', (e) => {
   e.preventDefault();
@@ -1225,7 +1225,9 @@ function animate() {
   if (myAvatar) {
     let moved = false;
 
-    if (!isPaused && activeCar) {
+    if (!isPaused && window.conducir) {
+      window.conducir(); // simulador de coches (coches.js)
+    } else if (!isPaused && activeCar) {
       const accel = (keys['KeyW'] || keys['ArrowUp']) ? 0.52 : (keys['KeyS'] || keys['ArrowDown']) ? -0.34 : 0;
       if (accel !== 0) {
         if (keys['KeyA'] || keys['ArrowLeft']) activeCar.ry += 0.045;
@@ -1254,7 +1256,7 @@ function animate() {
       if (keys['KeyD'] || keys['ArrowRight']) { moveX += rightX; moveZ += rightZ; }
 
       const len = Math.hypot(moveX, moveZ);
-      const curSpeed = isSprinting ? moveSpeed * 1.55 : moveSpeed;
+      const curSpeed = (isSprinting ? moveSpeed * 1.55 : moveSpeed) * (window.multVelocidad || 1);
       if (len > 0) {
         moveX = (moveX / len) * curSpeed;
         moveZ = (moveZ / len) * curSpeed;
@@ -1265,7 +1267,7 @@ function animate() {
       }
 
       if (keys['Space'] && myData.onGround) {
-        myData.vy = 0.29;
+        myData.vy = 0.29 * (window.multSalto || 1);
         myData.onGround = false;
       }
 
@@ -1296,7 +1298,7 @@ function animate() {
     for (const c of coinsList) {
       if (!c.collected) {
         const d = Math.hypot(myData.x - c.mesh.position.x, myData.z - c.mesh.position.z);
-        if (d < 1.9 && Math.abs(myData.y - c.mesh.position.y) < 2.6) {
+        if (d < (window.radioMoneda || 1.9) && Math.abs(myData.y - c.mesh.position.y) < 2.6) {
           c.collected = true;
           c.mesh.visible = false;
           coinsCount += 1;

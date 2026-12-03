@@ -187,6 +187,15 @@ io.on('connection', (socket) => {
     });
   });
 
+  // ---------- Coche que lleva cada jugador (simulador) ----------
+  socket.on('coche', (id) => {
+    const roomId = socket.data.room;
+    const p = roomId && rooms[roomId] && rooms[roomId].players[socket.id];
+    if (!p || typeof id !== 'string' || !/^auto_[a-z]{1,16}$/.test(id)) return;
+    p.coche = id;
+    socket.to(roomId).emit('coche', { id: socket.id, coche: id });
+  });
+
   // ---------- Peleas (solo en Arena de Titanes) ----------
   function fighter() {
     const roomId = socket.data.room;
