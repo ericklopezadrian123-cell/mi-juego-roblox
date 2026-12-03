@@ -171,18 +171,18 @@ let inActiveGame = false;
 let isPaused = false;
 
 function updateHudStats() {
-  document.getElementById('hubRobux').textContent = `💎 R$ ${robuxCount}`;
-  document.getElementById('hudRobux').textContent = `💎 R$ ${robuxCount}`;
+  document.getElementById('hubRobux').textContent = `💎 ${robuxCount} Rotbux`;
+  document.getElementById('hudRobux').textContent = `💎 ${robuxCount} Rotbux`;
   document.getElementById('hudCoins').textContent = `🪙 ${coinsCount}`;
   document.getElementById('hudScore').textContent = `🏆 ${scoreCount} pts`;
 
   const questEl = document.getElementById('hudQuest');
   if (!questEl) return;
   if (questDone) {
-    questEl.textContent = `✅ Misión completada (+${questReward} R$)`;
+    questEl.textContent = `✅ Misión completada (+${questReward} Rotbux)`;
     questEl.style.background = 'rgba(37, 99, 235, 0.92)';
   } else {
-    questEl.textContent = `🎯 ${questLabel} → +${questReward} R$`;
+    questEl.textContent = `🎯 ${questLabel} → +${questReward} Rotbux`;
     questEl.style.background = 'rgba(16, 185, 129, 0.92)';
   }
 }
@@ -323,7 +323,7 @@ function renderShopCatalog() {
     const equipped = equippedItems[item.type] === item.id;
 
     let btnClass = 'btn-buy';
-    let btnText = `Comprar (${item.price} R$)`;
+    let btnText = `Comprar (${item.price} Rotbux)`;
     if (equipped) {
       btnClass = 'btn-equipped';
       btnText = 'Equipado';
@@ -338,7 +338,7 @@ function renderShopCatalog() {
       <div class="item-cat-tag">${item.catLabel}</div>
       <div class="item-swatch" style="background:${item.color}">${item.icon}</div>
       <div class="item-title">${item.name}</div>
-      <div class="item-price">${item.price === 0 ? 'Gratis' : `💎 ${item.price} R$`}</div>
+      <div class="item-price">${item.price === 0 ? 'Gratis' : `💎 ${item.price} Rotbux`}</div>
       <button class="item-btn ${btnClass}">${btnText}</button>
     `;
 
@@ -360,7 +360,7 @@ function renderShopCatalog() {
         renderShopCatalog();
         renderCustomizeControls();
       } else {
-        alert('¡No tienes suficientes Robux! Completa misiones en las experiencias para ganar más R$.');
+        alert('¡No tienes suficientes Rotbux! Completa misiones en las experiencias para ganar más.');
       }
     };
 

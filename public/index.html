@@ -5,7 +5,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Blox Hub - 42 Experiencias Multijugador</title>
+  <title>Studio Blox - Multijugador</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { overflow: hidden; background: #0f172a; color: #f8fafc; user-select: none; touch-action: none; }
@@ -295,8 +295,8 @@
   <!-- Pantalla inicial -->
   <div id="introScreen">
     <div class="login-box">
-      <h1>BLOX STUDIO</h1>
-      <p>42 experiencias grandes, Robux por misiones y catálogo con tienda y personalización.</p>
+      <h1>STUDIO BLOX</h1>
+      <p>Experiencias grandes, Rotbux por misiones y catálogo con tienda y personalización.</p>
       <input type="text" id="playerName" placeholder="Tu nombre..." maxlength="15" />
       <div class="color-row">
         <span>Color de ropa inicial:</span>
@@ -309,12 +309,12 @@
   <!-- Menú principal -->
   <div id="hubMenu">
     <header class="topbar">
-      <div class="brand">RBLX HUB</div>
+      <div class="brand">STUDIO BLOX</div>
       <div class="search-wrap">
         <input type="text" id="gameSearch" placeholder="Buscar entre 42 experiencias..." />
       </div>
       <div class="topbar-right">
-        <div class="robux-pill" id="hubRobux">💎 R$ 300</div>
+        <div class="robux-pill" id="hubRobux">💎 300 Rotbux</div>
         <div class="user-badge">
           <span class="user-dot" id="hudColorDot"></span>
           <span id="hudPlayerName">Jugador</span>
@@ -349,16 +349,16 @@
             <button class="mode-btn active" id="modeBuyBtn">🛒 Comprar Ropa y Accesorios</button>
             <button class="mode-btn" id="modeCustomBtn">🎨 Personalizar Avatar</button>
           </div>
-          <button class="quests-btn" id="openQuestsBtn">🎯 Misiones R$</button>
+          <button class="quests-btn" id="openQuestsBtn">🎯 Misiones Rotbux</button>
         </div>
 
         <div id="questsSubView" style="display:none;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:16px;max-width:680px;flex-direction:column;gap:10px;margin-bottom:14px;">
-          <h3 style="font-size:1.05rem;font-weight:900;color:#0f172a;">Misiones para ganar Robux (R$)</h3>
-          <p style="font-size:0.86rem;color:#475569;">Completa estas misiones dentro de las experiencias para sumar Robux a tu cuenta:</p>
-          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🏙️ Ciudad / Autos: Junta 10 monedas → <strong>+120 R$</strong></div>
-          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🥚 Roba un Huevo: Anota 1 punto en la base verde → <strong>+150 R$</strong></div>
-          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🏃 Mega Obby: Llega a la cima alta → <strong>+180 R$</strong></div>
-          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🔥 Arena / Lava: Junta 8 monedas → <strong>+140 R$</strong></div>
+          <h3 style="font-size:1.05rem;font-weight:900;color:#0f172a;">Misiones para ganar Rotbux</h3>
+          <p style="font-size:0.86rem;color:#475569;">Completa estas misiones dentro de las experiencias para sumar Rotbux a tu cuenta:</p>
+          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🏙️ Ciudad / Autos: Junta 10 monedas → <strong>+120 Rotbux</strong></div>
+          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🥚 Roba un Huevo: Anota 1 punto en la base verde → <strong>+150 Rotbux</strong></div>
+          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🏃 Mega Obby: Llega a la cima alta → <strong>+180 Rotbux</strong></div>
+          <div style="font-size:0.88rem;color:#111827;font-weight:700;">🔥 Arena / Lava: Junta 8 monedas → <strong>+140 Rotbux</strong></div>
         </div>
 
         <div id="buySubView">
@@ -428,11 +428,11 @@
   <!-- HUD en partida -->
   <button id="robloxMenuBtn" title="Menú (Esc)">☰</button>
   <div id="gameHudBar">
-    <div class="hud-chip" id="hudRobux">💎 R$ 300</div>
+    <div class="hud-chip" id="hudRobux">💎 300 Rotbux</div>
     <div class="hud-chip" id="hudCoins">🪙 0</div>
     <div class="hud-chip" id="hudScore">🏆 0 pts</div>
   </div>
-  <div id="hudQuest">🎯 Misión R$: cargando...</div>
+  <div id="hudQuest">🎯 Misión: cargando...</div>
   <div id="hudMission">Desliza el dedo o arrastra mouse para girar cámara</div>
 
   <!-- Ventana de pausa -->
@@ -478,5 +478,6 @@
   <script src="worlds.js"></script>
   <script src="Lobby.js"></script>
   <script src="multiplayer.js"></script>
+  <script src="pelea.js"></script>
 </body>
 </html>

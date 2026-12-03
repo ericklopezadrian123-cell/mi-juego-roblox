@@ -3,18 +3,18 @@
 (function () {
   const MODE_LABEL = { city: 'Ciudad', egg: 'Roba un Huevo', obby: 'Obby', lava: 'Piso es Lava', arena: 'Arena' };
   const DESC = {
-    city: 'recorres una ciudad enorme con casas, fuente, rampas de salto y 10 autos para manejar. Junta monedas por las calles y gana Robux.',
+    city: 'recorres una ciudad enorme con casas, fuente, rampas de salto y 10 autos para manejar. Junta monedas por las calles y gana Rotbux.',
     egg: 'tu objetivo es robar el Huevo dorado de la base roja y llevarlo a la base verde sin soltarlo. Usa los autos para escapar rápido.',
     obby: 'saltas por 46 etapas de plataformas de colores, con plataformas móviles y puntos de descanso, hasta llegar a la meta dorada.',
     lava: '¡El suelo es lava! Salta entre torres altas y junta monedas sin caerte.',
     arena: 'exploras un mapa enorme con 12 torres e islas altas. Salta, explora y junta monedas.'
   };
   const GOAL = {
-    city: 'Junta 10 monedas → +120 R$',
-    egg: 'Anota 1 punto con el Huevo → +150 R$',
-    obby: 'Llega a la cima alta → +180 R$',
-    lava: 'Junta 8 monedas → +140 R$',
-    arena: 'Junta 8 monedas → +140 R$'
+    city: 'Junta 10 monedas → +120 Rotbux',
+    egg: 'Anota 1 punto con el Huevo → +150 Rotbux',
+    obby: 'Llega a la cima alta → +180 Rotbux',
+    lava: 'Junta 8 monedas → +140 Rotbux',
+    arena: 'Junta 8 monedas → +140 Rotbux'
   };
 
   function esc(s) {
@@ -148,7 +148,7 @@
         </div>
         <button class="gd-play">▶ Jugar</button>
         <div class="gd-sec"><h4>Descripción</h4><p>${g.desc ? esc(g.desc) : 'En «' + esc(g.title) + '» ' + (DESC[g.mode] || '')}</p></div>
-        <div class="gd-sec"><h4>🎯 Misión</h4><p>${GOAL[g.mode] || ''}</p></div>
+        <div class="gd-sec"><h4>🎯 Misión</h4><p>${g.goal || GOAL[g.mode] || ''}</p></div>
         <div class="gd-sec"><h4>🌐 Servidores</h4><p>Próximamente: aquí verás las salas y cuántos jugadores hay en cada una.</p></div>
       </div>`;
     card.querySelector('.gd-close').onclick = closeDetail;

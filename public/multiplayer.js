@@ -10,6 +10,7 @@
   let currentGameId = null;
   let joined = false;
   const others = {};
+  window.mpOthers = others; // lo usa pelea.js
   let last = { x: 1e9, y: 1e9, z: 1e9, ry: 1e9, t: 0 };
 
   // ---------- Indicador arriba a la derecha ----------
@@ -136,6 +137,7 @@
   function ensureSocket() {
     if (socket) return;
     socket = io();
+    window.dispatchEvent(new CustomEvent('mp-socket', { detail: socket }));
 
     socket.on('connect', () => {
       if (currentGameId && inActiveGame) sendJoin();

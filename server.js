@@ -120,7 +120,11 @@ io.on('connection', (socket) => {
       x: 0,
       y: 2,
       z: 0,
-      ry: 0
+      ry: 0,
+      hp: 100,
+      block: false,
+      lastHit: 0,
+      safeUntil: 0
     };
     room.players[socket.id] = jugador;
     socket.data.room = roomId;
@@ -171,6 +175,65 @@ io.on('connection', (socket) => {
       color: p.color,
       text: msg
     });
+  });
+
+  // ---------- Peleas (solo en Arena de Titanes) ----------
+  function fighter() {
+    const roomId = socket.data.room;
+    const room = roomId && rooms[roomId];
+    if (!room || room.gameId !== 'pelea_titanes') return null;
+    const p = room.players[socket.id];
+    return p ? { roomId, room, p } : null;
+  }
+
+  socket.on('fightBlock', (on) => {
+    const f = fighter();
+    if (!f || f.p.hp <= 0) return;
+    f.p.block = on === true;
+    socket.to(f.roomId).emit('fightBlock', { id: socket.id, on: f.p.block });
+  });
+
+  socket.on('fightAttack', (data) => {
+    const f = fighter();
+    if (!f || !data || !isNum(data.ry)) return;
+    const { roomId, room, p } = f;
+    const ahora = Date.now();
+    if (p.hp <= 0 || p.block || ahora - p.lastHit < 300) return;
+    const combo = [0, 1, 2, 3].includes(data.combo) ? data.combo : 0;
+    // el golpe fuerte (4º) solo se puede repetir cada 1.2 s
+    if (combo === 3 && ahora - (p.lastFinisher || 0) < 1200) return;
+    if (combo === 3) p.lastFinisher = ahora;
+    p.lastHit = ahora;
+    p.ry = data.ry;
+    p.safeUntil = 0;
+    socket.to(roomId).emit('fightSwing', { id: socket.id, combo });
+
+    const fx = Math.sin(p.ry), fz = Math.cos(p.ry);
+    for (const t of Object.values(room.players)) {
+      if (t.id === p.id || t.hp <= 0 || ahora < t.safeUntil) continue;
+      const dx = t.x - p.x, dz = t.z - p.z, dist = Math.hypot(dx, dz);
+      if (dist > 4.5 || Math.abs(t.y - p.y) > 3) continue;
+      const ux = dist > 0.01 ? dx / dist : fx, uz = dist > 0.01 ? dz / dist : fz;
+      if (ux * fx + uz * fz < 0.3) continue; // tiene que estar enfrente
+      // el bloqueo solo protege si miras hacia el que te pega
+      const blocked = t.block && Math.sin(t.ry) * -ux + Math.cos(t.ry) * -uz > 0;
+      let dmg = [6, 6, 8, 14][combo];
+      if (blocked) dmg = 2;
+      t.hp = Math.max(0, t.hp - dmg);
+      const fuerza = blocked ? 0.1 : combo === 3 ? 1.1 : 0.2;
+      io.to(roomId).emit('fightHit', { to: t.id, hp: t.hp, kx: ux * fuerza, kz: uz * fuerza, ko: t.hp === 0 });
+
+      if (t.hp === 0) {
+        t.block = false;
+        io.to(roomId).emit('fightKO', { id: t.id, by: p.id });
+        setTimeout(() => {
+          if (!room.players[t.id]) return; // ya se salió
+          t.hp = 100;
+          t.safeUntil = Date.now() + 2000; // 2 s sin recibir daño
+          io.to(roomId).emit('fightRespawn', { id: t.id });
+        }, 3000);
+      }
+    }
   });
 
   // Lista de salas de una experiencia (para mostrarla en el lobby)
