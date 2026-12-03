@@ -12,7 +12,34 @@
     desc: 'Pelea contra otros jugadores: combo de 4 golpes, bloqueo y dash.',
     goal: 'Derriba 3 rivales → +150 Rotbux'
   };
-  JUEGO.cover = makeCoverImage(JUEGO.title, JUEGO.cat, JUEGO.c1, JUEGO.c2, JUEGO.acc);
+  // ---------- Miniatura: dos titanes chocando puños ----------
+  function miniatura() {
+    // peleador mirando a la derecha; el de la derecha es el mismo en espejo
+    const titan = (cuerpo, sombra, banda) =>
+      `<path d="M92 142l-22 38h22l18-34z M118 142l20 38h22l-26-42z" fill="${sombra}"/>` +
+      `<path d="M78 78h62l-12 68H90z" fill="${cuerpo}"/>` +
+      `<path d="M80 84L56 112l20 20 12-14-8-7 14-17z" fill="${sombra}"/>` +
+      `<path d="M128 82l40 10v20l-46-8z" fill="${cuerpo}"/>` +
+      `<rect x="162" y="86" width="30" height="30" rx="7" fill="#f1c27d"/>` +
+      `<rect x="92" y="42" width="38" height="36" rx="9" fill="#f1c27d"/>` +
+      `<path d="M90 52h42v10H90z M90 54l-24-8 6 12-10 8 28-4z" fill="${banda}"/>` +
+      `<path d="M112 66l14-3v6l-14 2z" fill="#111827"/>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220" viewBox="0 0 400 220">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#7f1d1d"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient></defs>
+      <rect width="400" height="220" fill="url(#g)"/>
+      <polygon points="200,20 217,74 268,48 240,96 300,104 242,118 272,165 218,138 200,190 182,138 128,165 158,118 100,104 160,96 132,48 183,74" fill="#facc15"/>
+      <circle cx="200" cy="102" r="26" fill="#ffffff"/>
+      <g transform="translate(6,0)">${titan('#ef4444', '#991b1b', '#facc15')}</g>
+      <g transform="translate(394,0) scale(-1,1)">${titan('#8b5cf6', '#5b21b6', '#22d3ee')}</g>
+      <rect y="176" width="400" height="44" fill="#0f172a" opacity="0.75"/>
+      <rect x="14" y="14" width="84" height="24" rx="12" fill="rgba(0,0,0,0.55)"/>
+      <text x="56" y="31" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">PELEA</text>
+      <text x="200" y="206" fill="#ffffff" font-family="sans-serif" font-size="24" font-weight="900" text-anchor="middle">ARENA DE TITANES</text>
+    </svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  JUEGO.cover = miniatura();
   GAMES_CATALOG.unshift(JUEGO);
 
   let activo = false, socket = null;
