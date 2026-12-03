@@ -1,8 +1,8 @@
 // cuentas.js (navegador): cuenta con usuario y contraseña, y guardado automático.
-// Sin cuenta, el progreso se guarda solo en este dispositivo.
+// Para jugar hay que tener cuenta.
 (function () {
   'use strict';
-  const K_TOKEN = 'sb_token', K_INVITADO = 'sb_invitado';
+  const K_TOKEN = 'sb_token';
   const leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const escribir = (k, v) => {
     try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ }
@@ -52,8 +52,8 @@
     <p id="avisoCuenta">Con cuenta no pierdes tu progreso. No uses la contraseña de tu correo.</p>
     <button type="button" id="btnSeguir" class="btn-primary" style="display:none;background:#0891b2"></button>`;
   caja.insertBefore(zona, jugar);
-  jugar.textContent = 'Jugar sin cuenta';
-  jugar.style.background = '#475569';
+  jugar.style.display = 'none'; // ya no se puede jugar sin cuenta
+  escribir('sb_invitado', null); // borra el progreso de invitado antiguo
   nombre.placeholder = 'Usuario...';
 
   const aviso = (t) => { document.getElementById('avisoCuenta').textContent = t; };
@@ -101,9 +101,8 @@
   const formulario = () => ({ usuario: nombre.value.trim(), clave: document.getElementById('clave').value });
 
   document.getElementById('btnCrear').onclick = () => intentar(async () => {
-    // la cuenta nueva se queda con lo que ya tenías como invitado
+    // la cuenta nueva empieza desde cero
     const d = await pedir('registro', { ...formulario(), progreso: foto() });
-    escribir(K_INVITADO, null);
     conCuenta(d, d.token);
   });
   document.getElementById('btnEntrar').onclick = () => intentar(async () => {
@@ -111,19 +110,12 @@
     conCuenta(d, d.token);
   });
 
-  jugar.onclick = () => { if (!ocupado) entrar(nombre.value.trim() || 'Jugador'); };
-
-  // Invitado: recupera lo guardado en este dispositivo
-  let invitado = null;
-  try { invitado = JSON.parse(leer(K_INVITADO)); aplicar(invitado); } catch (e) { /* guardado dañado */ }
-
   // Sesión recordada
   const recordado = leer(K_TOKEN);
   if (recordado) {
     const seguir = document.getElementById('btnSeguir');
     seguir.textContent = 'Continuar con mi cuenta';
     seguir.style.display = 'block';
-    // "Jugar sin cuenta" no debe mezclarse con la cuenta recordada
     seguir.onclick = () => intentar(async () => {
       try {
         conCuenta(await pedir('sesion', { token: recordado }), recordado);
@@ -140,9 +132,8 @@
   document.body.appendChild(estado);
 
   async function guardar() {
-    if (!entro) return;
+    if (!token) return;
     const actual = JSON.stringify(foto());
-    if (!token) { escribir(K_INVITADO, actual); return; }
     if (actual === ultimo || guardando) return;
     guardando = true;
     try {
@@ -157,10 +148,9 @@
   }
   setInterval(guardar, 4000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'hidden' || !entro) return;
+    if (document.visibilityState !== 'hidden' || !token) return;
     const actual = JSON.stringify(foto());
-    if (!token) escribir(K_INVITADO, actual);
-    else if (actual !== ultimo) {
+    if (actual !== ultimo) {
       fetch('/api/guardar', {
         method: 'POST', keepalive: true,
         headers: { 'Content-Type': 'application/json' },
