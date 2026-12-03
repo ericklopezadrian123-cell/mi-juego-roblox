@@ -13,6 +13,15 @@ const io = new Server(server, {
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
+app.get('/sitemap.xml', (req, res) => {
+  res.type('application/xml');
+  res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://mi-juego-roblox.onrender.com/</loc>
+  </url>
+</urlset>`);
+});
 
 // ---------- Salas (una por experiencia, máximo 20 jugadores cada una) ----------
 const MAX_POR_SALA = 20; // cambia este número cuando quieras
