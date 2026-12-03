@@ -13,7 +13,17 @@ const io = new Server(server, {
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
-require('./cuentas')(app, express); // cuentas y progreso guardado
+const socketsDe = (id) => [...(io.sockets && io.sockets.sockets ? io.sockets.sockets.values() : [])]
+  .filter((s) => s.data.cuenta && s.data.cuenta.id === id);
+const cuentas = require('./cuentas')(app, express, undefined, { // cuentas, progreso y amistades
+  enJuego(id) {
+    const lista = socketsDe(id);
+    if (!lista.length) return undefined; // no está conectado
+    const s = lista.find((x) => x.data.room && rooms[x.data.room]);
+    return s ? rooms[s.data.room].gameId : null;
+  },
+  avisar(id) { socketsDe(id).forEach((s) => s.emit('amistad')); }
+});
 app.get('/sitemap.xml', (req, res) => {
   res.type('application/xml');
   res.send(`<?xml version="1.0" encoding="UTF-8"?>
@@ -136,6 +146,7 @@ io.on('connection', (socket) => {
       lastHit: 0,
       safeUntil: 0
     };
+    if (socket.data.cuenta) jugador.name = jugador.cuenta = socket.data.cuenta.usuario;
     room.players[socket.id] = jugador;
     socket.data.room = roomId;
     socket.join(roomId);
@@ -144,6 +155,24 @@ io.on('connection', (socket) => {
     socket.to(roomId).emit('newPlayer', jugador);
     io.to(roomId).emit('roomInfo', roomInfo(room));
     console.log(jugador.name, 'entró a', roomId);
+  });
+
+  // El navegador manda su sesión; así nadie puede hacerse pasar por otra cuenta
+  let intentosId = 0;
+  socket.on('identificar', async (token) => {
+    if (socket.data.cuenta || ++intentosId > 3 || !cuentas) return;
+    try {
+      const quien = await cuentas.quien(token);
+      if (!quien) return;
+      socket.data.cuenta = quien;
+      const roomId = socket.data.room;
+      const p = roomId && rooms[roomId] && rooms[roomId].players[socket.id];
+      if (!p) return;
+      p.name = p.cuenta = quien.usuario;
+      io.to(roomId).emit('identidad', { id: socket.id, usuario: quien.usuario });
+    } catch (e) {
+      console.error('identificar:', e.message);
+    }
   });
 
   socket.on('leaveGame', () => leaveRoom(socket));

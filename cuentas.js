@@ -65,7 +65,12 @@ setInterval(() => {
   for (const [k, r] of intentos) if (ahora > r.hasta) intentos.delete(k);
 }, 600000).unref();
 
-module.exports = function montarCuentas(app, express, db = crearBase()) {
+const MAX_AMIGOS = 200;
+const MAX_SOLICITUDES = 100;
+
+// presencia: { enJuego(id) -> gameId | null | undefined, avisar(id) } la pone server.js
+module.exports = function montarCuentas(app, express, db = crearBase(), presencia = {}) {
+  const visto = new Map(); // última vez que cada cuenta habló con el servidor
   app.set('trust proxy', 1);
   const json = express.json({ limit: '40kb' });
 
@@ -149,4 +154,108 @@ module.exports = function montarCuentas(app, express, db = crearBase()) {
     await db('SET', 'usuario:' + s.clave, JSON.stringify(s.cuenta));
     res.json({ ok: true });
   });
+
+  // ---------- Amistades ----------
+  // amigos:<id>, pide:<id> (solicitudes que me llegan), enviado:<id> (las que mandé)
+  async function nombres(ids) {
+    if (!ids.length) return [];
+    const filas = await db('MGET', ...ids.map((i) => 'usuario:' + i));
+    return filas.map((f, n) => ({ id: ids[n], usuario: f ? JSON.parse(f).usuario : null })).filter((x) => x.usuario);
+  }
+
+  async function conSesion(b, error) {
+    const s = await sesion(b.token);
+    if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez'), null;
+    visto.set(s.clave, Date.now());
+    return s.clave;
+  }
+
+  ruta('amigos', async (b, req, res, error) => {
+    const yo = await conSesion(b, error);
+    if (!yo) return;
+    const [a, p, e] = await Promise.all(['amigos:', 'pide:', 'enviado:'].map((k) => db('SMEMBERS', k + yo)));
+    const amigos = (await nombres(a)).map((x) => {
+      const juego = presencia.enJuego ? presencia.enJuego(x.id) : undefined;
+      const enLinea = juego !== undefined || Date.now() - (visto.get(x.id) || 0) < 150000;
+      return { usuario: x.usuario, enLinea, juego: juego || null };
+    });
+    amigos.sort((x, y) => y.enLinea - x.enLinea || x.usuario.localeCompare(y.usuario));
+    res.json({
+      amigos,
+      solicitudes: (await nombres(p)).map((x) => x.usuario),
+      enviadas: (await nombres(e)).map((x) => x.usuario)
+    });
+  });
+
+  ruta('buscar', async (b, req, res, error) => {
+    const yo = await conSesion(b, error);
+    if (!yo) return;
+    const texto = typeof b.texto === 'string' ? b.texto.trim().toLowerCase() : '';
+    if (!/^[a-z0-9_]{3,15}$/.test(texto)) return error(400, 'Escribe al menos 3 letras del nombre');
+    if (demasiados('b:' + yo, 40)) return error(429, 'Demasiadas búsquedas. Espera unos minutos');
+    const ids = new Set();
+    if (texto !== yo && (await db('GET', 'usuario:' + texto))) ids.add(texto);
+    let cursor = '0';
+    for (let i = 0; i < 20 && ids.size < 10; i++) {
+      const [sig, claves] = await db('SCAN', cursor, 'MATCH', 'usuario:' + texto + '*', 'COUNT', 500);
+      claves.forEach((k) => { const id = k.slice(8); if (id !== yo && ids.size < 10) ids.add(id); });
+      cursor = String(sig);
+      if (cursor === '0') break;
+    }
+    res.json({ usuarios: (await nombres([...ids])).map((x) => x.usuario) });
+  });
+
+  ruta('amistad', async (b, req, res, error) => {
+    const yo = await conSesion(b, error);
+    if (!yo) return;
+    const otro = typeof b.usuario === 'string' ? b.usuario.toLowerCase() : '';
+    if (!/^[a-z0-9_]{3,15}$/.test(otro) || !(await db('GET', 'usuario:' + otro))) {
+      return error(404, 'Ese usuario no existe');
+    }
+    if (otro === yo) return error(400, 'No puedes agregarte a ti mismo');
+    if (demasiados('am:' + yo, 60)) return error(429, 'Demasiados intentos. Espera unos minutos');
+
+    const quitarSolicitudes = () => Promise.all([
+      db('SREM', 'pide:' + yo, otro), db('SREM', 'enviado:' + yo, otro),
+      db('SREM', 'pide:' + otro, yo), db('SREM', 'enviado:' + otro, yo)
+    ]);
+    async function hacerAmigos() {
+      if ((await db('SCARD', 'amigos:' + yo)) >= MAX_AMIGOS || (await db('SCARD', 'amigos:' + otro)) >= MAX_AMIGOS) {
+        return error(400, 'La lista de amigos está llena'), false;
+      }
+      await Promise.all([db('SADD', 'amigos:' + yo, otro), db('SADD', 'amigos:' + otro, yo), quitarSolicitudes()]);
+      return true;
+    }
+
+    const meLaPidio = await db('SISMEMBER', 'pide:' + yo, otro);
+    if (b.accion === 'pedir') {
+      if (await db('SISMEMBER', 'amigos:' + yo, otro)) return res.json({ estado: 'amigos' });
+      if (meLaPidio) {
+        if (!(await hacerAmigos())) return;
+      } else {
+        if ((await db('SCARD', 'pide:' + otro)) >= MAX_SOLICITUDES) return error(400, 'Tiene demasiadas solicitudes pendientes');
+        await Promise.all([db('SADD', 'pide:' + otro, yo), db('SADD', 'enviado:' + yo, otro)]);
+      }
+    } else if (b.accion === 'aceptar') {
+      // solo se puede aceptar si la otra persona de verdad la envió
+      if (!meLaPidio) return error(400, 'Esa solicitud ya no está');
+      if (!(await hacerAmigos())) return;
+    } else if (b.accion === 'rechazar' || b.accion === 'cancelar') {
+      await quitarSolicitudes();
+    } else if (b.accion === 'quitar') {
+      await Promise.all([db('SREM', 'amigos:' + yo, otro), db('SREM', 'amigos:' + otro, yo), quitarSolicitudes()]);
+    } else {
+      return error(400, 'Acción desconocida');
+    }
+    if (presencia.avisar) presencia.avisar(otro);
+    res.json({ estado: b.accion === 'pedir' && meLaPidio ? 'amigos' : 'ok' });
+  });
+
+  // Para el multijugador: saber de quién es una sesión
+  return {
+    async quien(token) {
+      const s = db && (await sesion(token));
+      return s ? { id: s.clave, usuario: s.cuenta.usuario } : null;
+    }
+  };
 };
