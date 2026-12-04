@@ -33,8 +33,8 @@ const colorOk = (v, def) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v
 // Blox Plus solo lo da el servidor (con código); el navegador no puede guardárselo
 const PLUS_ITEMS = ['pase_plus', 'hat_plus_corona', 'hat_plus_halo', 'shirt_plus_galaxia', 'shoes_plus_fuego', 'gear_plus_alas'];
 const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-// Los códigos válidos se ponen en Render, variable BLOXPLUS_CODIGOS, separados por comas
-const codigosValidos = () => String(process.env.BLOXPLUS_CODIGOS || '').split(',').map(limpiarCodigo).filter((x) => x.length >= 8);
+// Solo hay un código. Aquí va su huella (no el código), para que no se pueda leer en GitHub
+const HUELLA_PLUS = 'b22337f3b118874d5568054d7ac3320e70a9b4ace793e0b0e8c965420c3a3a88';
 
 function limpiarProgreso(p) {
   p = p && typeof p === 'object' ? p : {};
@@ -175,10 +175,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     }
     if (await esPlus(s.clave)) return res.json({ ok: true, items: PLUS_ITEMS });
     const codigo = limpiarCodigo(b.codigo);
-    if (!codigosValidos().includes(codigo)) return error(400, 'Ese código no es válido');
-    // cada código sirve para una sola cuenta
-    const libre = await db('SET', 'canje:' + huella(codigo), s.clave, 'NX');
-    if (!libre && (await db('GET', 'canje:' + huella(codigo))) !== s.clave) return error(409, 'Ese código ya fue usado');
+    if (huella(codigo) !== HUELLA_PLUS) return error(400, 'Ese código no es válido');
     await db('SET', 'plus:' + s.clave, '1');
     res.json({ ok: true, items: PLUS_ITEMS });
   });
