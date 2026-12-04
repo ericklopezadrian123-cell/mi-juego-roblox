@@ -109,6 +109,17 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
   }
 
   const esPlus = async (id) => !!(await db('GET', 'plus:' + id));
+
+  // Regalo del dueño del juego: se entrega una sola vez, al entrar a su cuenta.
+  // Solo cuenta si la cuenta ya existía (si se borra y otro toma el nombre, no lo recibe).
+  const REGALOS = { jordin: { rotbux: 2500000, antesDe: Date.parse('2026-12-04T22:45:00Z') } };
+  async function darRegalo(id, cuenta) {
+    const r = Object.prototype.hasOwnProperty.call(REGALOS, id) ? REGALOS[id] : null;
+    if (!r || cuenta.creado > r.antesDe) return;
+    if (!(await db('SET', 'regalo:' + id + ':' + r.rotbux, '1', 'NX'))) return;
+    cuenta.progreso.rotbux += r.rotbux;
+    await db('SET', 'usuario:' + id, JSON.stringify(cuenta));
+  }
   async function conPlus(id, progreso) {
     if (!(await esPlus(id))) return progreso;
     return Object.assign({}, progreso, { items: [...new Set([...progreso.items, ...PLUS_ITEMS])] });
@@ -152,12 +163,14 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     const cuenta = guardado && JSON.parse(guardado);
     const bien = cuenta && crypto.timingSafeEqual(await scrypt(d.clave, cuenta.sal), Buffer.from(cuenta.hash, 'hex'));
     if (!bien) return error(401, 'Usuario o contraseña incorrectos');
+    await darRegalo(d.id, cuenta);
     res.json({ token: await nuevaSesion(d.id), usuario: cuenta.usuario, progreso: await conPlus(d.id, cuenta.progreso) });
   });
 
   ruta('sesion', async (b, req, res, error) => {
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
+    await darRegalo(s.clave, s.cuenta);
     res.json({ usuario: s.cuenta.usuario, progreso: await conPlus(s.clave, s.cuenta.progreso) });
   });
 
