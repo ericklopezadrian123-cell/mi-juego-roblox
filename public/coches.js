@@ -18,6 +18,42 @@
   const buscar = (id) => AUTOS.find((a) => a[0] === id) || AUTOS[0];
   const kmh = (v) => Math.round(v * 200);
 
+  // Miniatura propia: coche deportivo en el circuito al atardecer
+  function miniatura() {
+    const rueda = (x) => `<circle cx="${x}" cy="164" r="22" fill="#0b0f19"/><circle cx="${x}" cy="164" r="11" fill="#cbd5e1"/><circle cx="${x}" cy="164" r="4" fill="#475569"/>`;
+    let ciudad = '', meta = '';
+    [34, 58, 44, 70, 38, 52, 64, 40, 56, 46].forEach((h, i) => {
+      ciudad += `<rect x="${i * 41}" y="${122 - h}" width="34" height="${h}" fill="#312e81" opacity=".75"/>`;
+      ciudad += `<rect x="${i * 41 + 8}" y="${130 - h}" width="5" height="6" fill="#fde047"/><rect x="${i * 41 + 21}" y="${144 - h}" width="5" height="6" fill="#fde047"/>`;
+    });
+    for (let i = 0; i < 40; i++) meta += `<rect x="${i * 10}" y="${i % 2 ? 128 : 122}" width="10" height="6" fill="#fff"/>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220" viewBox="0 0 400 220">
+      <defs>
+        <linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset=".6" stop-color="#db2777"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
+        <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".45" stop-color="#facc15"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+      </defs>
+      <rect width="400" height="220" fill="url(#c)"/>
+      <circle cx="312" cy="78" r="34" fill="#fde047" opacity=".9"/>
+      ${ciudad}
+      <rect y="122" width="400" height="98" fill="#1f2937"/>
+      <rect y="122" width="400" height="12" fill="#111827"/>${meta}
+      <path d="M0 196h60M100 196h60M200 196h60M300 196h60" stroke="#fff" stroke-width="5" opacity=".6"/>
+      <path d="M10 126h74M26 142h66M6 158h60" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+      <ellipse cx="222" cy="184" rx="140" ry="9" fill="#000" opacity=".45"/>
+      <path d="M92 164V138q4-10 22-12l46-6 34-28q8-6 22-6h38q14 0 26 10l28 24 36 8q14 4 16 18v18z" fill="url(#p)"/>
+      <path d="M170 120l30-23q5-4 13-4h20v27zM240 93h14q9 0 17 7l22 20h-53z" fill="#1e3a5f"/>
+      <path d="M84 112h40v8H84zM96 120h7v14h-7z" fill="#111827"/>
+      <path d="M100 148h244" stroke="#111827" stroke-width="5"/>
+      <path d="M340 138l18 5v7l-18-2z" fill="#fef9c3"/><rect x="92" y="138" width="10" height="10" fill="#ef4444"/>
+      ${rueda(140)}${rueda(302)}
+      <rect x="14" y="14" width="86" height="24" rx="12" fill="#000" opacity=".55"/>
+      <text x="57" y="31" fill="#fff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">COCHES</text>
+      <text x="17" y="211" fill="#000" font-family="sans-serif" font-size="24" font-weight="900">BLOX MOTOR</text>
+      <text x="16" y="210" fill="#fff" font-family="sans-serif" font-size="24" font-weight="900">BLOX MOTOR</text>
+    </svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
   const edificios = []; // [x, z] para chocar contra ellos
 
   const JUEGO = {
@@ -26,7 +62,7 @@
     rating: 'NUEVO · COCHES', desc: 'Conduce en circuito, derrapa, gana Rotbux por vuelta y compra coches nuevos.',
     goal: 'Completa 3 vueltas → +200 Rotbux'
   };
-  JUEGO.cover = makeCoverImage(JUEGO.title, JUEGO.cat, JUEGO.c1, JUEGO.c2, JUEGO.acc);
+  JUEGO.cover = miniatura();
   GAMES_CATALOG.unshift(JUEGO);
 
   let activo = false, elegido = 'auto_colibri', miCoche = null, socket = null;
