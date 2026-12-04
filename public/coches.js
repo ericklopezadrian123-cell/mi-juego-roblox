@@ -60,7 +60,7 @@
     id: ID, title: 'Blox Motor: Simulador', cat: 'COCHES', mode: 'arena', seed: 11,
     c1: '#0f766e', c2: '#0f172a', acc: '#facc15', sky: 0x93c5fd, ground: '#4ade80',
     rating: 'NUEVO · COCHES', desc: 'Conduce en circuito, derrapa, gana Rotbux por vuelta y compra coches nuevos.',
-    goal: 'Completa 3 vueltas → +200 Rotbux'
+    goal: 'Completa 3 vueltas → +20 Rotbux'
   };
   JUEGO.cover = miniatura();
   GAMES_CATALOG.unshift(JUEGO);
@@ -221,7 +221,7 @@
     inicio = performance.now();
     vueltas++;
     if (!mejor || t < mejor) mejor = t;
-    const premio = 40 * (window.multPremio || 1);
+    const premio = 3 * (window.multPremio || 1);
     robuxCount += premio;
     scoreCount += 50;
     completeQuestIfReady(vueltas);
@@ -292,7 +292,7 @@
     checkpointPos = { x: RX, y: 0, z: 4 };
     respawnPlayer();
     camYaw = Math.PI; camPitch = 0.3; camDistance = 15;
-    questLabel = 'Completa 3 vueltas'; questTarget = 3; questReward = 200; questDone = false;
+    questLabel = 'Completa 3 vueltas'; questTarget = 3; questReward = 20; questDone = false;
     updateHudStats();
     window.conducir = conducir;
     hud.style.display = 'block';
