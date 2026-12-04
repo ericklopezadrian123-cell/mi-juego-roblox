@@ -140,7 +140,7 @@ const SHOP_ITEMS = [
   { id: 'gear_shield', type: 'GEAR', catLabel: 'Accesorio', name: 'Escudo de Arena', price: 155, color: '#f59e0b', icon: '🛡️', style: 'shield' }
 ];
 
-let robuxCount = 300;
+let robuxCount = 0;
 let questTarget = 10;
 let questReward = 1;
 let questDone = false;
