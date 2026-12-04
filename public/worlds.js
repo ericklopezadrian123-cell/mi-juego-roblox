@@ -602,11 +602,15 @@
 
   // ---------- animaciones, checkpoints y caídas ----------
   let tickN = 0;
+  let antesTick = performance.now();
   (function tick() {
     requestAnimationFrame(tick);
+    const ahora = performance.now();
+    const pasos = Math.min(4, (ahora - antesTick) / (1000 / 60));
+    antesTick = ahora;
     tickN++;
     for (const a of animated) {
-      if (a.type === 'spin') a.o.rotation.y += a.s;
+      if (a.type === 'spin') a.o.rotation.y += a.s * pasos;
     }
     if (!world.active || !inActiveGame || isPaused) return;
     if (myData.y < world.killY) { respawnPlayer(); return; }

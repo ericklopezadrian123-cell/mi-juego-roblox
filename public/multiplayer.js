@@ -94,9 +94,14 @@
   }
 
   // Suaviza el movimiento de los demás jugadores
+  let antesTick = performance.now();
   function tick() {
     requestAnimationFrame(tick);
     const now = performance.now();
+    if (now - antesTick < 13) return; // como máximo unas 60 veces por segundo
+    const pasos = Math.min(4, (now - antesTick) / (1000 / 60));
+    antesTick = now;
+    const suave = 1 - Math.pow(0.7, pasos);
     for (const id in others) {
       const o = others[id];
       const av = o.av;
@@ -106,14 +111,14 @@
       if (Math.hypot(dx, dz) > 40) {
         av.position.set(o.tx, o.ty, o.tz);
       } else {
-        av.position.x += dx * 0.3;
-        av.position.y += dy * 0.3;
-        av.position.z += dz * 0.3;
+        av.position.x += dx * suave;
+        av.position.y += dy * suave;
+        av.position.z += dz * suave;
       }
       let dr = o.tr - av.rotation.y;
       while (dr > Math.PI) dr -= 2 * Math.PI;
       while (dr < -Math.PI) dr += 2 * Math.PI;
-      av.rotation.y += dr * 0.3;
+      av.rotation.y += dr * suave;
       animateLimbs(av, now - o.lastMove < 200, Math.abs(dy) < 0.25);
     }
   }

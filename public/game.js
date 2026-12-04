@@ -1207,8 +1207,25 @@ function animateLimbs(avatar, isMoving, onGround) {
 
 let clockTick = 0;
 
+// El juego avanza 60 pasos por segundo en cualquier pantalla (60, 90, 120 Hz...).
+// Antes daba un paso por imagen y en pantallas rápidas todo iba acelerado.
+const PASO_MS = 1000 / 60;
+let ultimoCuadro = performance.now();
+let acumulado = 0;
+
 function animate() {
   requestAnimationFrame(animate);
+  const ahora = performance.now();
+  acumulado += Math.min(100, ahora - ultimoCuadro); // si se traba, no da un salto enorme
+  ultimoCuadro = ahora;
+  const pasos = Math.floor((acumulado + 3) / PASO_MS); // +3: margen para el vaivén de la pantalla
+  if (pasos < 1) return;
+  acumulado -= pasos * PASO_MS;
+  for (let i = 0; i < pasos; i++) avanzar();
+  renderer.render(scene, camera);
+}
+
+function avanzar() {
   clockTick += 1;
 
   for (const mp of movingPlatforms) {
@@ -1347,8 +1364,6 @@ function animate() {
     );
     camera.lookAt(myData.x, myData.y + 1.8, myData.z);
   }
-
-  renderer.render(scene, camera);
 }
 
 window.addEventListener('resize', () => {
