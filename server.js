@@ -94,7 +94,8 @@ function isNum(n) {
 
 function cleanName(name) {
   if (typeof name !== 'string') return 'Jugador';
-  const limpio = name.replace(/[<>&"'`]/g, '').trim().slice(0, 16);
+  // solo letras, números, _ y espacios: así nadie se pone una ⭐ falsa de Blox Plus
+  const limpio = name.replace(/[^\p{L}\p{N}_ ]/gu, '').trim().slice(0, 16);
   return limpio || 'Jugador';
 }
 
