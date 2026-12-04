@@ -66,7 +66,7 @@
   GAMES_CATALOG.unshift(JUEGO);
 
   let activo = false, elegido = 'auto_colibri', miCoche = null, socket = null;
-  let vel = 0, rumbo = 0, punto = 0, vueltas = 0, inicio = 0, mejor = null;
+  let choques = 0, vel = 0, rumbo = 0, punto = 0, vueltas = 0, inicio = 0, mejor = null;
   try { elegido = localStorage.getItem('sb_auto') || elegido; } catch (e) { /* sin almacenamiento */ }
 
   const mat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color }, extra));
@@ -187,6 +187,7 @@
     if (Math.abs(myData.x) > LIMITE_X || Math.abs(myData.z) > LIMITE_Z) {
       myData.x = Math.max(-LIMITE_X, Math.min(LIMITE_X, myData.x));
       myData.z = Math.max(-LIMITE_Z, Math.min(LIMITE_Z, myData.z));
+      if (Math.abs(vel) > 0.15) choques++;
       vel *= -0.3;
     }
     edificios.forEach(([x, z]) => {
@@ -194,6 +195,7 @@
       if (Math.abs(dx) >= 10 || Math.abs(dz) >= 10) return;
       if (Math.abs(dx) > Math.abs(dz)) myData.x = x + (Math.sign(dx) || 1) * 10;
       else myData.z = z + (Math.sign(dz) || 1) * 10;
+      if (Math.abs(vel) > 0.15) choques++;
       vel *= 0.5; // choque
     });
     myData.y = 0; myData.vy = 0; myData.onGround = true; myData.ry = rumbo;
@@ -212,6 +214,7 @@
       punto = (punto + 1) % 4;
       if (punto === 0) vueltaCompleta();
     }
+    window.cocheEstado = { vel, derrape: frenoMano && Math.abs(giro) > 0.2, vueltas, choques }; // para sonidos.js
     hud.textContent = '🏁 ' + kmh(Math.abs(vel)) + ' km/h · Vueltas ' + vueltas + ' · ' +
       ((performance.now() - inicio) / 1000).toFixed(1) + 's' + (mejor ? ' · Mejor ' + mejor.toFixed(1) + 's' : '');
   }
