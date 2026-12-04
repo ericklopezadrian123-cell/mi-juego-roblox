@@ -87,7 +87,7 @@
     escribir(K_TOKEN, nuevoToken);
     ultimo = JSON.stringify(foto());
     entrar(data.usuario);
-    window.cuenta = { usuario: data.usuario, token: () => token };
+    window.cuenta = { usuario: data.usuario, token: () => token, foto };
     window.dispatchEvent(new CustomEvent('sb-cuenta'));
   }
 

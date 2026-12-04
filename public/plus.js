@@ -75,8 +75,15 @@
     #plusPanel{display:none;padding-bottom:60px;max-width:620px}
     #plusCaja{background:linear-gradient(135deg,#1e1b4b,#6d28d9);color:#fff;border-radius:16px;padding:18px;margin-top:12px}
     #plusCaja li{margin:6px 0 6px 18px}
-    #plusForm{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-    #codigoPlus{flex:1;min-width:160px;padding:12px;border-radius:10px;border:0;font-size:1rem;text-transform:uppercase;user-select:text;touch-action:auto}
+    #plusFormas{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+    .plus-lado{flex:1;min-width:220px;background:rgba(0,0,0,.28);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+    #plusForm{display:flex;gap:8px;flex-wrap:wrap}
+    #comprarPlus,#plusSi,#plusNo{border:0;border-radius:10px;padding:12px 18px;font-weight:900;cursor:pointer;color:#fff;background:#16a34a}
+    #plusNo{background:#475569}
+    #plusConfirmar{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.75);padding:16px}
+    #plusConfirmar>div{background:#111827;color:#fff;border:1px solid #334155;border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center}
+    #plusConfirmar p{margin:12px 0}
+    #codigoPlus{flex:1;min-width:120px;padding:12px;border-radius:10px;border:0;font-size:1rem;text-transform:uppercase;user-select:text;touch-action:auto}
     #plusForm button{border:0;border-radius:10px;padding:12px 18px;font-weight:900;background:#facc15;color:#111827;cursor:pointer}
   `;
   document.head.appendChild(estilo);
@@ -97,7 +104,16 @@
         <li>Insignia ⭐ al lado de tu nombre, en el menú y dentro de los juegos</li>
         <li>25% de descuento en los pases</li>
       </ul>
-      <form id="plusForm"><input id="codigoPlus" placeholder="Escribe tu código" maxlength="40" autocomplete="off"><button>Canjear</button></form>
+      <div id="plusFormas">
+        <div class="plus-lado">
+          <b>🎟️ Canjear código</b>
+          <form id="plusForm"><input id="codigoPlus" placeholder="Escribe tu código" maxlength="20" autocomplete="off"><button>Canjear</button></form>
+        </div>
+        <div class="plus-lado">
+          <b>💎 Comprar con Rotbux</b>
+          <button type="button" id="comprarPlus">Comprar</button>
+        </div>
+      </div>
       <p id="plusAviso"></p>
     </div>`;
   document.getElementById('settingsPanel').after(panel);
@@ -132,13 +148,55 @@
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'No se pudo conectar con el servidor');
-      d.items.forEach((id) => { if (!ownedItemIds.includes(id)) ownedItemIds.push(id); });
-      renderShopCatalog();
-      renderCustomizeControls();
-      if (socket) socket.emit('revisarPlus');
-      pintar();
+      activar(d.items);
     } catch (e) {
       aviso.textContent = '⚠️ ' + e.message;
+    }
+  };
+
+  function activar(items) {
+    items.forEach((id) => { if (!ownedItemIds.includes(id)) ownedItemIds.push(id); });
+    renderShopCatalog();
+    renderCustomizeControls();
+    if (socket) socket.emit('revisarPlus');
+    pintar();
+  }
+
+  // ---------- Comprar con Rotbux ----------
+  const PRECIO = 200000;
+  const miles = (n) => n.toLocaleString('en-US');
+  const confirmar = document.createElement('div');
+  confirmar.id = 'plusConfirmar';
+  confirmar.innerHTML = `<div><b>⭐ Nova Plus</b><p>Vale <b>💎 ${miles(PRECIO)} Rotbux</b></p><p id="plusFalta"></p>
+    <button type="button" id="plusNo">Cancelar</button> <button type="button" id="plusSi">Comprar</button></div>`;
+  document.body.appendChild(confirmar);
+  const falta = confirmar.querySelector('#plusFalta');
+  const si = confirmar.querySelector('#plusSi');
+  panel.querySelector('#comprarPlus').onclick = () => {
+    falta.textContent = 'Tienes ' + miles(robuxCount) + ' Rotbux';
+    si.disabled = false;
+    confirmar.style.display = 'flex';
+  };
+  confirmar.querySelector('#plusNo').onclick = () => (confirmar.style.display = 'none');
+  si.onclick = async () => {
+    if (!window.cuenta) return;
+    if (robuxCount < PRECIO) { falta.textContent = 'Te faltan ' + miles(PRECIO - robuxCount) + ' Rotbux'; return; }
+    si.disabled = true;
+    try {
+      const r = await fetch('/api/comprarplus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: window.cuenta.token(), progreso: window.cuenta.foto() })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'No se pudo conectar con el servidor');
+      robuxCount -= d.cobrado;
+      updateHudStats();
+      confirmar.style.display = 'none';
+      activar(d.items);
+    } catch (e) {
+      falta.textContent = '⚠️ ' + e.message;
+      si.disabled = false;
     }
   };
 
@@ -171,7 +229,7 @@
   function pintar() {
     const si = soy();
     estrellaHub.style.display = si ? '' : 'none';
-    form.style.display = si ? 'none' : 'flex';
+    panel.querySelector('#plusFormas').style.display = si ? 'none' : 'flex';
     if (si) aviso.textContent = '✅ Ya tienes Nova Plus. Tus accesorios están en el Catálogo Avatar.';
     else if (aviso.textContent.startsWith('✅')) aviso.textContent = '';
   }

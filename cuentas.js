@@ -34,7 +34,8 @@ const colorOk = (v, def) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v
 const PLUS_ITEMS = ['pase_plus', 'hat_plus_corona', 'hat_plus_halo', 'shirt_plus_galaxia', 'shoes_plus_fuego', 'gear_plus_alas'];
 const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 // Solo hay un código. Aquí va su huella (no el código), para que no se pueda leer en GitHub
-const HUELLA_PLUS = 'b22337f3b118874d5568054d7ac3320e70a9b4ace793e0b0e8c965420c3a3a88';
+const HUELLA_PLUS = '6e01732a030ea7fc9a9cc07cca55480257e8443b27ad36b36d293a88a645b0a23af56fa7c28d9c90896288566d4877b9d3e6c84bfdae0db23c57392a3f0bd282';
+const PRECIO_PLUS = 200000; // en Rotbux
 
 function limpiarProgreso(p) {
   p = p && typeof p === 'object' ? p : {};
@@ -176,9 +177,22 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     }
     if (await esPlus(s.clave)) return res.json({ ok: true, items: PLUS_ITEMS });
     const codigo = limpiarCodigo(b.codigo);
-    if (huella(codigo) !== HUELLA_PLUS) return error(400, 'Ese código no es válido');
+    const prueba = codigo.length === 8 ? (await scrypt(codigo, 'nova-plus')).toString('hex') : '';
+    if (prueba !== HUELLA_PLUS) return error(400, 'Ese código no es válido');
     await db('SET', 'plus:' + s.clave, '1');
     res.json({ ok: true, items: PLUS_ITEMS });
+  });
+
+  ruta('comprarplus', async (b, req, res, error) => {
+    const s = await sesion(b.token);
+    if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
+    if (await esPlus(s.clave)) return res.json({ ok: true, items: PLUS_ITEMS, cobrado: 0 });
+    const progreso = limpiarProgreso(b.progreso);
+    if (progreso.rotbux < PRECIO_PLUS) return error(400, 'No te alcanzan los Rotbux');
+    progreso.rotbux -= PRECIO_PLUS;
+    await db('SET', 'usuario:' + s.clave, JSON.stringify(Object.assign({}, s.cuenta, { progreso })));
+    await db('SET', 'plus:' + s.clave, '1');
+    res.json({ ok: true, items: PLUS_ITEMS, cobrado: PRECIO_PLUS });
   });
 
   // ---------- Amistades ----------
