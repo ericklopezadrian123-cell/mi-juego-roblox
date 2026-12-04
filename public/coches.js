@@ -59,8 +59,8 @@
   const JUEGO = {
     id: ID, title: 'Blox Motor: Simulador', cat: 'COCHES', mode: 'arena', seed: 11,
     c1: '#0f766e', c2: '#0f172a', acc: '#facc15', sky: 0x93c5fd, ground: '#4ade80',
-    rating: 'NUEVO · COCHES', desc: 'Conduce en circuito, derrapa, gana Rotbux por vuelta y compra coches nuevos.',
-    goal: 'Completa 3 vueltas → +4 Rotbux'
+    rating: 'NUEVO · COCHES', desc: 'Conduce en circuito, derrapa, gana Rotbux cada 5 vueltas y compra coches nuevos.',
+    goal: 'Completa 3 vueltas → +2 Rotbux'
   };
   JUEGO.cover = miniatura();
   GAMES_CATALOG.unshift(JUEGO);
@@ -221,12 +221,13 @@
     inicio = performance.now();
     vueltas++;
     if (!mejor || t < mejor) mejor = t;
-    const premio = 1 * (window.multPremio || 1);
+    // cada vuelta paga muy poco: 1 Rotbux cada 5 vueltas
+    const premio = vueltas % 5 === 0 ? (window.multPremio || 1) : 0;
     robuxCount += premio;
     scoreCount += 50;
     completeQuestIfReady(vueltas);
     updateHudStats();
-    document.getElementById('hudMission').textContent = '🏁 Vuelta en ' + t.toFixed(1) + 's · +' + premio + ' Rotbux';
+    document.getElementById('hudMission').textContent = '🏁 Vuelta en ' + t.toFixed(1) + 's' + (premio ? ' · +' + premio + ' Rotbux' : '');
   }
 
   // ---------- Mapa ----------
@@ -292,7 +293,7 @@
     checkpointPos = { x: RX, y: 0, z: 4 };
     respawnPlayer();
     camYaw = Math.PI; camPitch = 0.3; camDistance = 15;
-    questLabel = 'Completa 3 vueltas'; questTarget = 3; questReward = 4; questDone = false;
+    questLabel = 'Completa 3 vueltas'; questTarget = 3; questReward = 2; questDone = false;
     updateHudStats();
     window.conducir = conducir;
     hud.style.display = 'block';
