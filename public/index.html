@@ -190,7 +190,8 @@
     .setting-item label { font-weight: 600; color: #1f2937; font-size: 0.92rem; }
 
     @media (max-width: 700px) {
-      #hubMenu { grid-template-columns: 1fr; grid-template-rows: 56px 46px 1fr; }
+      #hubMenu { grid-template-columns: minmax(0, 1fr); grid-template-rows: 56px 46px 1fr; }
+      .topbar, .sidebar, .main-content, .search-wrap, .search-wrap input { min-width: 0; }
       .sidebar {
         flex-direction: row; border-right: none; border-bottom: 1px solid #e5e7eb;
         padding: 6px 10px; overflow-x: auto;
@@ -199,6 +200,13 @@
       .games-grid, .shop-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 
       .user-badge span:last-child { display: none; }
+    }
+    @media (max-width: 480px) {
+      .topbar { gap: 6px; padding: 0 8px; }
+      .topbar-right { gap: 6px; }
+      .brand { font-size: 0.85rem; }
+      .topbar .btn-tienda { padding: 6px 8px; font-size: 0.72rem; white-space: nowrap; }
+      .robux-pill { font-size: 0.72rem; padding: 4px 7px; }
     }
 
     /* HUD dentro del juego */
@@ -490,6 +498,7 @@
   <script src="pelea.js"></script>
   <script src="coches.js"></script>
   <script src="controles.js"></script>
+  <script src="probador.js"></script>
   <script src="tienda.js"></script>
   <script src="graficos.js"></script>
   <script src="cuentas.js"></script>
