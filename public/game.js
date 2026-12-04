@@ -1255,8 +1255,14 @@ function animate() {
       if (keys['KeyA'] || keys['ArrowLeft']) { moveX -= rightX; moveZ -= rightZ; }
       if (keys['KeyD'] || keys['ArrowRight']) { moveX += rightX; moveZ += rightZ; }
 
+      const joy = window.joy && window.joy.fuerza ? window.joy : null; // joystick (controles.js)
+      if (joy) {
+        moveX = forwardX * joy.y + rightX * joy.x;
+        moveZ = forwardZ * joy.y + rightZ * joy.x;
+      }
+
       const len = Math.hypot(moveX, moveZ);
-      const curSpeed = (isSprinting ? moveSpeed * 1.55 : moveSpeed) * (window.multVelocidad || 1);
+      const curSpeed = (isSprinting ? moveSpeed * 1.55 : moveSpeed) * (window.multVelocidad || 1) * (joy ? joy.fuerza : 1);
       if (len > 0) {
         moveX = (moveX / len) * curSpeed;
         moveZ = (moveZ / len) * curSpeed;

@@ -93,7 +93,8 @@
 
   // ---------- Interfaz ----------
   const hud = document.createElement('div');
-  hud.style.cssText = 'position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:13;display:none;background:rgba(15,23,42,.88);color:#fff;border-radius:14px;padding:6px 16px;font:900 .95rem sans-serif;text-align:center;white-space:nowrap';
+  hud.id = 'cocheHud';
+  hud.style.cssText = 'position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:13;display:none;background:rgba(15,23,42,.88);color:#fff;border-radius:14px;padding:6px 16px;font:900 .95rem sans-serif;text-align:center;white-space:nowrap';
   document.body.appendChild(hud);
   const estilo = document.createElement('style');
   estilo.textContent = '#cocheBtns{display:none;gap:12px;pointer-events:auto}#cocheBtns button{height:66px;padding:0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:900;touch-action:none}@media (max-width:700px){#cocheBtns button{height:56px;padding:0 10px;font-size:.7rem}}';
@@ -130,7 +131,7 @@
     const turbo = ownedItemIds.includes('pase_turbo') ? 1.15 : 1;
     const gas = keys['KeyW'] || keys['ArrowUp'];
     const atras = keys['KeyS'] || keys['ArrowDown'];
-    const giro = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
+    const giro = window.joy && window.joy.fuerza ? -window.joy.x : (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
     const frenoMano = derrape || keys['Space'];
     const e = Math.hypot(myData.x / RX, myData.z / RZ);
     const enPista = Math.abs(e - 1) * ((RX + RZ) / 2) < ANCHO / 2 + 3;
@@ -261,7 +262,7 @@
     hud.style.display = 'block';
     botones.style.display = 'flex';
     ['jumpTouch', 'sprintTouch', 'actionTouch'].forEach((i) => (document.getElementById(i).style.display = 'none'));
-    document.getElementById('hudMission').textContent = '▲ acelera · ▼ frena · ◀ ▶ gira · mantén DERRAPE en las curvas';
+    document.getElementById('hudMission').textContent = 'Joystick: arriba acelera, abajo frena, a los lados gira · mantén DERRAPE en las curvas';
   };
   document.getElementById('leaveGameBtn').addEventListener('click', salir);
 
