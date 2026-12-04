@@ -138,7 +138,7 @@
     muneco.children.filter((h) => h.isSprite).forEach((h) => muneco.remove(h));
     escena.add(muneco); // lo saca del mundo y lo pone solo en la vista
     document.getElementById('probadorTexto').textContent = probando
-      ? 'Probando: ' + probando.name + (ownedItemIds.includes(probando.id) ? '' : ' (' + probando.price + ' Rotbux)')
+      ? 'Probando: ' + probando.name + (ownedItemIds.includes(probando.id) ? '' : probando.plus ? ' (⭐ exclusivo de Blox Plus)' : ' (' + probando.price + ' Rotbux)')
       : 'Desliza para girar. Toca un artículo para probártelo.';
   }
 

@@ -146,7 +146,10 @@ io.on('connection', (socket) => {
       lastHit: 0,
       safeUntil: 0
     };
-    if (socket.data.cuenta) jugador.name = jugador.cuenta = socket.data.cuenta.usuario;
+    if (socket.data.cuenta) {
+      jugador.name = jugador.cuenta = socket.data.cuenta.usuario;
+      jugador.plus = !!socket.data.cuenta.plus;
+    }
     room.players[socket.id] = jugador;
     socket.data.room = roomId;
     socket.join(roomId);
@@ -159,20 +162,31 @@ io.on('connection', (socket) => {
 
   // El navegador manda su sesión; así nadie puede hacerse pasar por otra cuenta
   let intentosId = 0;
-  socket.on('identificar', async (token) => {
-    if (socket.data.cuenta || ++intentosId > 3 || !cuentas) return;
+  let miToken = null;
+  async function reconocer(token) {
     try {
       const quien = await cuentas.quien(token);
       if (!quien) return;
+      miToken = token;
       socket.data.cuenta = quien;
       const roomId = socket.data.room;
       const p = roomId && rooms[roomId] && rooms[roomId].players[socket.id];
       if (!p) return;
       p.name = p.cuenta = quien.usuario;
-      io.to(roomId).emit('identidad', { id: socket.id, usuario: quien.usuario });
+      p.plus = !!quien.plus;
+      io.to(roomId).emit('identidad', { id: socket.id, usuario: quien.usuario, plus: p.plus });
     } catch (e) {
       console.error('identificar:', e.message);
     }
+  }
+  socket.on('identificar', async (token) => {
+    if (socket.data.cuenta || ++intentosId > 3 || !cuentas) return;
+    await reconocer(token);
+  });
+  // se pide después de canjear un código de Blox Plus
+  let revisiones = 0;
+  socket.on('revisarPlus', async () => {
+    if (miToken && ++revisiones <= 3) await reconocer(miToken);
   });
 
   socket.on('leaveGame', () => leaveRoom(socket));
@@ -211,6 +225,7 @@ io.on('connection', (socket) => {
     io.to(roomId).emit('chatMessage', {
       id: socket.id,
       name: p.name,
+      plus: !!p.plus,
       color: p.color,
       text: msg
     });

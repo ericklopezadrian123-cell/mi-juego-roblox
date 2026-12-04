@@ -70,7 +70,11 @@
     window.radioMoneda = tiene('pase_iman') ? 5 : 1.9;
     window.multPremio = tiene('pase_doble') ? 2 : 1;
   }
-  const abrir = () => window.abrirTienda('🎟️ Pases de juego', PASES, { alCambiar: efectos });
+  // con Blox Plus los pases cuestan 25% menos
+  const lista = () => !tiene('pase_plus') ? PASES : PASES.map((p) => Object.assign({}, p, {
+    precio: Math.round(p.precio * 0.75), desc: p.desc + ' · ⭐ antes ' + p.precio
+  }));
+  const abrir = () => window.abrirTienda('🎟️ Pases de juego', lista(), { alCambiar: efectos });
 
   function botonPases(donde) {
     const b = document.createElement('button');

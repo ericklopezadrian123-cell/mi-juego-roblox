@@ -173,7 +173,7 @@
     });
     socket.on('chatMessage', (m) => {
       if (m.id === socket.id) return; // tu propio mensaje ya se mostró
-      addChatLine(m.name, m.color, m.text, false);
+      addChatLine((m.plus ? '⭐ ' : '') + m.name, m.color, m.text, false);
     });
     socket.on('roomInfo', (info) => {
       setChip('🟢 ' + info.count + '/' + info.max + ' · ' + info.name);

@@ -30,6 +30,12 @@ const num = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.flo
 const idOk = (v) => typeof v === 'string' && /^[a-z0-9_]{1,32}$/.test(v);
 const colorOk = (v, def) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : def);
 
+// Blox Plus solo lo da el servidor (con código); el navegador no puede guardárselo
+const PLUS_ITEMS = ['pase_plus', 'hat_plus_corona', 'hat_plus_halo', 'shirt_plus_galaxia', 'shoes_plus_fuego', 'gear_plus_alas'];
+const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+// Los códigos válidos se ponen en Render, variable BLOXPLUS_CODIGOS, separados por comas
+const codigosValidos = () => String(process.env.BLOXPLUS_CODIGOS || '').split(',').map(limpiarCodigo).filter((x) => x.length >= 8);
+
 function limpiarProgreso(p) {
   p = p && typeof p === 'object' ? p : {};
   const eq = p.eq && typeof p.eq === 'object' ? p.eq : {};
@@ -37,7 +43,7 @@ function limpiarProgreso(p) {
   return {
     rotbux: num(p.rotbux, 1e9),
     puntos: num(p.puntos, 1e9),
-    items: Array.isArray(p.items) ? [...new Set(p.items.filter(idOk))].slice(0, 1000) : [],
+    items: Array.isArray(p.items) ? [...new Set(p.items.filter((i) => idOk(i) && !PLUS_ITEMS.includes(i)))].slice(0, 1000) : [],
     eq: {
       HAT: idOk(eq.HAT) ? eq.HAT : 'hat_none',
       SHIRT: idOk(eq.SHIRT) ? eq.SHIRT : 'shirt_basic',
@@ -101,6 +107,12 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     return guardado ? { clave: usuario, cuenta: JSON.parse(guardado) } : null;
   }
 
+  const esPlus = async (id) => !!(await db('GET', 'plus:' + id));
+  async function conPlus(id, progreso) {
+    if (!(await esPlus(id))) return progreso;
+    return Object.assign({}, progreso, { items: [...new Set([...progreso.items, ...PLUS_ITEMS])] });
+  }
+
   function datos(b, error) {
     const { usuario, clave } = b;
     if (typeof usuario !== 'string' || !/^[A-Za-z0-9_]{3,15}$/.test(usuario)) {
@@ -138,13 +150,13 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     const cuenta = guardado && JSON.parse(guardado);
     const bien = cuenta && crypto.timingSafeEqual(await scrypt(d.clave, cuenta.sal), Buffer.from(cuenta.hash, 'hex'));
     if (!bien) return error(401, 'Usuario o contraseña incorrectos');
-    res.json({ token: await nuevaSesion(d.id), usuario: cuenta.usuario, progreso: cuenta.progreso });
+    res.json({ token: await nuevaSesion(d.id), usuario: cuenta.usuario, progreso: await conPlus(d.id, cuenta.progreso) });
   });
 
   ruta('sesion', async (b, req, res, error) => {
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
-    res.json({ usuario: s.cuenta.usuario, progreso: s.cuenta.progreso });
+    res.json({ usuario: s.cuenta.usuario, progreso: await conPlus(s.clave, s.cuenta.progreso) });
   });
 
   ruta('guardar', async (b, req, res, error) => {
@@ -155,12 +167,31 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     res.json({ ok: true });
   });
 
+  ruta('canjear', async (b, req, res, error) => {
+    const s = await sesion(b.token);
+    if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
+    if (demasiados('cod:' + s.clave, 8) || demasiados('codip:' + req.ip, 20)) {
+      return error(429, 'Demasiados intentos. Espera unos minutos');
+    }
+    if (await esPlus(s.clave)) return res.json({ ok: true, items: PLUS_ITEMS });
+    const codigo = limpiarCodigo(b.codigo);
+    if (!codigosValidos().includes(codigo)) return error(400, 'Ese código no es válido');
+    // cada código sirve para una sola cuenta
+    const libre = await db('SET', 'canje:' + huella(codigo), s.clave, 'NX');
+    if (!libre && (await db('GET', 'canje:' + huella(codigo))) !== s.clave) return error(409, 'Ese código ya fue usado');
+    await db('SET', 'plus:' + s.clave, '1');
+    res.json({ ok: true, items: PLUS_ITEMS });
+  });
+
   // ---------- Amistades ----------
   // amigos:<id>, pide:<id> (solicitudes que me llegan), enviado:<id> (las que mandé)
   async function nombres(ids) {
     if (!ids.length) return [];
-    const filas = await db('MGET', ...ids.map((i) => 'usuario:' + i));
-    return filas.map((f, n) => ({ id: ids[n], usuario: f ? JSON.parse(f).usuario : null })).filter((x) => x.usuario);
+    const [filas, plus] = await Promise.all([
+      db('MGET', ...ids.map((i) => 'usuario:' + i)), db('MGET', ...ids.map((i) => 'plus:' + i))
+    ]);
+    return filas.map((f, n) => ({ id: ids[n], usuario: f ? JSON.parse(f).usuario : null, plus: !!plus[n] }))
+      .filter((x) => x.usuario);
   }
 
   async function conSesion(b, error) {
@@ -177,7 +208,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     const amigos = (await nombres(a)).map((x) => {
       const juego = presencia.enJuego ? presencia.enJuego(x.id) : undefined;
       const enLinea = juego !== undefined || Date.now() - (visto.get(x.id) || 0) < 150000;
-      return { usuario: x.usuario, enLinea, juego: juego || null };
+      return { usuario: x.usuario, enLinea, juego: juego || null, plus: x.plus };
     });
     amigos.sort((x, y) => y.enLinea - x.enLinea || x.usuario.localeCompare(y.usuario));
     res.json({
@@ -255,7 +286,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
   return {
     async quien(token) {
       const s = db && (await sesion(token));
-      return s ? { id: s.clave, usuario: s.cuenta.usuario } : null;
+      return s ? { id: s.clave, usuario: s.cuenta.usuario, plus: await esPlus(s.clave) } : null;
     }
   };
 };

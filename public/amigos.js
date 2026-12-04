@@ -18,7 +18,8 @@
 
   let datos = { amigos: [], solicitudes: [], enviadas: [] };
   let socket = null, identificado = false, anunciados = new Set();
-  const enSala = {}; // socketId -> { nombre, cuenta }
+  const enSala = {}; // socketId -> { nombre, cuenta, plus }
+  const estrella = (u, plus) => (plus ? '⭐ ' : '') + u;
   const igual = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
   const tiene = (lista, u) => lista.some((x) => igual(x.usuario || x, u));
   const esAmigo = (u) => !!u && tiene(datos.amigos, u);
@@ -117,7 +118,7 @@
     llenar('listaSolicitudes', datos.solicitudes.map((u) => fila(u, 'quiere ser tu amigo/a', [
       boton('Aceptar', 'verde', () => accion('aceptar', u)), boton('Rechazar', 'gris', () => accion('rechazar', u))
     ])), 'No tienes solicitudes.');
-    llenar('listaAmigos', datos.amigos.map((a) => fila(a.usuario,
+    llenar('listaAmigos', datos.amigos.map((a) => fila(estrella(a.usuario, a.plus),
       a.juego ? '🟢 Jugando ' + tituloJuego(a.juego) : a.enLinea ? '🟢 En línea' : '⚪ Desconectado', [
         boton('Quitar', 'gris', (b) => {
           if (b.dataset.seguro) return accion('quitar', a.usuario);
@@ -135,11 +136,11 @@
 
   function pintarSala() {
     sala.innerHTML = '<h4>Jugadores en la sala</h4>';
-    sala.appendChild(fila((window.cuenta ? window.cuenta.usuario : 'Tú') + ' (tú)', '', []));
+    sala.appendChild(fila(estrella(window.cuenta ? window.cuenta.usuario : 'Tú', ownedItemIds.includes('pase_plus')) + ' (tú)', '', []));
     Object.keys(enSala).forEach((id) => {
       if (socket && id === socket.id) return;
       const j = enSala[id];
-      sala.appendChild(fila(j.cuenta || j.nombre, j.cuenta ? '' : 'sin cuenta verificada', j.cuenta ? botonesPara(j.cuenta) : []));
+      sala.appendChild(fila(estrella(j.cuenta || j.nombre, j.plus), j.cuenta ? '' : 'sin cuenta verificada', j.cuenta ? botonesPara(j.cuenta) : []));
     });
   }
 
@@ -200,6 +201,8 @@
     return s;
   }
 
+  window.salaInfo = enSala; // lo usa plus.js
+
   function etiquetar() {
     const otros = window.mpOthers || {};
     for (const id in otros) {
@@ -223,7 +226,7 @@
   }
 
   // ---------- Quién está en la sala ----------
-  function anotar(p) { enSala[p.id] = { nombre: p.name, cuenta: p.cuenta || null }; }
+  function anotar(p) { enSala[p.id] = { nombre: p.name, cuenta: p.cuenta || null, plus: !!p.plus }; }
   function vaciar() { Object.keys(enSala).forEach((k) => delete enSala[k]); anunciados = new Set(); }
   // multiplayer.js crea los avatares después de nuestro aviso, por eso esperamos un instante
   const refrescarSala = () => setTimeout(() => { pintarSala(); etiquetar(); }, 0);
@@ -239,7 +242,7 @@
     socket.on('disconnect', () => { identificado = false; vaciar(); refrescarSala(); });
     socket.on('currentPlayers', (all) => { vaciar(); Object.values(all).forEach(anotar); refrescarSala(); actualizar(); });
     socket.on('newPlayer', (p) => { anotar(p); refrescarSala(); });
-    socket.on('identidad', (d) => { if (enSala[d.id]) enSala[d.id].cuenta = d.usuario; refrescarSala(); });
+    socket.on('identidad', (d) => { if (enSala[d.id]) { enSala[d.id].cuenta = d.usuario; enSala[d.id].plus = !!d.plus; } refrescarSala(); });
     socket.on('playerDisconnected', (id) => { delete enSala[id]; anunciados.delete(id); refrescarSala(); });
     socket.on('amistad', actualizar);
   });
