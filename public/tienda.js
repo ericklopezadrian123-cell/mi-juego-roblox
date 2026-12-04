@@ -24,7 +24,7 @@
     opciones = opciones || {};
     Object.keys(keys).forEach((k) => (keys[k] = false));
     document.getElementById('tiendaTitulo').textContent = titulo;
-    document.getElementById('tiendaSaldo').textContent = '💎 ' + robuxCount + ' Rotbux';
+    document.getElementById('tiendaSaldo').textContent = '💎 ' + conComas(robuxCount) + ' Rotbux';
     const lista = document.getElementById('tiendaLista');
     lista.innerHTML = '';
     items.forEach((it) => {
@@ -34,11 +34,11 @@
       carta.className = 't-carta';
       carta.innerHTML = `<div style="font-size:2rem">${it.icono}</div><b>${it.nombre}</b><small>${it.desc}</small><button></button>`;
       const b = carta.querySelector('button');
-      b.textContent = !tiene ? 'Comprar (' + it.precio + ')' : opciones.usar ? (enUso ? 'En uso' : 'Usar') : 'Activo ✅';
+      b.textContent = !tiene ? 'Comprar (' + conComas(it.precio) + ')' : opciones.usar ? (enUso ? 'En uso' : 'Usar') : 'Activo ✅';
       if (tiene && (!opciones.usar || enUso)) b.style.background = '#475569';
       b.onclick = () => {
         if (!tiene) {
-          if (robuxCount < it.precio) { b.textContent = 'Te faltan ' + (it.precio - robuxCount); return; }
+          if (robuxCount < it.precio) { b.textContent = 'Te faltan ' + conComas(it.precio - robuxCount); return; }
           robuxCount -= it.precio;
           ownedItemIds.push(it.id);
           updateHudStats();
@@ -72,7 +72,7 @@
   }
   // con Nova Plus los pases cuestan 25% menos
   const lista = () => !tiene('pase_plus') ? PASES : PASES.map((p) => Object.assign({}, p, {
-    precio: Math.round(p.precio * 0.75), desc: p.desc + ' · ⭐ antes ' + p.precio
+    precio: Math.round(p.precio * 0.75), desc: p.desc + ' · ⭐ antes ' + conComas(p.precio)
   }));
   const abrir = () => window.abrirTienda('🎟️ Pases de juego', lista(), { alCambiar: efectos });
 

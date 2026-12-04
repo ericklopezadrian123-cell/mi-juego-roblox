@@ -141,6 +141,8 @@ const SHOP_ITEMS = [
 ];
 
 let robuxCount = 0;
+// 1000 -> 1,000 (solo para mostrar; las cuentas se siguen haciendo con el número)
+const conComas = (n) => Number(n).toLocaleString('en-US');
 let questTarget = 10;
 let questReward = 1;
 let questDone = false;
@@ -171,8 +173,8 @@ let inActiveGame = false;
 let isPaused = false;
 
 function updateHudStats() {
-  document.getElementById('hubRobux').textContent = `💎 ${robuxCount} Rotbux`;
-  document.getElementById('hudRobux').textContent = `💎 ${robuxCount} Rotbux`;
+  document.getElementById('hubRobux').textContent = `💎 ${conComas(robuxCount)} Rotbux`;
+  document.getElementById('hudRobux').textContent = `💎 ${conComas(robuxCount)} Rotbux`;
   document.getElementById('hudCoins').textContent = `🪙 ${coinsCount}`;
   document.getElementById('hudScore').textContent = `🏆 ${scoreCount} pts`;
 
@@ -323,7 +325,7 @@ function renderShopCatalog() {
     const equipped = equippedItems[item.type] === item.id;
 
     let btnClass = 'btn-buy';
-    let btnText = `Comprar (${item.price} Rotbux)`;
+    let btnText = `Comprar (${conComas(item.price)} Rotbux)`;
     if (equipped) {
       btnClass = 'btn-equipped';
       btnText = 'Equipado';
@@ -338,7 +340,7 @@ function renderShopCatalog() {
       <div class="item-cat-tag">${item.catLabel}</div>
       <div class="item-swatch" style="background:${item.color}">${item.icon}</div>
       <div class="item-title">${item.name}</div>
-      <div class="item-price">${item.price === 0 ? 'Gratis' : `💎 ${item.price} Rotbux`}</div>
+      <div class="item-price">${item.price === 0 ? 'Gratis' : `💎 ${conComas(item.price)} Rotbux`}</div>
       <button class="item-btn ${btnClass}">${btnText}</button>
     `;
 

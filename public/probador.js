@@ -239,7 +239,7 @@
     const puesto = Object.assign({}, equippedItems);
     if (probando) puesto[probando.type] = probando.id;
     texto.textContent = probando
-      ? 'Probando: ' + probando.name + (ownedItemIds.includes(probando.id) ? '' : probando.plus ? ' (⭐ exclusivo de Nova Plus)' : ' (' + probando.price + ' Rotbux)')
+      ? 'Probando: ' + probando.name + (ownedItemIds.includes(probando.id) ? '' : probando.plus ? ' (⭐ exclusivo de Nova Plus)' : ' (' + conComas(probando.price) + ' Rotbux)')
       : 'Desliza para girar. Toca un artículo para probártelo.';
     return { eq: puesto, colores: customColors };
   });
