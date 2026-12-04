@@ -107,7 +107,7 @@
       <div id="plusFormas">
         <div class="plus-lado">
           <b>🎟️ Canjear código</b>
-          <form id="plusForm"><input id="codigoPlus" placeholder="Escribe tu código" maxlength="20" autocomplete="off"><button>Canjear</button></form>
+          <form id="plusForm"><input id="codigoPlus" placeholder="Código" maxlength="20" autocomplete="off"><button>Canjear</button></form>
         </div>
         <div class="plus-lado">
           <b>💎 Comprar con Rotbux</b>
