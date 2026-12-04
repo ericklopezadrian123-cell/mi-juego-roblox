@@ -85,7 +85,7 @@
       $('perfilCifras').appendChild(c);
     });
     const info = [];
-    if (d.plus) info.push('⭐ Miembro de Blox Plus');
+    if (d.plus) info.push('⭐ Miembro de Nova Plus');
     if (d.creado) info.push('Desde ' + new Date(d.creado).toLocaleDateString('es', { month: 'long', year: 'numeric' }));
     if (d.yo) info.push('💎 ' + robuxCount + ' Rotbux', '🎒 ' + ownedItemIds.filter((i) => !/^(pase|auto)_|_(none|basic)$/.test(i)).length + ' accesorios');
     else if (d.relacion === 'amigos') info.push(d.juego ? '🟢 Jugando ' + tituloJuego(d.juego) : d.enLinea ? '🟢 En línea' : '⚪ Desconectado');

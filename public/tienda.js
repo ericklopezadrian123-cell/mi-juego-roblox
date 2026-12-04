@@ -70,7 +70,7 @@
     window.radioMoneda = tiene('pase_iman') ? 5 : 1.9;
     window.multPremio = tiene('pase_doble') ? 2 : 1;
   }
-  // con Blox Plus los pases cuestan 25% menos
+  // con Nova Plus los pases cuestan 25% menos
   const lista = () => !tiene('pase_plus') ? PASES : PASES.map((p) => Object.assign({}, p, {
     precio: Math.round(p.precio * 0.75), desc: p.desc + ' · ⭐ antes ' + p.precio
   }));

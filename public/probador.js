@@ -110,7 +110,7 @@
     const nombre = document.createElement('div');
     nombre.textContent = item.name;
     const estado = document.createElement('small');
-    estado.textContent = !tiene ? '🔒 Blox Plus' : puesto ? '✅ Puesto' : 'Poner';
+    estado.textContent = !tiene ? '🔒 Nova Plus' : puesto ? '✅ Puesto' : 'Poner';
     b.append(dibujo, nombre, estado);
     b.onclick = () => {
       if (!tiene) { document.getElementById('navPlus').click(); return; }
@@ -129,7 +129,7 @@
       h.textContent = titulo;
       const grupo = document.createElement('div');
       grupo.className = 'mc-grupo';
-      // lo que ya tienes, más los de Blox Plus (con candado si no lo tienes)
+      // lo que ya tienes, más los de Nova Plus (con candado si no lo tienes)
       const lista = SHOP_ITEMS.filter((it) => it.type === tipo && (it.plus || ownedItemIds.includes(it.id)));
       lista.sort((x, y) => (y.id === base) - (x.id === base) || !!y.plus - !!x.plus);
       grupo.append(...lista.map(ficha));
@@ -239,7 +239,7 @@
     const puesto = Object.assign({}, equippedItems);
     if (probando) puesto[probando.type] = probando.id;
     texto.textContent = probando
-      ? 'Probando: ' + probando.name + (ownedItemIds.includes(probando.id) ? '' : probando.plus ? ' (⭐ exclusivo de Blox Plus)' : ' (' + probando.price + ' Rotbux)')
+      ? 'Probando: ' + probando.name + (ownedItemIds.includes(probando.id) ? '' : probando.plus ? ' (⭐ exclusivo de Nova Plus)' : ' (' + probando.price + ' Rotbux)')
       : 'Desliza para girar. Toca un artículo para probártelo.';
     return { eq: puesto, colores: customColors };
   });

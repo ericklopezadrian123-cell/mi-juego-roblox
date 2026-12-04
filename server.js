@@ -94,7 +94,7 @@ function isNum(n) {
 
 function cleanName(name) {
   if (typeof name !== 'string') return 'Jugador';
-  // solo letras, números, _ y espacios: así nadie se pone una ⭐ falsa de Blox Plus
+  // solo letras, números, _ y espacios: así nadie se pone una ⭐ falsa de Nova Plus
   const limpio = name.replace(/[^\p{L}\p{N}_ ]/gu, '').trim().slice(0, 16);
   return limpio || 'Jugador';
 }
@@ -184,7 +184,7 @@ io.on('connection', (socket) => {
     if (socket.data.cuenta || ++intentosId > 3 || !cuentas) return;
     await reconocer(token);
   });
-  // se pide después de canjear un código de Blox Plus
+  // se pide después de canjear un código de Nova Plus
   let revisiones = 0;
   socket.on('revisarPlus', async () => {
     if (miToken && ++revisiones <= 3) await reconocer(miToken);

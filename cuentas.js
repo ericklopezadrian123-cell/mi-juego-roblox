@@ -30,7 +30,7 @@ const num = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.flo
 const idOk = (v) => typeof v === 'string' && /^[a-z0-9_]{1,32}$/.test(v);
 const colorOk = (v, def) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : def);
 
-// Blox Plus solo lo da el servidor (con código); el navegador no puede guardárselo
+// Nova Plus solo lo da el servidor (con código); el navegador no puede guardárselo
 const PLUS_ITEMS = ['pase_plus', 'hat_plus_corona', 'hat_plus_halo', 'shirt_plus_galaxia', 'shoes_plus_fuego', 'gear_plus_alas'];
 const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 // Solo hay un código. Aquí va su huella (no el código), para que no se pueda leer en GitHub

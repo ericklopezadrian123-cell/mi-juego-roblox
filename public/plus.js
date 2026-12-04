@@ -1,4 +1,4 @@
-// plus.js: membresía Blox Plus (se activa con código): 5 accesorios, insignia ⭐ y descuento en pases.
+// plus.js: membresía Nova Plus (se activa con código): 5 accesorios, insignia ⭐ y descuento en pases.
 (function () {
   'use strict';
   const EXCLUSIVOS = [
@@ -61,15 +61,15 @@
     const cartas = document.getElementById('shopGrid').children;
     lista.forEach((item, i) => {
       if (!item.plus || !cartas[i]) return;
-      cartas[i].querySelector('.item-price').textContent = '⭐ Exclusivo Blox Plus';
+      cartas[i].querySelector('.item-price').textContent = '⭐ Exclusivo Nova Plus';
       if (ownedItemIds.includes(item.id)) return;
       const b = cartas[i].querySelector('.item-btn');
-      b.textContent = 'Solo con Blox Plus';
+      b.textContent = 'Solo con Nova Plus';
       b.onclick = () => nav.onclick();
     });
   };
 
-  // ---------- Apartado Blox Plus ----------
+  // ---------- Apartado Nova Plus ----------
   const estilo = document.createElement('style');
   estilo.textContent = `
     #plusPanel{display:none;padding-bottom:60px;max-width:620px}
@@ -84,12 +84,12 @@
   const nav = document.createElement('button');
   nav.className = 'nav-btn';
   nav.id = 'navPlus';
-  nav.textContent = '⭐ Blox Plus';
+  nav.textContent = '⭐ Nova Plus';
   document.getElementById('navAvatars').after(nav);
 
   const panel = document.createElement('div');
   panel.id = 'plusPanel';
-  panel.innerHTML = `<h2 class="section-title">⭐ Blox Plus</h2>
+  panel.innerHTML = `<h2 class="section-title">⭐ Nova Plus</h2>
     <div id="plusCaja">
       <b>Beneficios</b>
       <ul>
@@ -165,14 +165,14 @@
   const estrellaHub = document.createElement('b');
   estrellaHub.id = 'miInsignia';
   estrellaHub.textContent = '⭐';
-  estrellaHub.title = 'Blox Plus';
+  estrellaHub.title = 'Nova Plus';
   nombreHub.before(estrellaHub);
 
   function pintar() {
     const si = soy();
     estrellaHub.style.display = si ? '' : 'none';
     form.style.display = si ? 'none' : 'flex';
-    if (si) aviso.textContent = '✅ Ya tienes Blox Plus. Tus accesorios están en el Catálogo Avatar.';
+    if (si) aviso.textContent = '✅ Ya tienes Nova Plus. Tus accesorios están en el Catálogo Avatar.';
     else if (aviso.textContent.startsWith('✅')) aviso.textContent = '';
   }
 
