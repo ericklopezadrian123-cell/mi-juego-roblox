@@ -132,7 +132,8 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     const cuenta = {
       usuario: d.usuario, sal,
       hash: (await scrypt(d.clave, sal)).toString('hex'),
-      progreso: limpiarProgreso(b.progreso)
+      progreso: limpiarProgreso(b.progreso),
+      creado: Date.now()
     };
     // NX: solo la crea si nadie tiene ese nombre
     const ok = await db('SET', 'usuario:' + d.id, JSON.stringify(cuenta), 'NX');
@@ -277,6 +278,65 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     }
     if (presencia.avisar) presencia.avisar(otro);
     res.json({ estado: b.accion === 'pedir' && meLaPidio ? 'amigos' : 'ok' });
+  });
+
+  // ---------- Perfiles y seguidores ----------
+  const nombreOk = (t) => typeof t === 'string' && /^[A-Za-z0-9_]{3,15}$/.test(t);
+
+  ruta('perfil', async (b, req, res, error) => {
+    const yo = await conSesion(b, error);
+    if (!yo) return;
+    if (demasiados('pf:' + yo, 200)) return error(429, 'Demasiados intentos. Espera unos minutos');
+    const id = nombreOk(b.usuario) ? b.usuario.toLowerCase() : yo;
+    const guardado = await db('GET', 'usuario:' + id);
+    if (!guardado) return error(404, 'Ese usuario no existe');
+    const cuenta = JSON.parse(guardado);
+    const [plus, ids, seguidores, siguiendo] = await Promise.all([
+      esPlus(id), db('SMEMBERS', 'amigos:' + id), db('SCARD', 'seguidores:' + id), db('SCARD', 'siguiendo:' + id)
+    ]);
+    // solo se manda cómo se ve: ni Rotbux, ni contraseña, ni sesiones
+    const progreso = limpiarProgreso(cuenta.progreso);
+    const eq = progreso.eq;
+    if (!plus) {
+      const base = { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_none', GEAR: 'gear_none' };
+      Object.keys(base).forEach((k) => { if (PLUS_ITEMS.includes(eq[k])) eq[k] = base[k]; });
+    }
+    const out = {
+      usuario: cuenta.usuario, plus, yo: id === yo, creado: cuenta.creado || null,
+      avatar: { eq, colores: progreso.colores },
+      amigos: (await nombres(ids)).map((x) => ({ usuario: x.usuario, plus: x.plus })),
+      seguidores, siguiendo, relacion: 'nada', loSigo: false
+    };
+    if (!out.yo) {
+      const [amigo, recibida, enviada, sigo] = await Promise.all([
+        db('SISMEMBER', 'amigos:' + yo, id), db('SISMEMBER', 'pide:' + yo, id),
+        db('SISMEMBER', 'enviado:' + yo, id), db('SISMEMBER', 'siguiendo:' + yo, id)
+      ]);
+      out.relacion = amigo ? 'amigos' : recibida ? 'recibida' : enviada ? 'enviada' : 'nada';
+      out.loSigo = !!sigo;
+      if (amigo) { // el estado en línea solo lo ven los amigos
+        const juego = presencia.enJuego ? presencia.enJuego(id) : undefined;
+        out.enLinea = juego !== undefined || Date.now() - (visto.get(id) || 0) < 150000;
+        out.juego = juego || null;
+      }
+    }
+    res.json(out);
+  });
+
+  ruta('seguir', async (b, req, res, error) => {
+    const yo = await conSesion(b, error);
+    if (!yo) return;
+    const otro = nombreOk(b.usuario) ? b.usuario.toLowerCase() : '';
+    if (!otro || !(await db('GET', 'usuario:' + otro))) return error(404, 'Ese usuario no existe');
+    if (otro === yo) return error(400, 'No puedes seguirte a ti mismo');
+    if (demasiados('sg:' + yo, 60)) return error(429, 'Demasiados intentos. Espera unos minutos');
+    if (b.seguir === true) {
+      if ((await db('SCARD', 'siguiendo:' + yo)) >= 500) return error(400, 'Ya sigues a demasiadas personas');
+      await Promise.all([db('SADD', 'siguiendo:' + yo, otro), db('SADD', 'seguidores:' + otro, yo)]);
+    } else {
+      await Promise.all([db('SREM', 'siguiendo:' + yo, otro), db('SREM', 'seguidores:' + otro, yo)]);
+    }
+    res.json({ ok: true });
   });
 
   // Para el multijugador: saber de quién es una sesión

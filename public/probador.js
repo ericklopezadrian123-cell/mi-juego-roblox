@@ -1,4 +1,4 @@
-// probador.js: buscador del catálogo y vista 3D del personaje que se puede girar.
+// probador.js: buscador del catálogo y vista 3D del personaje (también la usa perfil.js).
 (function () {
   'use strict';
   const estilo = document.createElement('style');
@@ -82,88 +82,107 @@
   buscar.addEventListener('keydown', (e) => e.stopPropagation());
 
   // ---------- Vista 3D ----------
-  const vista = document.getElementById('probadorVista');
-  let motor = null, escena, camara, muneco = null, firma = '', ancho = 0, alto = 0, falló = false;
-  let giro = 0.35, inclinacion = 0.05, dedo = null, x0 = 0, y0 = 0;
+  // crea un cuadro 3D dentro de "vista"; aspecto() dice qué ropa y colores mostrar
+  window.crearVisor = function (vista, aspecto) {
+    let motor = null, escena, camara, muneco = null, firma = '', ancho = 0, alto = 0, falló = false;
+    let giro = 0.35, inclinacion = 0.05, dedo = null, x0 = 0, y0 = 0;
 
-  vista.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    dedo = e.pointerId; x0 = e.clientX; y0 = e.clientY;
-    try { vista.setPointerCapture(dedo); } catch (err) { /* navegador antiguo */ }
-  });
-  vista.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== dedo) return;
-    giro += (e.clientX - x0) * 0.012;
-    inclinacion = Math.max(-0.5, Math.min(1.1, inclinacion + (e.clientY - y0) * 0.008));
-    x0 = e.clientX; y0 = e.clientY;
-  });
-  ['pointerup', 'pointercancel'].forEach((n) => vista.addEventListener(n, () => (dedo = null)));
-  caja.querySelectorAll('[data-giro]').forEach((b) => (b.onclick = () => (giro += Number(b.dataset.giro) * Math.PI / 4)));
-  document.getElementById('probadorReset').onclick = () => { giro = 0; inclinacion = 0.05; };
-
-  function iniciar() {
-    motor = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    motor.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    vista.appendChild(motor.domElement);
-    escena = new THREE.Scene();
-    escena.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const sol = new THREE.DirectionalLight(0xffffff, 0.7);
-    sol.position.set(4, 8, 6);
-    escena.add(sol);
-    camara = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-  }
-
-  function liberar(grupo) {
-    grupo.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+    vista.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dedo = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+      try { vista.setPointerCapture(dedo); } catch (err) { /* navegador antiguo */ }
     });
-  }
+    vista.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== dedo) return;
+      giro += (e.clientX - x0) * 0.012;
+      inclinacion = Math.max(-0.5, Math.min(1.1, inclinacion + (e.clientY - y0) * 0.008));
+      x0 = e.clientX; y0 = e.clientY;
+    });
+    ['pointerup', 'pointercancel'].forEach((n) => vista.addEventListener(n, () => (dedo = null)));
 
-  function vestir() {
+    function iniciar() {
+      motor = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      motor.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      vista.appendChild(motor.domElement);
+      escena = new THREE.Scene();
+      escena.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const sol = new THREE.DirectionalLight(0xffffff, 0.7);
+      sol.position.set(4, 8, 6);
+      escena.add(sol);
+      camara = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    }
+
+    function liberar(grupo) {
+      grupo.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+      });
+    }
+
+    function vestir(a) {
+      const nueva = JSON.stringify(a);
+      if (nueva === firma) return;
+      firma = nueva;
+      if (muneco) { escena.remove(muneco); liberar(muneco); }
+      const antes = equippedItems, coloresAntes = customColors;
+      try {
+        equippedItems = a.eq; // solo mientras se arma el muñeco de la vista
+        customColors = a.colores;
+        const camisa = getItemById(a.eq.SHIRT);
+        muneco = createAvatar(camisa.style === 'basic' ? a.colores.torso : camisa.color, '');
+      } finally {
+        equippedItems = antes;
+        customColors = coloresAntes;
+      }
+      muneco.children.filter((h) => h.isSprite).forEach((h) => muneco.remove(h));
+      escena.add(muneco); // lo saca del mundo y lo pone solo en la vista
+    }
+
+    function cuadro() {
+      requestAnimationFrame(cuadro);
+      if (falló || inActiveGame && !vista.closest('#perfilFondo') || !vista.offsetParent) return;
+      const a = aspecto();
+      if (!a) return;
+      try {
+        if (!motor) iniciar();
+        if (vista.clientWidth !== ancho || vista.clientHeight !== alto) {
+          ancho = vista.clientWidth; alto = vista.clientHeight;
+          motor.setSize(ancho, alto);
+          camara.aspect = ancho / alto;
+          camara.updateProjectionMatrix();
+        }
+        vestir(a);
+        muneco.rotation.y = giro;
+        const d = 7.2;
+        camara.position.set(0, 1.85 + Math.sin(inclinacion) * d, Math.cos(inclinacion) * d);
+        camara.lookAt(0, 1.85, 0);
+        motor.render(escena, camara);
+      } catch (e) {
+        falló = true;
+        console.error('visor:', e);
+        vista.textContent = 'La vista 3D no se pudo abrir en este dispositivo.';
+      }
+    }
+    cuadro();
+    return {
+      girar: (n) => (giro += n * Math.PI / 4),
+      frente: () => { giro = 0; inclinacion = 0.05; }
+    };
+  };
+
+  // el probador del catálogo
+  const vista = document.getElementById('probadorVista');
+  const texto = document.getElementById('probadorTexto');
+  const visor = window.crearVisor(vista, () => {
     const puesto = Object.assign({}, equippedItems);
     if (probando) puesto[probando.type] = probando.id;
-    const nueva = JSON.stringify([puesto, customColors]);
-    if (nueva === firma) return;
-    firma = nueva;
-    if (muneco) { escena.remove(muneco); liberar(muneco); }
-    const antes = equippedItems;
-    try {
-      equippedItems = puesto; // solo mientras se arma el muñeco de la vista
-      const camisa = getItemById(puesto.SHIRT);
-      muneco = createAvatar(camisa.style === 'basic' ? customColors.torso : camisa.color, '');
-    } finally {
-      equippedItems = antes;
-    }
-    muneco.children.filter((h) => h.isSprite).forEach((h) => muneco.remove(h));
-    escena.add(muneco); // lo saca del mundo y lo pone solo en la vista
-    document.getElementById('probadorTexto').textContent = probando
+    texto.textContent = probando
       ? 'Probando: ' + probando.name + (ownedItemIds.includes(probando.id) ? '' : probando.plus ? ' (⭐ exclusivo de Blox Plus)' : ' (' + probando.price + ' Rotbux)')
       : 'Desliza para girar. Toca un artículo para probártelo.';
-  }
-
-  function cuadro() {
-    requestAnimationFrame(cuadro);
-    if (falló || inActiveGame || !vista.offsetParent) { probando = vista.offsetParent ? probando : null; return; }
-    try {
-      if (!motor) iniciar();
-      if (vista.clientWidth !== ancho || vista.clientHeight !== alto) {
-        ancho = vista.clientWidth; alto = vista.clientHeight;
-        motor.setSize(ancho, alto);
-        camara.aspect = ancho / alto;
-        camara.updateProjectionMatrix();
-      }
-      vestir();
-      muneco.rotation.y = giro;
-      const d = 7.2;
-      camara.position.set(0, 1.85 + Math.sin(inclinacion) * d, Math.cos(inclinacion) * d);
-      camara.lookAt(0, 1.85, 0);
-      motor.render(escena, camara);
-    } catch (e) {
-      falló = true;
-      console.error('probador:', e);
-      vista.textContent = 'La vista 3D no se pudo abrir en este dispositivo.';
-    }
-  }
-  cuadro();
+    return { eq: puesto, colores: customColors };
+  });
+  caja.querySelectorAll('[data-giro]').forEach((b) => (b.onclick = () => visor.girar(Number(b.dataset.giro))));
+  document.getElementById('probadorReset').onclick = visor.frente;
+  // al salir del catálogo se quita lo que te estabas probando
+  setInterval(() => { if (!vista.offsetParent) probando = null; }, 500);
 })();

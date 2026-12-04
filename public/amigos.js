@@ -70,7 +70,7 @@
     return b;
   }
 
-  function fila(nombre, detalle, botones) {
+  function fila(nombre, detalle, botones, usuario) {
     const d = document.createElement('div');
     d.className = 'am-fila';
     const n = document.createElement('div');
@@ -80,6 +80,13 @@
       const s = document.createElement('small');
       s.textContent = detalle;
       n.appendChild(s);
+    }
+    if (usuario) {
+      const ver = () => window.verPerfil && window.verPerfil(usuario);
+      n.style.cursor = 'pointer';
+      n.onclick = ver;
+      botones = [boton('👤', 'gris', ver), ...botones];
+      botones[0].title = 'Ver perfil';
     }
     d.append(n, ...botones);
     return d;
@@ -117,7 +124,7 @@
   function pintar() {
     llenar('listaSolicitudes', datos.solicitudes.map((u) => fila(u, 'quiere ser tu amigo/a', [
       boton('Aceptar', 'verde', () => accion('aceptar', u)), boton('Rechazar', 'gris', () => accion('rechazar', u))
-    ])), 'No tienes solicitudes.');
+    ], u)), 'No tienes solicitudes.');
     llenar('listaAmigos', datos.amigos.map((a) => fila(estrella(a.usuario, a.plus),
       a.juego ? '🟢 Jugando ' + tituloJuego(a.juego) : a.enLinea ? '🟢 En línea' : '⚪ Desconectado', [
         boton('Quitar', 'gris', (b) => {
@@ -125,10 +132,10 @@
           b.dataset.seguro = '1';
           b.textContent = '¿Seguro? Toca otra vez';
         })
-      ])), 'Todavía no tienes amigos. ¡Busca a alguien arriba!');
-    llenar('listaEnviadas', datos.enviadas.map((u) => fila(u, '', [boton('Cancelar', 'gris', () => accion('cancelar', u))])), 'Ninguna.');
+      ], a.usuario)), 'Todavía no tienes amigos. ¡Busca a alguien arriba!');
+    llenar('listaEnviadas', datos.enviadas.map((u) => fila(u, '', [boton('Cancelar', 'gris', () => accion('cancelar', u))], u)), 'Ninguna.');
     $('resultados').textContent = '';
-    $('resultados').append(...encontrados.map((u) => fila(u, '', botonesPara(u))));
+    $('resultados').append(...encontrados.map((u) => fila(u, '', botonesPara(u), u)));
     nav.textContent = 'Amigos' + (datos.solicitudes.length ? ' 🔴 ' + datos.solicitudes.length : '');
     pintarSala();
     etiquetar();
@@ -140,7 +147,7 @@
     Object.keys(enSala).forEach((id) => {
       if (socket && id === socket.id) return;
       const j = enSala[id];
-      sala.appendChild(fila(estrella(j.cuenta || j.nombre, j.plus), j.cuenta ? '' : 'sin cuenta verificada', j.cuenta ? botonesPara(j.cuenta) : []));
+      sala.appendChild(fila(estrella(j.cuenta || j.nombre, j.plus), j.cuenta ? '' : 'sin cuenta verificada', j.cuenta ? botonesPara(j.cuenta) : [], j.cuenta));
     });
   }
 
@@ -202,6 +209,7 @@
   }
 
   window.salaInfo = enSala; // lo usa plus.js
+  window.actualizarAmigos = actualizar; // lo usa perfil.js
 
   function etiquetar() {
     const otros = window.mpOthers || {};
