@@ -10,7 +10,7 @@
     c1: '#991b1b', c2: '#1e293b', acc: '#facc15', sky: 0xfdba74, ground: '#94a3b8',
     rating: 'NUEVO · PELEA',
     desc: 'Pelea contra otros jugadores: combo de 4 golpes, bloqueo y dash.',
-    goal: 'Derriba 3 rivales → +4 Rotbux'
+    goal: 'Derriba 3 rivales → +3 Rotbux'
   };
   // ---------- Miniatura: dos titanes chocando puños ----------
   function miniatura() {
@@ -283,7 +283,7 @@
     checkpointPos = { x: Math.random() * 30 - 15, y: 1, z: Math.random() * 30 - 15 };
     respawnPlayer();
     camDistance = 12;
-    questLabel = 'Derriba 3 rivales'; questTarget = 3; questReward = 4; questDone = false;
+    questLabel = 'Derriba 3 rivales'; questTarget = 3; questReward = 3; questDone = false;
     updateHudStats();
     pintarVida();
     vidaBox.style.display = 'block';

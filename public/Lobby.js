@@ -10,11 +10,11 @@
     arena: 'exploras un mapa enorme con 12 torres e islas altas. Salta, explora y junta monedas.'
   };
   const GOAL = {
-    city: 'Junta 10 monedas → +3 Rotbux',
-    egg: 'Anota 1 punto con el Huevo → +4 Rotbux',
-    obby: 'Llega a la cima alta → +5 Rotbux',
-    lava: 'Junta 8 monedas → +3 Rotbux',
-    arena: 'Junta 8 monedas → +3 Rotbux'
+    city: 'Junta 10 monedas → +2 Rotbux',
+    egg: 'Anota 1 punto con el Huevo → +3 Rotbux',
+    obby: 'Llega a la cima alta → +4 Rotbux',
+    lava: 'Junta 8 monedas → +2 Rotbux',
+    arena: 'Junta 8 monedas → +2 Rotbux'
   };
 
   function esc(s) {
