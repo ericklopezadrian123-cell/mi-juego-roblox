@@ -81,6 +81,68 @@
   buscar.addEventListener('input', filtrar);
   buscar.addEventListener('keydown', (e) => e.stopPropagation());
 
+  // ---------- Personalizar: tus accesorios ----------
+  const mios = document.createElement('div');
+  mios.id = 'misCosas';
+  document.getElementById('customSubView').appendChild(mios);
+  // las listas desplegables ya no hacen falta
+  ['Hat', 'Shirt', 'Shoes', 'Gear'].forEach((t) => (document.getElementById('equip' + t + 'Select').closest('.custom-field').style.display = 'none'));
+  estilo.textContent += `
+    #misCosas h4{margin:14px 0 8px;color:#0f172a}
+    .mc-grupo{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+    .mc-item{border:2px solid #e5e7eb;border-radius:12px;background:#fff;color:#111827;padding:8px 4px;font-size:.72rem;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+    .mc-item span{font-size:1.5rem;border-radius:8px;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+    .mc-item.puesto{border-color:#16a34a;background:#dcfce7}
+    .mc-item.bloqueado{opacity:.55}
+  `;
+  const GRUPOS = [['HAT', 'Sombreros', 'hat_none'], ['SHIRT', 'Ropa', 'shirt_basic'], ['SHOES', 'Zapatos', 'shoes_none'], ['GEAR', 'Accesorios', 'gear_none']];
+
+  function ficha(item) {
+    const tiene = ownedItemIds.includes(item.id);
+    const puesto = equippedItems[item.type] === item.id;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mc-item' + (puesto ? ' puesto' : '') + (tiene ? '' : ' bloqueado');
+    b.dataset.id = item.id;
+    const dibujo = document.createElement('span');
+    dibujo.style.background = item.color;
+    dibujo.textContent = item.icon;
+    const nombre = document.createElement('div');
+    nombre.textContent = item.name;
+    const estado = document.createElement('small');
+    estado.textContent = !tiene ? '🔒 Blox Plus' : puesto ? '✅ Puesto' : 'Poner';
+    b.append(dibujo, nombre, estado);
+    b.onclick = () => {
+      if (!tiene) { document.getElementById('navPlus').click(); return; }
+      equippedItems[item.type] = item.id;
+      applyAvatarCustomization();
+      window.renderShopCatalog();
+      window.renderCustomizeControls();
+    };
+    return b;
+  }
+
+  function pintarMios() {
+    mios.textContent = '';
+    GRUPOS.forEach(([tipo, titulo, base]) => {
+      const h = document.createElement('h4');
+      h.textContent = titulo;
+      const grupo = document.createElement('div');
+      grupo.className = 'mc-grupo';
+      // lo que ya tienes, más los de Blox Plus (con candado si no lo tienes)
+      const lista = SHOP_ITEMS.filter((it) => it.type === tipo && (it.plus || ownedItemIds.includes(it.id)));
+      lista.sort((x, y) => (y.id === base) - (x.id === base) || !!y.plus - !!x.plus);
+      grupo.append(...lista.map(ficha));
+      mios.append(h, grupo);
+    });
+  }
+  const controlesAntes = window.renderCustomizeControls;
+  window.renderCustomizeControls = function () {
+    controlesAntes();
+    pintarMios();
+  };
+  document.getElementById('modeCustomBtn').addEventListener('click', pintarMios);
+
   // ---------- Vista 3D ----------
   // crea un cuadro 3D dentro de "vista"; aspecto() dice qué ropa y colores mostrar
   window.crearVisor = function (vista, aspecto) {
