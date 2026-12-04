@@ -142,7 +142,7 @@ const SHOP_ITEMS = [
 
 let robuxCount = 300;
 let questTarget = 10;
-let questReward = 10;
+let questReward = 3;
 let questDone = false;
 let questLabel = '';
 let gModeCurrent = 'city';
@@ -678,19 +678,19 @@ function loadGameMap(gameId) {
   if (g.mode === 'city') {
     questLabel = 'Junta 10 monedas';
     questTarget = 10;
-    questReward = 10;
+    questReward = 3;
   } else if (g.mode === 'egg') {
     questLabel = 'Anota 1 punto con el Huevo';
     questTarget = 1;
-    questReward = 15;
+    questReward = 4;
   } else if (g.mode === 'obby') {
     questLabel = 'Llega a la cima alta';
     questTarget = 28;
-    questReward = 20;
+    questReward = 5;
   } else {
     questLabel = 'Junta 8 monedas';
     questTarget = 8;
-    questReward = 10;
+    questReward = 3;
   }
   updateHudStats();
 
