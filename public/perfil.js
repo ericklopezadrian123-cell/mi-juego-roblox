@@ -14,6 +14,11 @@
     #perfilBotones{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
     #perfilCaja button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;color:#fff;background:#2563eb;cursor:pointer}
     #perfilCaja button.gris{background:#475569}#perfilCaja button.verde{background:#16a34a}
+    #perfilInventario{display:none;background:#0f172a;border-radius:12px;padding:10px;margin:8px 0}
+    #invRejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:8px;max-height:230px;overflow-y:auto;touch-action:pan-y}
+    #invRejilla div{background:#1f2937;border-radius:10px;padding:8px 4px;font-size:.74rem}
+    #invRejilla div.puesto{outline:2px solid #22c55e}
+    #invRejilla span{display:block;font-size:1.6rem}
     #perfilAmigos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
     #miPerfilBtn{border:0;border-radius:10px;padding:10px 14px;font-weight:900;color:#fff;background:#2563eb;cursor:pointer;margin-top:10px}
   `;
@@ -27,6 +32,7 @@
     <div id="perfilCifras"></div>
     <p id="perfilInfo"></p>
     <div id="perfilBotones"></div>
+    <div id="perfilInventario"></div>
     <h4 id="perfilTituloAmigos"></h4>
     <div id="perfilAmigos"></div>
   </div>`;
@@ -34,7 +40,7 @@
   const $ = (id) => document.getElementById(id);
 
   let datos = null, pedido = 0;
-  const cerrar = () => { fondo.style.display = 'none'; datos = null; };
+  const cerrar = () => { fondo.style.display = 'none'; datos = null; cerrarInventario(); };
   $('perfilCerrar').onclick = cerrar;
 
   window.crearVisor($('perfilVista'), () => {
@@ -73,6 +79,46 @@
 
   const tituloJuego = (id) => { const g = GAMES_CATALOG.find((x) => x.id === id); return g ? g.title : 'una experiencia'; };
 
+  // ---------- Inventario ----------
+  let inventarioDe = null; // de quién está abierto
+  function cerrarInventario() {
+    inventarioDe = null;
+    $('perfilInventario').style.display = 'none';
+  }
+  async function verInventario() {
+    const usuario = datos.usuario, caja = $('perfilInventario');
+    if (inventarioDe === usuario) return cerrarInventario();
+    inventarioDe = usuario;
+    caja.textContent = 'Cargando inventario...';
+    caja.style.display = 'block';
+    try {
+      // el mío es el de ahora mismo; el de los demás, el último que guardaron
+      const inv = datos.yo ? { rotbux: robuxCount, items: ownedItemIds, eq: equippedItems } : await pedir('inventario', { usuario });
+      if (inventarioDe !== usuario) return;
+      const puestos = Object.values(inv.eq || {});
+      const cosas = SHOP_ITEMS.filter((it) => inv.items.includes(it.id) && !/_(none|basic)$/.test(it.id));
+      cosas.sort((a, b) => puestos.includes(b.id) - puestos.includes(a.id) || b.price - a.price);
+      caja.textContent = '';
+      const saldo = document.createElement('b');
+      saldo.id = 'invRotbux';
+      saldo.textContent = '💎 ' + conComas(inv.rotbux) + ' Rotbux · 🎒 ' + cosas.length + ' accesorios';
+      const rejilla = document.createElement('div');
+      rejilla.id = 'invRejilla';
+      cosas.forEach((it) => {
+        const c = document.createElement('div');
+        const icono = document.createElement('span');
+        icono.textContent = it.icon;
+        c.append(icono, it.name);
+        if (puestos.includes(it.id)) { c.className = 'puesto'; c.title = 'Lo lleva puesto'; }
+        rejilla.appendChild(c);
+      });
+      caja.append(saldo, rejilla);
+      if (!cosas.length) rejilla.textContent = 'Todavía no tiene accesorios.';
+    } catch (e) {
+      caja.textContent = '⚠️ ' + e.message;
+    }
+  }
+
   function pintar() {
     const d = datos;
     $('perfilNombre').textContent = (d.plus ? '⭐ ' : '') + d.usuario;
@@ -93,6 +139,8 @@
 
     const botones = $('perfilBotones');
     botones.textContent = '';
+    const ver = boton('🎒 Ver inventario', 'gris', () => { ver.disabled = false; verInventario(); });
+    botones.append(ver);
     if (!d.yo) {
       if (d.relacion === 'amigos') botones.append(boton('🤝 Amigo/a', 'verde'));
       else if (d.relacion === 'enviada') botones.append(boton('Solicitud enviada', 'gris'));
@@ -120,6 +168,7 @@
     fondo.style.display = 'flex';
     if (cambia) {
       datos = null;
+      cerrarInventario();
       $('perfilNombre').textContent = 'Cargando...';
       ['perfilCifras', 'perfilInfo', 'perfilBotones', 'perfilTituloAmigos', 'perfilAmigos'].forEach((i) => ($(i).textContent = ''));
     }

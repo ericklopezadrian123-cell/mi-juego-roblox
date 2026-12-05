@@ -437,6 +437,19 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
   // ---------- Perfiles y seguidores ----------
   const nombreOk = (t) => typeof t === 'string' && /^[A-Za-z0-9_]{3,15}$/.test(t);
 
+  // Inventario de un jugador: lo que tiene y sus Rotbux (hay que haber iniciado sesión)
+  ruta('inventario', async (b, req, res, error) => {
+    const yo = await conSesion(b, error);
+    if (!yo) return;
+    if (demasiados('inv:' + yo, 200)) return error(429, 'Demasiados intentos. Espera unos minutos');
+    const id = nombreOk(b.usuario) ? b.usuario.toLowerCase() : yo;
+    const guardado = await db('GET', 'usuario:' + id);
+    if (!guardado) return error(404, 'Ese usuario no existe');
+    const cuenta = JSON.parse(guardado);
+    const progreso = await conPlus(id, limpiarProgreso(cuenta.progreso));
+    res.json({ usuario: cuenta.usuario, rotbux: progreso.rotbux, items: progreso.items, eq: progreso.eq });
+  });
+
   ruta('perfil', async (b, req, res, error) => {
     const yo = await conSesion(b, error);
     if (!yo) return;
