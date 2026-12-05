@@ -36,6 +36,11 @@ const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g,
 // Solo hay un código. Aquí va su huella (no el código), para que no se pueda leer en GitHub
 const HUELLA_PLUS = '6e01732a030ea7fc9a9cc07cca55480257e8443b27ad36b36d293a88a645b0a23af56fa7c28d9c90896288566d4877b9d3e6c84bfdae0db23c57392a3f0bd282';
 const PRECIO_PLUS = 500000; // en Rotbux
+// Códigos personales: se ganan cumpliendo requisitos, sirven una vez, solo para esa cuenta, y vencen
+const REQ = { rotbux: 120000, misiones: 5, amigos: 1, dias: 1 };
+const HORAS_CODIGO = 24;
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0, O, 1 ni I para no confundirse
+const NUMEROS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
 
 function limpiarProgreso(p) {
   p = p && typeof p === 'object' ? p : {};
@@ -189,6 +194,17 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     }
     if (await esPlus(s.clave)) return res.json({ ok: true, items: PLUS_ITEMS });
     const codigo = limpiarCodigo(b.codigo);
+    if (/^NP[A-Z2-9]{8}$/.test(codigo)) {
+      const guardado = await db('GET', 'codigo:' + codigo);
+      const c = guardado && JSON.parse(guardado);
+      if (!c) return error(400, 'Ese código no es válido o ya venció');
+      if (c.id !== s.clave) return error(400, 'Ese código es de otra cuenta');
+      if (Date.now() > c.vence) return error(400, 'Ese código ya venció. Crea otro');
+      await db('SET', 'plus:' + s.clave, '1');
+      await db('DEL', 'codigo:' + codigo);
+      await db('DEL', 'micodigo:' + s.clave);
+      return res.json({ ok: true, items: PLUS_ITEMS });
+    }
     const prueba = codigo.length === 8 ? (await scrypt(codigo, 'nova-plus')).toString('hex') : '';
     if (prueba !== HUELLA_PLUS) return error(400, 'Ese código no es válido');
     await db('SET', 'plus:' + s.clave, '1');
@@ -205,6 +221,75 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     await db('SET', 'usuario:' + s.clave, JSON.stringify(Object.assign({}, s.cuenta, { progreso })));
     await db('SET', 'plus:' + s.clave, '1');
     res.json({ ok: true, items: PLUS_ITEMS, cobrado: PRECIO_PLUS });
+  });
+
+  // ---------- Crear códigos de Nova Plus ----------
+  const ultimaMision = new Map();
+  const preguntas = new Map(); // verificación "no soy un robot"
+
+  ruta('mision', async (b, req, res, error) => {
+    const s = await sesion(b.token);
+    if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
+    // como mucho una cada 20 segundos
+    if (Date.now() - (ultimaMision.get(s.clave) || 0) < 20000) return res.json({ ok: false });
+    ultimaMision.set(s.clave, Date.now());
+    await db('INCRBY', 'misiones:' + s.clave, 1);
+    res.json({ ok: true });
+  });
+
+  async function requisitos(s, progreso) {
+    const rotbux = limpiarProgreso(progreso || s.cuenta.progreso).rotbux;
+    const guardado = await db('GET', 'micodigo:' + s.clave);
+    const mio = guardado && JSON.parse(guardado);
+    const lista = {
+      rotbux: { tienes: rotbux, pide: REQ.rotbux },
+      misiones: { tienes: Number(await db('GET', 'misiones:' + s.clave)) || 0, pide: REQ.misiones },
+      robot: { tienes: (await db('GET', 'humano:' + s.clave)) ? 1 : 0, pide: 1 },
+      amigos: { tienes: Number(await db('SCARD', 'amigos:' + s.clave)) || 0, pide: REQ.amigos },
+      dias: { tienes: s.cuenta.creado ? Math.floor((Date.now() - s.cuenta.creado) / 86400000) : REQ.dias, pide: REQ.dias }
+    };
+    return {
+      lista,
+      completos: Object.values(lista).every((r) => r.tienes >= r.pide),
+      codigo: mio && Date.now() < mio.vence ? mio : null
+    };
+  }
+
+  ruta('requisitos', async (b, req, res, error) => {
+    const s = await sesion(b.token);
+    if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
+    res.json(await requisitos(s, b.progreso));
+  });
+
+  ruta('robot', async (b, req, res, error) => {
+    const s = await sesion(b.token);
+    if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
+    if (demasiados('rob:' + s.clave, 20)) return error(429, 'Demasiados intentos. Espera unos minutos');
+    if (b.respuesta === undefined) {
+      const x = crypto.randomInt(2, 10), y = crypto.randomInt(1, 10);
+      preguntas.set(s.clave, { r: x + y, hasta: Date.now() + 300000 });
+      return res.json({ pregunta: '¿Cuánto es ' + NUMEROS[x] + ' más ' + NUMEROS[y] + '? (responde con números)' });
+    }
+    const p = preguntas.get(s.clave);
+    preguntas.delete(s.clave); // un solo intento por pregunta
+    if (!p || Date.now() > p.hasta || Number(b.respuesta) !== p.r) return error(400, 'Respuesta incorrecta. Intenta otra vez');
+    await db('SET', 'humano:' + s.clave, '1', 'EX', 1800);
+    res.json({ ok: true });
+  });
+
+  ruta('crearcodigo', async (b, req, res, error) => {
+    const s = await sesion(b.token);
+    if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
+    if (await esPlus(s.clave)) return error(400, 'Ya tienes Nova Plus');
+    const estado = await requisitos(s, b.progreso);
+    if (estado.codigo) return res.json(estado.codigo);
+    if (!estado.completos) return error(400, 'Todavía te faltan requisitos');
+    let codigo = 'NP';
+    for (let i = 0; i < 8; i++) codigo += LETRAS[crypto.randomInt(LETRAS.length)];
+    const vence = Date.now() + HORAS_CODIGO * 3600000;
+    await db('SET', 'codigo:' + codigo, JSON.stringify({ id: s.clave, vence }), 'EX', HORAS_CODIGO * 3600);
+    await db('SET', 'micodigo:' + s.clave, JSON.stringify({ codigo, vence }), 'EX', HORAS_CODIGO * 3600);
+    res.json({ codigo, vence });
   });
 
   // ---------- Donaciones (Pls Donate) ----------
