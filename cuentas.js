@@ -37,7 +37,7 @@ const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g,
 const HUELLA_PLUS = '6e01732a030ea7fc9a9cc07cca55480257e8443b27ad36b36d293a88a645b0a23af56fa7c28d9c90896288566d4877b9d3e6c84bfdae0db23c57392a3f0bd282';
 const PRECIO_PLUS = 500000; // en Rotbux
 // Códigos personales: se ganan cumpliendo requisitos, sirven una vez, solo para esa cuenta, y vencen
-const REQ = { puntos: 20000, misiones: 5, amigos: 1, dias: 1 };
+const REQ = { puntos: 50000, misiones: 5, amigos: 1, dias: 1 };
 const HORAS_CODIGO = 24;
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0, O, 1 ni I para no confundirse
 const NUMEROS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
