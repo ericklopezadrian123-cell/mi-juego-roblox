@@ -114,30 +114,30 @@ const GAMES_CATALOG = RAW_GAMES.map((g, idx) => ({
 
 const SHOP_ITEMS = [
   { id: 'hat_none', type: 'HAT', catLabel: 'Sombrero', name: 'Sin Sombrero', price: 0, color: '#cbd5e1', icon: '🙂', style: 'none' },
-  { id: 'hat_cap_red', type: 'HAT', catLabel: 'Sombrero', name: 'Gorra Deportiva Roja', price: 70, color: '#ef4444', icon: '🧢', style: 'cap' },
-  { id: 'hat_cap_blue', type: 'HAT', catLabel: 'Sombrero', name: 'Gorra Azul Pro', price: 85, color: '#2563eb', icon: '🧢', style: 'cap' },
-  { id: 'hat_crown', type: 'HAT', catLabel: 'Sombrero', name: 'Corona Real Dorada', price: 150, color: '#facc15', icon: '👑', style: 'crown' },
-  { id: 'hat_tophat', type: 'HAT', catLabel: 'Sombrero', name: 'Sombrero Elegante', price: 110, color: '#1e293b', icon: '🎩', style: 'tophat' },
-  { id: 'hat_horns', type: 'HAT', catLabel: 'Sombrero', name: 'Cuernos Neón', price: 140, color: '#ec4899', icon: '😈', style: 'horns' },
-  { id: 'hat_halo', type: 'HAT', catLabel: 'Sombrero', name: 'Halo Luminoso', price: 165, color: '#fef08a', icon: '😇', style: 'halo' },
+  { id: 'hat_cap_red', type: 'HAT', catLabel: 'Sombrero', name: 'Gorra Deportiva Roja', price: 350, color: '#ef4444', icon: '🧢', style: 'cap' },
+  { id: 'hat_cap_blue', type: 'HAT', catLabel: 'Sombrero', name: 'Gorra Azul Pro', price: 425, color: '#2563eb', icon: '🧢', style: 'cap' },
+  { id: 'hat_crown', type: 'HAT', catLabel: 'Sombrero', name: 'Corona Real Dorada', price: 750, color: '#facc15', icon: '👑', style: 'crown' },
+  { id: 'hat_tophat', type: 'HAT', catLabel: 'Sombrero', name: 'Sombrero Elegante', price: 550, color: '#1e293b', icon: '🎩', style: 'tophat' },
+  { id: 'hat_horns', type: 'HAT', catLabel: 'Sombrero', name: 'Cuernos Neón', price: 700, color: '#ec4899', icon: '😈', style: 'horns' },
+  { id: 'hat_halo', type: 'HAT', catLabel: 'Sombrero', name: 'Halo Luminoso', price: 825, color: '#fef08a', icon: '😇', style: 'halo' },
 
   { id: 'shirt_basic', type: 'SHIRT', catLabel: 'Ropa', name: 'Camiseta Clásica', price: 0, color: '#00a2ff', icon: '👕', style: 'basic' },
-  { id: 'shirt_hoodie', type: 'SHIRT', catLabel: 'Ropa', name: 'Sudadera Urbana', price: 95, color: '#10b981', icon: '🧥', style: 'hoodie' },
-  { id: 'shirt_jacket', type: 'SHIRT', catLabel: 'Ropa', name: 'Chaqueta Turbo', price: 130, color: '#f97316', icon: '🏎️', style: 'jacket' },
-  { id: 'shirt_cyber', type: 'SHIRT', catLabel: 'Ropa', name: 'Armadura Cyber', price: 170, color: '#8b5cf6', icon: '⚡', style: 'cyber' },
-  { id: 'shirt_striped', type: 'SHIRT', catLabel: 'Ropa', name: 'Camiseta Deportiva', price: 115, color: '#ef4444', icon: '🎽', style: 'striped' },
+  { id: 'shirt_hoodie', type: 'SHIRT', catLabel: 'Ropa', name: 'Sudadera Urbana', price: 475, color: '#10b981', icon: '🧥', style: 'hoodie' },
+  { id: 'shirt_jacket', type: 'SHIRT', catLabel: 'Ropa', name: 'Chaqueta Turbo', price: 650, color: '#f97316', icon: '🏎️', style: 'jacket' },
+  { id: 'shirt_cyber', type: 'SHIRT', catLabel: 'Ropa', name: 'Armadura Cyber', price: 850, color: '#8b5cf6', icon: '⚡', style: 'cyber' },
+  { id: 'shirt_striped', type: 'SHIRT', catLabel: 'Ropa', name: 'Camiseta Deportiva', price: 575, color: '#ef4444', icon: '🎽', style: 'striped' },
 
   { id: 'shoes_none', type: 'SHOES', catLabel: 'Zapatos', name: 'Pies Descalzos', price: 0, color: '#fde047', icon: '🦶', style: 'none' },
-  { id: 'shoes_sneakers', type: 'SHOES', catLabel: 'Zapatos', name: 'Tenis Blancos Pro', price: 75, color: '#ffffff', icon: '👟', style: 'sneakers' },
-  { id: 'shoes_boots', type: 'SHOES', catLabel: 'Zapatos', name: 'Botas de Aventura', price: 105, color: '#78350f', icon: '🥾', style: 'boots' },
-  { id: 'shoes_neon', type: 'SHOES', catLabel: 'Zapatos', name: 'Tenis Neón Turbo', price: 145, color: '#22d3ee', icon: '🔥', style: 'neon' },
-  { id: 'shoes_gold', type: 'SHOES', catLabel: 'Zapatos', name: 'Botas Doradas', price: 160, color: '#eab308', icon: '✨', style: 'boots' },
+  { id: 'shoes_sneakers', type: 'SHOES', catLabel: 'Zapatos', name: 'Tenis Blancos Pro', price: 375, color: '#ffffff', icon: '👟', style: 'sneakers' },
+  { id: 'shoes_boots', type: 'SHOES', catLabel: 'Zapatos', name: 'Botas de Aventura', price: 525, color: '#78350f', icon: '🥾', style: 'boots' },
+  { id: 'shoes_neon', type: 'SHOES', catLabel: 'Zapatos', name: 'Tenis Neón Turbo', price: 725, color: '#22d3ee', icon: '🔥', style: 'neon' },
+  { id: 'shoes_gold', type: 'SHOES', catLabel: 'Zapatos', name: 'Botas Doradas', price: 800, color: '#eab308', icon: '✨', style: 'boots' },
 
   { id: 'gear_none', type: 'GEAR', catLabel: 'Accesorio', name: 'Sin Accesorio', price: 0, color: '#cbd5e1', icon: '🎒', style: 'none' },
-  { id: 'gear_backpack', type: 'GEAR', catLabel: 'Accesorio', name: 'Mochila Escolar', price: 80, color: '#2563eb', icon: '🎒', style: 'backpack' },
-  { id: 'gear_wings', type: 'GEAR', catLabel: 'Accesorio', name: 'Alas Celestiales', price: 190, color: '#f8fafc', icon: '🪽', style: 'wings' },
-  { id: 'gear_jetpack', type: 'GEAR', catLabel: 'Accesorio', name: 'Jetpack Propulsor', price: 210, color: '#ef4444', icon: '🚀', style: 'jetpack' },
-  { id: 'gear_shield', type: 'GEAR', catLabel: 'Accesorio', name: 'Escudo de Arena', price: 155, color: '#f59e0b', icon: '🛡️', style: 'shield' }
+  { id: 'gear_backpack', type: 'GEAR', catLabel: 'Accesorio', name: 'Mochila Escolar', price: 400, color: '#2563eb', icon: '🎒', style: 'backpack' },
+  { id: 'gear_wings', type: 'GEAR', catLabel: 'Accesorio', name: 'Alas Celestiales', price: 950, color: '#f8fafc', icon: '🪽', style: 'wings' },
+  { id: 'gear_jetpack', type: 'GEAR', catLabel: 'Accesorio', name: 'Jetpack Propulsor', price: 1050, color: '#ef4444', icon: '🚀', style: 'jetpack' },
+  { id: 'gear_shield', type: 'GEAR', catLabel: 'Accesorio', name: 'Escudo de Arena', price: 775, color: '#f59e0b', icon: '🛡️', style: 'shield' }
 ];
 
 let robuxCount = 0;

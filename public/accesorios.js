@@ -10,22 +10,22 @@
   ];
   // [tipo, estilo, clave, nombre, ícono, precio]
   const MODELOS = [
-    ['HAT', 'cap', 'gorra', 'Gorra', '🧢', 60],
-    ['HAT', 'crown', 'corona', 'Corona', '👑', 160],
-    ['HAT', 'tophat', 'copa', 'Sombrero de Copa', '🎩', 110],
-    ['HAT', 'horns', 'cuernos', 'Cuernos', '😈', 130],
-    ['HAT', 'halo', 'halo', 'Halo', '😇', 150],
-    ['HAT', 'helmet', 'casco', 'Casco', '⛑️', 140],
-    ['HAT', 'ears', 'orejas', 'Orejas de Gato', '🐱', 120],
-    ['HAT', 'phones', 'audifonos', 'Audífonos', '🎧', 135],
-    ['SHIRT', 'hoodie', 'sudadera', 'Sudadera', '🧥', 95],
-    ['SHIRT', 'striped', 'rayas', 'Camiseta de Rayas', '🎽', 100],
-    ['SHOES', 'sneakers', 'tenis', 'Tenis', '👟', 75],
-    ['SHOES', 'boots', 'botas', 'Botas', '🥾', 100],
-    ['GEAR', 'backpack', 'mochila', 'Mochila', '🎒', 80],
-    ['GEAR', 'wings', 'alas', 'Alas', '🪽', 190],
-    ['GEAR', 'cape', 'capa', 'Capa', '🦸', 170],
-    ['GEAR', 'shield', 'escudo', 'Escudo', '🛡️', 155]
+    ['HAT', 'cap', 'gorra', 'Gorra', '🧢', 300],
+    ['HAT', 'crown', 'corona', 'Corona', '👑', 800],
+    ['HAT', 'tophat', 'copa', 'Sombrero de Copa', '🎩', 550],
+    ['HAT', 'horns', 'cuernos', 'Cuernos', '😈', 650],
+    ['HAT', 'halo', 'halo', 'Halo', '😇', 750],
+    ['HAT', 'helmet', 'casco', 'Casco', '⛑️', 700],
+    ['HAT', 'ears', 'orejas', 'Orejas de Gato', '🐱', 600],
+    ['HAT', 'phones', 'audifonos', 'Audífonos', '🎧', 675],
+    ['SHIRT', 'hoodie', 'sudadera', 'Sudadera', '🧥', 475],
+    ['SHIRT', 'striped', 'rayas', 'Camiseta de Rayas', '🎽', 500],
+    ['SHOES', 'sneakers', 'tenis', 'Tenis', '👟', 375],
+    ['SHOES', 'boots', 'botas', 'Botas', '🥾', 500],
+    ['GEAR', 'backpack', 'mochila', 'Mochila', '🎒', 400],
+    ['GEAR', 'wings', 'alas', 'Alas', '🪽', 950],
+    ['GEAR', 'cape', 'capa', 'Capa', '🦸', 850],
+    ['GEAR', 'shield', 'escudo', 'Escudo', '🛡️', 775]
   ];
   const CATEGORIA = { HAT: 'Sombrero', SHIRT: 'Ropa', SHOES: 'Zapatos', GEAR: 'Accesorio' };
   MODELOS.forEach(([type, style, clave, nombre, icon, price]) => {

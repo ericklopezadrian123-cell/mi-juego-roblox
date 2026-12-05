@@ -35,7 +35,7 @@ const PLUS_ITEMS = ['pase_plus', 'hat_plus_corona', 'hat_plus_halo', 'shirt_plus
 const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 // Solo hay un código. Aquí va su huella (no el código), para que no se pueda leer en GitHub
 const HUELLA_PLUS = '6e01732a030ea7fc9a9cc07cca55480257e8443b27ad36b36d293a88a645b0a23af56fa7c28d9c90896288566d4877b9d3e6c84bfdae0db23c57392a3f0bd282';
-const PRECIO_PLUS = 200000; // en Rotbux
+const PRECIO_PLUS = 500000; // en Rotbux
 
 function limpiarProgreso(p) {
   p = p && typeof p === 'object' ? p : {};

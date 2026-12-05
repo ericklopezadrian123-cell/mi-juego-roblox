@@ -163,7 +163,7 @@
   }
 
   // ---------- Comprar con Rotbux ----------
-  const PRECIO = 200000;
+  const PRECIO = 500000;
   const miles = (n) => n.toLocaleString('en-US');
   const confirmar = document.createElement('div');
   confirmar.id = 'plusConfirmar';

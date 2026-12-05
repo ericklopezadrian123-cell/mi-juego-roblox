@@ -54,11 +54,11 @@
 
   // ---------- Pases de juego ----------
   const PASES = [
-    { id: 'pase_velocidad', icono: '⚡', nombre: 'Súper Velocidad', desc: 'Caminas 30% más rápido', precio: 400 },
-    { id: 'pase_salto', icono: '🦘', nombre: 'Súper Salto', desc: 'Saltas más alto', precio: 500 },
-    { id: 'pase_iman', icono: '🧲', nombre: 'Imán de Monedas', desc: 'Recoges monedas desde más lejos', precio: 600 },
-    { id: 'pase_doble', icono: '💰', nombre: 'Premio Doble', desc: 'Las misiones y vueltas pagan el doble', precio: 800 },
-    { id: 'pase_turbo', icono: '🏎️', nombre: 'Motor Turbo', desc: 'En el simulador tu coche corre 15% más', precio: 700 }
+    { id: 'pase_velocidad', icono: '⚡', nombre: 'Súper Velocidad', desc: 'Caminas 30% más rápido', precio: 2000 },
+    { id: 'pase_salto', icono: '🦘', nombre: 'Súper Salto', desc: 'Saltas más alto', precio: 2500 },
+    { id: 'pase_iman', icono: '🧲', nombre: 'Imán de Monedas', desc: 'Recoges monedas desde más lejos', precio: 3000 },
+    { id: 'pase_doble', icono: '💰', nombre: 'Premio Doble', desc: 'Las misiones y vueltas pagan el doble', precio: 4000 },
+    { id: 'pase_turbo', icono: '🏎️', nombre: 'Motor Turbo', desc: 'En el simulador tu coche corre 15% más', precio: 3500 }
   ];
   let juego = null;
   const tiene = (id) => ownedItemIds.includes(id);

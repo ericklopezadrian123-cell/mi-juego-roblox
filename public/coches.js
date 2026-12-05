@@ -43,13 +43,13 @@
   // [id, nombre, precio, color, vel. máx., aceleración, giro]
   const AUTOS = [
     ['auto_colibri', 'Colibrí', 0, 0x38bdf8, 0.75, 0.007, 0.034],
-    ['auto_rayo', 'Rayo GT', 300, 0xef4444, 0.95, 0.009, 0.035],
-    ['auto_toro', 'Toro 4x4', 500, 0x16a34a, 0.9, 0.012, 0.032],
-    ['auto_cometa', 'Cometa', 800, 0xf97316, 1.1, 0.011, 0.037],
-    ['auto_fenix', 'Fénix', 1200, 0xfacc15, 1.25, 0.013, 0.039],
-    ['auto_halcon', 'Halcón', 1800, 0x8b5cf6, 1.4, 0.015, 0.041],
-    ['auto_titan', 'Titán F', 2500, 0x111827, 1.55, 0.017, 0.042],
-    ['auto_aurora', 'Aurora X', 4000, 0xf8fafc, 1.75, 0.02, 0.045]
+    ['auto_rayo', 'Rayo GT', 1500, 0xef4444, 0.95, 0.009, 0.035],
+    ['auto_toro', 'Toro 4x4', 2500, 0x16a34a, 0.9, 0.012, 0.032],
+    ['auto_cometa', 'Cometa', 4000, 0xf97316, 1.1, 0.011, 0.037],
+    ['auto_fenix', 'Fénix', 6000, 0xfacc15, 1.25, 0.013, 0.039],
+    ['auto_halcon', 'Halcón', 9000, 0x8b5cf6, 1.4, 0.015, 0.041],
+    ['auto_titan', 'Titán F', 12500, 0x111827, 1.55, 0.017, 0.042],
+    ['auto_aurora', 'Aurora X', 20000, 0xf8fafc, 1.75, 0.02, 0.045]
   ];
   const buscar = (id) => AUTOS.find((a) => a[0] === id) || AUTOS[0];
   const kmh = (v) => Math.round(v * 200);
@@ -132,7 +132,7 @@
       caja(g, 0.6, 0.22, 0.1, luz, x, 1.0 + alto, 2.62);
       caja(g, 0.7, 0.2, 0.1, freno, x, 1.02 + alto, -2.62);
     });
-    if (a[2] >= 800 && !alto) {
+    if (a[2] >= 4000 && !alto) {
       caja(g, 2.7, 0.12, 0.65, pintura, 0, 1.65, -2.4);
       [-0.9, 0.9].forEach((x) => caja(g, 0.14, 0.5, 0.2, negro, x, 1.35, -2.4));
     }

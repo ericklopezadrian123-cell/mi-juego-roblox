@@ -5,10 +5,10 @@
   const STANDS = [
     // id, nombre, precio, color principal, color del techo, icono
     ['stand_madera', 'Stand de Madera', 0, 0x92400e, 0xdc2626, '🪵'],
-    ['stand_neon', 'Stand Neón', 500, 0x111827, 0x22d3ee, '💡'],
-    ['stand_playa', 'Stand Playero', 2000, 0xfde68a, 0x0ea5e9, '🏖️'],
-    ['stand_oro', 'Stand de Oro', 10000, 0xeab308, 0xfacc15, '👑'],
-    ['stand_galaxia', 'Stand Galaxia', 100000, 0x312e81, 0xa855f7, '🌌']
+    ['stand_neon', 'Stand Neón', 2500, 0x111827, 0x22d3ee, '💡'],
+    ['stand_playa', 'Stand Playero', 10000, 0xfde68a, 0x0ea5e9, '🏖️'],
+    ['stand_oro', 'Stand de Oro', 50000, 0xeab308, 0xfacc15, '👑'],
+    ['stand_galaxia', 'Stand Galaxia', 500000, 0x312e81, 0xa855f7, '🌌']
   ];
   const buscar = (id) => STANDS.find((s) => s[0] === id) || STANDS[0];
   const MONTOS = [5, 50, 100, 1000, 10000, 100000, 1000000, 10000000];
