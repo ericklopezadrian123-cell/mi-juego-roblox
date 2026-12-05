@@ -77,7 +77,11 @@
     auto: () => { ruido(0.1, 300, 0.4); tono(200, 90, 0.15, 'triangle', 0.2, 0.08); },
     choque: () => { ruido(0.3, 180, 0.9); ruido(0.15, 2500, 0.2); },
     derrape: () => ruido(0.2, 2100, 0.12),
-    vuelta: () => notas([880, 880, 1319], 'square', 0.12, 0.12)
+    vuelta: () => notas([880, 880, 1319], 'square', 0.12, 0.12),
+    silbido: () => tono(1800, 300, 1.2, 'sine', 0.12),
+    nuke: () => { ruido(0.9, 90, 1); ruido(1.8, 180, 0.8, 0.1); tono(110, 28, 2, 'sawtooth', 0.35); ruido(0.4, 900, 0.3); },
+    aplausos: () => { for (let i = 0; i < 90; i++) ruido(0.05, 900 + Math.random() * 1600, 0.12 + Math.random() * 0.2, Math.random() * 3); },
+    martillazo: () => { ruido(0.5, 130, 1); tono(180, 35, 0.7, 'square', 0.25); tono(900, 700, 0.15, 'triangle', 0.2); }
   };
   const ultimo = {};
   window.sonar = function (nombre) {

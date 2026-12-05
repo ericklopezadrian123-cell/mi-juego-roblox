@@ -66,6 +66,11 @@
     .pd-epico{font-size:1.5rem;background:#a3e635;border:5px double #365314;box-shadow:0 0 25px 8px #a3e635,0 0 70px 25px rgba(163,230,53,.6);animation:pdLatido .45s ease-in-out infinite alternate}
     #pdFiesta{position:fixed;inset:0;z-index:56;pointer-events:none;overflow:hidden;display:none;box-shadow:inset 0 0 90px 30px rgba(163,230,53,.85)}
     #pdFiesta span{position:absolute;top:-40px;animation:pdCae linear infinite}
+    #pdEfectos{position:fixed;inset:0;z-index:13;pointer-events:none;overflow:hidden}
+    .pd-destello{position:absolute;inset:0;opacity:0;animation:pdDestello .85s ease-out}
+    .pd-aplauso{position:absolute;bottom:-60px;opacity:0;animation:pdSube 2.4s ease-out forwards}
+    @keyframes pdDestello{15%{opacity:.75}100%{opacity:0}}
+    @keyframes pdSube{15%{opacity:1}100%{transform:translateY(-65vh) rotate(20deg);opacity:0}}
     @keyframes pdEntra{from{transform:scale(.4);opacity:0}}
     @keyframes pdColores{to{background-position:300% 0}}
     @keyframes pdLatido{to{transform:scale(1.07)}}
@@ -224,6 +229,278 @@
     });
   }
 
+  // ---------- Animaciones de donaciones grandes ----------
+  const efectos = [];
+  let temblor = 0;
+  const capa = crear('pdEfectos');
+  const sonido = (n) => { if (window.sonar) window.sonar(n); };
+  const sacudir = (fuerza) => (temblor = Math.max(temblor, fuerza));
+  const entre = (v) => Math.max(0, Math.min(1, v));
+
+  function liberar(o) {
+    scene.remove(o);
+    o.traverse((x) => {
+      if (x.geometry && x.geometry.dispose) x.geometry.dispose();
+      [].concat(x.material || []).forEach((m) => { if (m.map && m.map.dispose) m.map.dispose(); if (m.dispose) m.dispose(); });
+    });
+  }
+  // un efecto dura "dur" segundos y empieza después de "espera"
+  function efecto(grupo, dur, espera, paso) {
+    grupo.visible = false;
+    scene.add(grupo);
+    efectos.push({ grupo, dur, paso, inicio: performance.now() + espera * 1000 });
+  }
+  function quitarEfectos() {
+    efectos.splice(0).forEach((e) => liberar(e.grupo));
+    capa.textContent = '';
+    temblor = 0;
+  }
+  const luz = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: opacity === undefined ? 1 : opacity });
+
+  function destello(color) {
+    const d = document.createElement('div');
+    d.className = 'pd-destello';
+    d.style.background = color;
+    capa.appendChild(d);
+    setTimeout(() => d.remove(), 900);
+  }
+  function aplaudir() {
+    sonido('aplausos');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'pd-aplauso';
+      s.textContent = '👏';
+      s.style.cssText = `left:${(i * 53) % 94}%;font-size:${28 + (i % 4) * 9}px;animation-delay:${(i % 9) * 0.22}s`;
+      capa.appendChild(s);
+      setTimeout(() => s.remove(), 4500);
+    }
+  }
+
+  // punto delante de la cámara, para que la animación siempre se vea
+  function delante() {
+    let x = myData.x - camera.position.x, z = myData.z - camera.position.z;
+    const largo = Math.hypot(x, z);
+    if (largo < 0.1) { x = 0; z = -1; } else { x /= largo; z /= largo; }
+    const dentro = (v) => Math.max(-45, Math.min(45, v));
+    return { x: dentro(myData.x + x * 28), z: dentro(myData.z + z * 28) };
+  }
+
+  function onda(p, color, espera) {
+    const g = new THREE.Group();
+    const m = luz(color);
+    const aro = pieza(g, new THREE.TorusGeometry(1, 0.12, 8, 40), m, p.x, 0.5, p.z);
+    aro.rotation.x = Math.PI / 2;
+    efecto(g, 1.4, espera, (t) => {
+      const s = 1 + t * 22;
+      aro.scale.set(s, s, 1);
+      m.opacity = entre(1 - t / 1.4);
+    });
+  }
+
+  function nuke(p, espera) {
+    const g = new THREE.Group();
+    const bomba = new THREE.Group();
+    const metal = mat(0x334155, { metalness: 0.7 }), amarillo = mat(0xfacc15);
+    pieza(bomba, new THREE.CylinderGeometry(1.3, 1.3, 4, 14), metal, 0, 0, 0);
+    pieza(bomba, new THREE.SphereGeometry(1.3, 14, 10), metal, 0, -2, 0);
+    pieza(bomba, new THREE.CylinderGeometry(1.34, 1.34, 0.6, 14), amarillo, 0, 0, 0);
+    caja(bomba, 3.4, 1.2, 0.2, amarillo, 0, 2.4, 0);
+    caja(bomba, 0.2, 1.2, 3.4, amarillo, 0, 2.4, 0);
+    g.add(bomba);
+    const hongo = new THREE.Group();
+    const humo = luz(0xfb923c, 0.95), fuego = luz(0xfef08a, 0.95);
+    pieza(hongo, new THREE.CylinderGeometry(2, 3.4, 12, 16), humo, 0, 6, 0);
+    pieza(hongo, new THREE.SphereGeometry(5, 18, 12), humo, 0, 14, 0);
+    [0, 1, 2, 3, 4, 5].forEach((i) => pieza(hongo, new THREE.SphereGeometry(2.8, 12, 10), humo, Math.sin(i) * 5, 13, Math.cos(i) * 5));
+    pieza(hongo, new THREE.SphereGeometry(3.4, 14, 10), fuego, 0, 2, 0);
+    hongo.visible = false;
+    g.add(hongo);
+    g.position.set(p.x, 0, p.z);
+    let cayendo = false, exploto = false;
+    efecto(g, 5.5, espera, (t) => {
+      if (!cayendo) { cayendo = true; sonido('silbido'); }
+      if (t < 1.2) { bomba.position.y = 55 - 53 * (t / 1.2) * (t / 1.2); return; }
+      if (!exploto) {
+        exploto = true;
+        bomba.visible = false;
+        hongo.visible = true;
+        sonido('nuke');
+        destello('#fff7ed');
+        sacudir(1.4);
+        onda(p, 0xfdba74, 0);
+      }
+      const k = entre((t - 1.2) / 1.6);
+      const s = 0.2 + 0.8 * (1 - (1 - k) * (1 - k));
+      hongo.scale.set(s, s, s);
+      hongo.position.y = entre((t - 3) / 2.5) * 5;
+      humo.opacity = fuego.opacity = 0.95 * entre((5.5 - t) / 1.8);
+    });
+  }
+
+  // copia gigante del personaje que donó
+  function gigante(nombre, look) {
+    const colores = customColors, puesto = equippedItems;
+    const l = look || {};
+    try {
+      customColors = { skin: l.skin || '#fde047', torso: l.color || '#00a2ff', legs: l.legs || '#1e3a8a' };
+      equippedItems = l.eq || puesto;
+      return createAvatar(l.color || '#00a2ff', nombre);
+    } finally {
+      customColors = colores;
+      equippedItems = puesto;
+    }
+  }
+
+  function martillazo(p, nombre, look, espera, escala) {
+    const g = new THREE.Group();
+    const av = gigante(nombre, look);
+    scene.remove(av);
+    g.add(av);
+    const mango = new THREE.Group();
+    pieza(mango, new THREE.CylinderGeometry(0.14, 0.14, 3.2, 10), mat(0x92400e), 0, 1.6, 0);
+    caja(mango, 1.9, 1, 1.1, mat(0x64748b, { metalness: 0.8, roughness: 0.3 }), 0, 3.3, 0);
+    mango.position.set(0, 1.9, 0.6);
+    av.add(mango);
+    av.position.set(p.x, 0, p.z);
+    const ry = Math.atan2(camera.position.x - p.x, camera.position.z - p.z) - 0.7;
+    av.rotation.y = ry;
+    // el martillo cae delante del personaje
+    const golpe = { x: p.x + Math.sin(ry) * 3.3 * escala, z: p.z + Math.cos(ry) * 3.3 * escala };
+    const piedras = [], grietas = [];
+    const roca = mat(0x78716c), negro = mat(0x1c1917);
+    for (let i = 0; i < 22; i++) {
+      const m = caja(g, 0.9, 0.9, 0.9, roca, golpe.x, -3, golpe.z);
+      piedras.push(m);
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7, largo = 7 + (i % 3) * 3;
+      const m = caja(g, 0.35, 0.08, largo, negro, golpe.x + Math.sin(a) * largo / 2, 0.16, golpe.z + Math.cos(a) * largo / 2);
+      m.rotation.y = a;
+      m.visible = false;
+      grietas.push(m);
+    }
+    const golpes = [1.7, 3.6];
+    let dados = 0;
+    efecto(g, 6.5, espera, (t) => {
+      const s = escala * Math.max(0.01, entre(t / 0.6) * entre((6.5 - t) / 0.5));
+      av.scale.set(s, s, s);
+      // sube el martillo despacio y lo baja de golpe
+      const siguiente = golpes.find((x) => t < x + 0.35);
+      let giro = -0.5;
+      if (siguiente !== undefined) {
+        const falta = siguiente - t;
+        if (falta <= 0) giro = 2.13;
+        else if (falta < 0.18) giro = -0.5 + 2.63 * (1 - falta / 0.18);
+        else if (t > golpes[0] + 0.35) giro = -0.5 + 2.63 * entre((falta - 0.18) / 1.1);
+      }
+      mango.rotation.x = giro;
+      if (dados < golpes.length && t >= golpes[dados]) {
+        dados++;
+        sonido('martillazo');
+        sacudir(2);
+        destello('#fef3c7');
+        onda(golpe, 0xffffff, 0);
+        grietas.forEach((m) => (m.visible = true));
+      }
+      if (dados) {
+        const d = t - golpes[dados - 1];
+        piedras.forEach((m, i) => {
+          const a = i * 2.4, v = 6 + (i % 5) * 2.5;
+          m.position.set(golpe.x + Math.sin(a) * v * d, Math.max(-3, 0.5 + (9 + (i % 4) * 4) * d - 18 * d * d), golpe.z + Math.cos(a) * v * d);
+          m.rotation.x = m.rotation.z = d * (4 + (i % 3));
+        });
+      }
+    });
+  }
+
+  function fuegos(p, color, espera) {
+    const g = new THREE.Group();
+    const m = luz(color), chispas = [];
+    const bola = new THREE.SphereGeometry(0.4, 6, 5);
+    for (let i = 0; i < 26; i++) chispas.push(pieza(g, bola, m, p.x, p.y, p.z));
+    let sono = false;
+    efecto(g, 1.8, espera, (t) => {
+      if (!sono) { sono = true; sonido('punto'); }
+      chispas.forEach((c, i) => {
+        const a = i * 2.399, h = 1 - (i + 0.5) / 13, r = Math.sqrt(Math.max(0, 1 - h * h)), d = 11 * (1 - Math.pow(1 - entre(t / 1.8), 3));
+        c.position.set(p.x + Math.cos(a) * r * d, p.y + h * d - 2 * t * t, p.z + Math.sin(a) * r * d);
+      });
+      m.opacity = entre((1.8 - t) / 0.9);
+    });
+  }
+
+  // la animación LOCA: gigante volando, lluvia de gemas, rayos de colores, nukes, fuegos y martillazo
+  function locura(p, d) {
+    quitarEfectos();
+    const colores = [0xa3e635, 0xf472b6, 0x38bdf8, 0xfacc15, 0xc084fc, 0xfb7185];
+
+    const g = new THREE.Group();
+    const av = gigante(d.de, d.look);
+    scene.remove(av);
+    g.add(av);
+    const rayos = new THREE.Group();
+    colores.forEach((c, i) => {
+      const a = i * Math.PI / 3;
+      pieza(rayos, new THREE.CylinderGeometry(0.5, 0.5, 60, 8), luz(c, 0.55), Math.sin(a) * 13, 30, Math.cos(a) * 13);
+    });
+    rayos.position.set(p.x, 0, p.z);
+    g.add(rayos);
+    const gema = new THREE.OctahedronGeometry(0.9);
+    const lluvia = [];
+    for (let i = 0; i < 90; i++) lluvia.push(pieza(g, gema, luz(colores[i % 6]), 0, -5, 0));
+    efecto(g, 11.5, 0, (t) => {
+      const fin = entre((11.5 - t) / 0.8);
+      const s = Math.max(0.01, 3.5 * entre(t / 1) * fin);
+      av.scale.set(s, s, s);
+      av.position.set(p.x, entre(t / 3) * 7 + Math.sin(t * 3), p.z);
+      av.rotation.y = t * t * 0.7;
+      rayos.rotation.y = t * 1.5;
+      rayos.scale.set(fin, 1, fin);
+      lluvia.forEach((m, i) => {
+        const a = i * 2.399 + t * 0.6, r = 5 + (i * 7) % 34;
+        const y = 45 - ((t * (14 + (i % 5) * 3) + i * 11) % 46);
+        m.position.set(p.x + Math.cos(a) * r, y, p.z + Math.sin(a) * r);
+        m.rotation.y = t * 5 + i;
+        const k = 0.4 + 0.6 * fin;
+        m.scale.set(k, k, k);
+      });
+    });
+    for (let i = 0; i < 12; i++) {
+      fuegos({ x: p.x + Math.sin(i * 2.4) * 16, y: 14 + (i % 3) * 5, z: p.z + Math.cos(i * 2.4) * 16 }, colores[i % 6], 0.8 + i * 0.8);
+    }
+    [[-18, 8, 1.5], [18, -6, 3.5], [0, -18, 5.5]].forEach(([x, z, espera]) => nuke({ x: p.x + x, z: p.z + z }, espera));
+    martillazo({ x: p.x, z: p.z }, d.de, d.look, 6.5, 5);
+    aplaudir();
+    setTimeout(() => { if (activo) aplaudir(); }, 7000);
+  }
+
+  function animar(d) {
+    const n = d.cantidad;
+    if (n < 100000) return;
+    const p = delante();
+    if (n >= 10000000) return locura(p, d);
+    if (efectos.length > 12) return; // muchas a la vez trabarían el juego
+    if (n >= 1000000) return martillazo(p, d.de, d.look, 0, 4);
+    nuke(p, 0);
+    setTimeout(() => { if (activo) aplaudir(); }, 2200);
+  }
+
+  function avanzarEfectos() {
+    const ahora = performance.now();
+    for (let i = efectos.length - 1; i >= 0; i--) {
+      const e = efectos[i];
+      const t = (ahora - e.inicio) / 1000;
+      if (t < 0) continue;
+      if (t >= e.dur) {
+        efectos.splice(i, 1);
+        liberar(e.grupo);
+        continue;
+      }
+      e.grupo.visible = true;
+      e.paso(t);
+    }
+  }
+
   // ---------- Anuncios ----------
   const nivel = (n) => n >= 10000000 ? 'pd-epico' : n >= 1000000 ? 'pd-multi' : n >= 100000 ? 'pd-morado'
     : n >= 10000 ? 'pd-celeste' : n >= 1000 ? 'pd-amarillo' : '';
@@ -259,6 +536,7 @@
     } else if (window.sonar) {
       window.sonar(clase === 'pd-multi' ? 'mision' : 'compra');
     }
+    animar(d);
   }
 
   // ---------- Donar ----------
@@ -367,8 +645,20 @@
       const b = $('pdDonar');
       b.style.display = cercano ? '' : 'none';
       if (cercano && b.dataset.a !== cercano) { b.dataset.a = cercano; b.textContent = '💸 Donar a ' + cercano; }
+      avanzarEfectos();
     }
-    dibujar(s, c);
+    // temblor de cámara solo para este cuadro
+    if (temblor > 0.02) {
+      const x = c.position.x, y = c.position.y;
+      c.position.x += (Math.random() - 0.5) * temblor;
+      c.position.y += (Math.random() - 0.5) * temblor;
+      dibujar(s, c);
+      c.position.x = x;
+      c.position.y = y;
+      temblor *= 0.94;
+    } else {
+      dibujar(s, c);
+    }
   };
 
   // ---------- Entrar y salir ----------
@@ -380,6 +670,7 @@
     stats.style.display = botones.style.display = 'none';
     anuncios.textContent = '';
     apagarFiesta();
+    quitarEfectos();
     cerrar();
     $('hudQuest').style.display = '';
   }

@@ -31,12 +31,14 @@ const cuentas = require('./cuentas')(app, express, undefined, { // cuentas, prog
     return salas(deId).some((r) => suyas.includes(r));
   },
   donacion(d) {
+    let look; // cómo se ve el que donó, para su animación en todas las salas
     [[d.deId, d.statsDe], [d.paraId, d.statsPara]].forEach(([id, stats]) => socketsDe(id).forEach((s) => {
       Object.assign(s.data.cuenta, stats);
       const p = s.data.room && rooms[s.data.room] && rooms[s.data.room].players[s.id];
       if (p) Object.assign(p, stats);
+      if (p && id === d.deId) look = { color: p.color, skin: p.skin, legs: p.legs, eq: p.eq };
     }));
-    const aviso = { de: d.de, para: d.para, cantidad: d.cantidad, statsDe: d.statsDe, statsPara: d.statsPara };
+    const aviso = { de: d.de, para: d.para, cantidad: d.cantidad, statsDe: d.statsDe, statsPara: d.statsPara, look };
     for (const id in rooms) if (rooms[id].gameId === 'pls_donate') io.to(id).emit('donacion', aviso);
     socketsDe(d.paraId).forEach((s) => s.emit('regalado', { cantidad: d.cantidad }));
   }
