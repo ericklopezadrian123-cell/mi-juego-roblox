@@ -20,6 +20,34 @@
     if (!antes && questDone && window.cuenta) pedir('mision').catch(() => {});
   };
 
+  // puntos ganados en el juego donde estás: se mandan cada 15 s y al salir
+  let juego = null, anterior = 0;
+  const pendientes = {};
+  function contar() {
+    if (juego && scoreCount > anterior) pendientes[juego] = (pendientes[juego] || 0) + scoreCount - anterior;
+    anterior = scoreCount;
+  }
+  async function enviarPuntos() {
+    contar();
+    if (!window.cuenta) return;
+    for (const id of Object.keys(pendientes)) {
+      const puntos = Math.min(5000, pendientes[id]);
+      pendientes[id] -= puntos;
+      if (!pendientes[id]) delete pendientes[id];
+      try { await pedir('puntos', { juego: id, puntos }); } catch (e) { pendientes[id] = (pendientes[id] || 0) + puntos; }
+    }
+  }
+  const cargarAntes = window.loadGameMap;
+  window.loadGameMap = function (id) {
+    contar();
+    cargarAntes(id);
+    juego = id;
+    anterior = scoreCount;
+  };
+  setInterval(contar, 1000);
+  setInterval(enviarPuntos, 15000);
+  document.getElementById('leaveGameBtn').addEventListener('click', () => { enviarPuntos(); juego = null; });
+
   const estilo = document.createElement('style');
   estilo.textContent = `
     #obtenerCodigo{border:0;border-radius:10px;padding:12px 18px;font-weight:900;cursor:pointer;color:#fff;background:#0ea5e9}
@@ -55,7 +83,7 @@
   const fallo = (e) => decir('⚠️ ' + e.message);
 
   const TEXTOS = {
-    rotbux: (r) => 'Tener ' + conComas(r.pide) + ' Rotbux (no se gastan) · tienes ' + conComas(r.tienes),
+    puntos: (r) => 'Juntar ' + conComas(r.pide) + ' puntos en un mismo juego · tu mejor: ' + conComas(r.tienes),
     misiones: (r) => 'Completar ' + r.pide + ' misiones · llevas ' + Math.min(r.tienes, r.pide),
     robot: () => 'Probar que no eres un robot',
     amigos: (r) => 'Tener al menos ' + r.pide + ' amigo',
@@ -71,7 +99,7 @@
   }
 
   async function pintar() {
-    const estado = await pedir('requisitos', { progreso: window.cuenta.foto() });
+    const estado = (await enviarPuntos(), await pedir('requisitos'));
     const lista = $('codLista');
     lista.textContent = '';
     Object.keys(TEXTOS).forEach((k) => {
@@ -123,7 +151,7 @@
   $('codCrear').onclick = async () => {
     $('codCrear').disabled = true;
     try {
-      mostrarCodigo(await pedir('crearcodigo', { progreso: window.cuenta.foto() }));
+      mostrarCodigo(await pedir('crearcodigo'));
       decir('');
     } catch (e) { fallo(e); }
   };

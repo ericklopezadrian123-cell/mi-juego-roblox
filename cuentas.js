@@ -37,7 +37,7 @@ const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g,
 const HUELLA_PLUS = '6e01732a030ea7fc9a9cc07cca55480257e8443b27ad36b36d293a88a645b0a23af56fa7c28d9c90896288566d4877b9d3e6c84bfdae0db23c57392a3f0bd282';
 const PRECIO_PLUS = 500000; // en Rotbux
 // Códigos personales: se ganan cumpliendo requisitos, sirven una vez, solo para esa cuenta, y vencen
-const REQ = { rotbux: 1000000, misiones: 5, amigos: 1, dias: 1 };
+const REQ = { puntos: 2000000, misiones: 5, amigos: 1, dias: 1 };
 const HORAS_CODIGO = 24;
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0, O, 1 ni I para no confundirse
 const NUMEROS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
@@ -237,12 +237,27 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     res.json({ ok: true });
   });
 
-  async function requisitos(s, progreso) {
-    const rotbux = limpiarProgreso(progreso || s.cuenta.progreso).rotbux;
+  // puntos ganados en cada juego (se van sumando aunque salgas y vuelvas)
+  const puntosPorJuego = async (id) => JSON.parse((await db('GET', 'puntosjuego:' + id)) || '{}');
+
+  ruta('puntos', async (b, req, res, error) => {
+    const s = await sesion(b.token);
+    if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
+    if (!idOk(b.juego) || !Number.isInteger(b.puntos) || b.puntos < 1) return error(400, 'Datos no válidos');
+    if (demasiados('pts:' + s.clave, 120)) return error(429, 'Espera unos minutos');
+    const todos = await puntosPorJuego(s.clave);
+    if (!(b.juego in todos) && Object.keys(todos).length >= 40) return error(400, 'Datos no válidos');
+    todos[b.juego] = Math.min(1e9, (todos[b.juego] || 0) + Math.min(5000, b.puntos));
+    await db('SET', 'puntosjuego:' + s.clave, JSON.stringify(todos));
+    res.json({ ok: true });
+  });
+
+  async function requisitos(s) {
+    const puntos = Math.max(0, ...Object.values(await puntosPorJuego(s.clave)));
     const guardado = await db('GET', 'micodigo:' + s.clave);
     const mio = guardado && JSON.parse(guardado);
     const lista = {
-      rotbux: { tienes: rotbux, pide: REQ.rotbux },
+      puntos: { tienes: puntos, pide: REQ.puntos },
       misiones: { tienes: Number(await db('GET', 'misiones:' + s.clave)) || 0, pide: REQ.misiones },
       robot: { tienes: (await db('GET', 'humano:' + s.clave)) ? 1 : 0, pide: 1 },
       amigos: { tienes: Number(await db('SCARD', 'amigos:' + s.clave)) || 0, pide: REQ.amigos },
@@ -258,7 +273,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
   ruta('requisitos', async (b, req, res, error) => {
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
-    res.json(await requisitos(s, b.progreso));
+    res.json(await requisitos(s));
   });
 
   ruta('robot', async (b, req, res, error) => {
@@ -281,7 +296,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
     if (await esPlus(s.clave)) return error(400, 'Ya tienes Nova Plus');
-    const estado = await requisitos(s, b.progreso);
+    const estado = await requisitos(s);
     if (estado.codigo) return res.json(estado.codigo);
     if (!estado.completos) return error(400, 'Todavía te faltan requisitos');
     let codigo = 'NP';
