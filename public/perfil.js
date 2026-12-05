@@ -19,6 +19,8 @@
     #invRejilla div{background:#1f2937;border-radius:10px;padding:8px 4px;font-size:.74rem}
     #invRejilla div.puesto{outline:2px solid #22c55e}
     #invRejilla span{display:block;font-size:1.6rem}
+    #invRejilla .inv-precio{display:block;margin-top:4px;color:#fde047}
+    #invRejilla small{display:block;color:#4ade80}
     #perfilAmigos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
     #miPerfilBtn{border:0;border-radius:10px;padding:10px 14px;font-weight:900;color:#fff;background:#2563eb;cursor:pointer;margin-top:10px}
   `;
@@ -108,7 +110,16 @@
         const c = document.createElement('div');
         const icono = document.createElement('span');
         icono.textContent = it.icon;
-        c.append(icono, it.name);
+        const precio = document.createElement('b');
+        precio.className = 'inv-precio';
+        precio.textContent = it.plus ? '⭐ Solo Nova Plus' : '💎 ' + conComas(it.price);
+        c.append(icono, it.name, precio);
+        // en el inventario de otro, te dice si tú ya lo tienes
+        if (!datos.yo && ownedItemIds.includes(it.id)) {
+          const tuyo = document.createElement('small');
+          tuyo.textContent = '✅ Ya lo tienes';
+          c.append(tuyo);
+        }
         if (puestos.includes(it.id)) { c.className = 'puesto'; c.title = 'Lo lleva puesto'; }
         rejilla.appendChild(c);
       });
