@@ -68,10 +68,26 @@
     if (!r.ok) {
       const e = new Error(data.error || 'No se pudo conectar con el servidor');
       e.codigo = r.status;
+      if (data.baneado) mostrarBaneo();
       throw e;
     }
     return data;
   }
+
+  // pantalla de cuenta baneada
+  function mostrarBaneo() {
+    token = null; // ya no se guarda nada
+    if (document.getElementById('baneo')) return;
+    const d = document.createElement('div');
+    d.id = 'baneo';
+    d.style.cssText = 'position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#450a0a;color:#fff;text-align:center;padding:24px;font-family:sans-serif';
+    d.innerHTML = '<div style="font-size:3rem">⛔</div><h2>Cuenta baneada</h2><p>El anti-trampas detectó cambios no válidos en esta cuenta.</p>';
+    document.body.appendChild(d);
+  }
+  window.addEventListener('mp-socket', (ev) => ev.detail.on('baneado', mostrarBaneo));
+
+  let vida = null, numero = 0; // identifican esta pantalla y el orden de sus guardados
+  const envio = (actual) => ({ token, vida, n: ++numero, progreso: JSON.parse(actual) });
 
   const jugarAntes = jugar.onclick;
   function entrar(usuario) {
@@ -84,6 +100,7 @@
   function conCuenta(data, nuevoToken) {
     aplicar(data.progreso);
     token = nuevoToken;
+    vida = data.vida;
     escribir(K_TOKEN, nuevoToken);
     ultimo = JSON.stringify(foto());
     entrar(data.usuario);
@@ -139,7 +156,7 @@
     if (actual === ultimo || guardando) return;
     guardando = true;
     try {
-      await pedir('guardar', { token, progreso: JSON.parse(actual) });
+      await pedir('guardar', envio(actual));
       ultimo = actual;
       estado.style.display = 'none';
     } catch (e) {
@@ -156,7 +173,7 @@
       fetch('/api/guardar', {
         method: 'POST', keepalive: true,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, progreso: JSON.parse(actual) })
+        body: JSON.stringify(envio(actual))
       }).then((r) => { if (r.ok) ultimo = actual; }).catch(() => {});
     }
   });

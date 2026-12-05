@@ -23,6 +23,7 @@ const cuentas = require('./cuentas')(app, express, undefined, { // cuentas, prog
     return s ? rooms[s.data.room].gameId : null;
   },
   avisar(id) { socketsDe(id).forEach((s) => s.emit('amistad')); },
+  expulsar(id) { socketsDe(id).forEach((s) => { s.emit('baneado'); s.disconnect(true); }); },
   // Pls Donate: solo se puede donar a alguien que está en tu misma sala
   puedeDonar(deId, paraId) {
     const salas = (id) => socketsDe(id).map((s) => s.data.room)

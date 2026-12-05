@@ -2,6 +2,9 @@
 // Los datos van a una base Upstash Redis, porque el disco de Render gratis se borra.
 // Necesita las variables UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN.
 const crypto = require('crypto');
+const PRECIOS = require('./precios');
+const DUENO = 'jordin'; // nunca se banea solo y es quien puede quitar baneos
+const BOLSA_INICIAL = 100, BOLSA_MAXIMA = 600, BOLSA_POR_MINUTO = 12; // Rotbux que se pueden ganar jugando
 
 const DIAS_SESION = 90;
 
@@ -91,12 +94,78 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
       const error = (codigo, texto) => res.status(codigo).json({ error: texto });
       if (!db) return error(503, 'Las cuentas todavía no están configuradas en el servidor');
       try {
+        const quienPide = await sesion((req.body || {}).token);
+        if (quienPide && (await db('GET', 'ban:' + quienPide.clave))) return baneado(res);
         await fn(req.body || {}, req, res, error);
       } catch (e) {
         console.error('cuentas:', e.message);
         error(500, 'No se pudo conectar con la base de datos. Intenta de nuevo');
       }
     });
+  }
+
+  const baneado = (res) => res.status(403).json({ error: 'Tu cuenta fue baneada por hacer trampa', baneado: true });
+
+  // los cambios de saldo van de uno en uno, para no perder ni duplicar
+  let fila = Promise.resolve();
+  const enFila = (f) => {
+    const r = fila.then(f);
+    fila = r.catch(() => {});
+    return r;
+  };
+
+  // ---------- Anti-trampas ----------
+  // El "libro" es la cuenta que lleva el servidor: cuánto puede tener como máximo y qué ha comprado
+  async function libro(id, cuenta) {
+    const guardado = await db('GET', 'libro:' + id);
+    const l = guardado ? JSON.parse(guardado) : {
+      tope: cuenta.progreso.rotbux, comprados: cuenta.progreso.items, bolsa: BOLSA_INICIAL, t: Date.now()
+    };
+    l.bolsa = Math.min(BOLSA_MAXIMA, l.bolsa + Math.max(0, Date.now() - l.t) / 60000 * BOLSA_POR_MINUTO);
+    l.t = Date.now();
+    return l;
+  }
+  const anotar = (id, l) => db('SET', 'libro:' + id, JSON.stringify(l));
+
+  // Recorta lo que llega del navegador a lo que de verdad puede tener
+  async function revisar(id, crudo, l) {
+    const p = limpiarProgreso(crudo);
+    const plus = await esPlus(id);
+    const costo = (i) => (plus && i.startsWith('pase_') ? Math.round(PRECIOS[i] * 0.75) : PRECIOS[i] || 0);
+    const nuevos = p.items.filter((i) => !l.comprados.includes(i));
+    const precio = nuevos.reduce((suma, i) => suma + costo(i), 0);
+    const alcanza = precio <= l.tope + Math.floor(l.bolsa);
+    if (alcanza) {
+      l.comprados = [...l.comprados, ...nuevos];
+      l.tope -= precio;
+      if (l.tope < 0) { l.bolsa += l.tope; l.tope = 0; }
+    } else {
+      p.items = p.items.filter((i) => l.comprados.includes(i) || !costo(i));
+    }
+    let falta = 0;
+    if (p.rotbux > l.tope) {
+      const ganado = Math.min(p.rotbux - l.tope, Math.floor(l.bolsa));
+      l.tope += ganado;
+      l.bolsa -= ganado;
+      falta = p.rotbux - l.tope;
+      p.rotbux = l.tope;
+    }
+    return { p, falta, precio, alcanza };
+  }
+
+  async function banear(id, usuario, motivo) {
+    await db('SET', 'ban:' + id, JSON.stringify({ usuario, motivo, fecha: Date.now() }));
+    await db('SADD', 'baneados', id);
+    console.log('BANEADO', usuario, motivo);
+    if (presencia.expulsar) presencia.expulsar(id);
+  }
+
+  // cada vez que se abre la cuenta se anota con cuánto empezó esa pantalla
+  const recibidos = async (id) => Number(await db('GET', 'recibido:' + id)) || 0;
+  async function nuevaVida(id, rotbux) {
+    const vida = crypto.randomBytes(12).toString('hex');
+    await db('SET', 'base:' + vida, JSON.stringify({ id, r: rotbux, rec: await recibidos(id), n: 0 }), 'EX', 3 * 86400);
+    return vida;
   }
 
   async function nuevaSesion(usuario) {
@@ -121,6 +190,12 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     const r = Object.prototype.hasOwnProperty.call(REGALOS, id) ? REGALOS[id] : null;
     if (!r || cuenta.creado > r.antesDe) return;
     if (!(await db('SET', 'regalo:' + id + ':' + r.rotbux + ':' + r.vez, '1', 'NX'))) return;
+    const anotado = await db('GET', 'libro:' + id);
+    if (anotado) {
+      const l = JSON.parse(anotado);
+      l.tope += r.rotbux;
+      await anotar(id, l);
+    }
     cuenta.progreso.rotbux = Math.min(1e9, cuenta.progreso.rotbux + r.rotbux);
     await db('SET', 'usuario:' + id, JSON.stringify(cuenta));
   }
@@ -145,16 +220,18 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     if (!d) return;
     if (demasiados('reg:' + req.ip, 10)) return error(429, 'Demasiados intentos. Espera unos minutos');
     const sal = crypto.randomBytes(16).toString('hex');
+    const inicial = limpiarProgreso(b.progreso);
+    Object.assign(inicial, { rotbux: 0, puntos: 0, items: inicial.items.filter((i) => !PRECIOS[i]) });
     const cuenta = {
       usuario: d.usuario, sal,
       hash: (await scrypt(d.clave, sal)).toString('hex'),
-      progreso: limpiarProgreso(b.progreso),
+      progreso: inicial,
       creado: Date.now()
     };
     // NX: solo la crea si nadie tiene ese nombre
     const ok = await db('SET', 'usuario:' + d.id, JSON.stringify(cuenta), 'NX');
     if (!ok) return error(409, 'Ese usuario ya existe');
-    res.json({ token: await nuevaSesion(d.id), usuario: cuenta.usuario, progreso: cuenta.progreso });
+    res.json({ token: await nuevaSesion(d.id), vida: await nuevaVida(d.id, 0), usuario: cuenta.usuario, progreso: cuenta.progreso });
   });
 
   ruta('entrar', async (b, req, res, error) => {
@@ -167,23 +244,70 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     const cuenta = guardado && JSON.parse(guardado);
     const bien = cuenta && crypto.timingSafeEqual(await scrypt(d.clave, cuenta.sal), Buffer.from(cuenta.hash, 'hex'));
     if (!bien) return error(401, 'Usuario o contraseña incorrectos');
+    if (await db('GET', 'ban:' + d.id)) return baneado(res);
     await darRegalo(d.id, cuenta);
-    res.json({ token: await nuevaSesion(d.id), usuario: cuenta.usuario, progreso: await conPlus(d.id, cuenta.progreso) });
+    res.json({
+      token: await nuevaSesion(d.id), vida: await nuevaVida(d.id, cuenta.progreso.rotbux),
+      usuario: cuenta.usuario, progreso: await conPlus(d.id, cuenta.progreso)
+    });
   });
 
   ruta('sesion', async (b, req, res, error) => {
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
     await darRegalo(s.clave, s.cuenta);
-    res.json({ usuario: s.cuenta.usuario, progreso: await conPlus(s.clave, s.cuenta.progreso) });
+    res.json({ vida: await nuevaVida(s.clave, s.cuenta.progreso.rotbux), usuario: s.cuenta.usuario, progreso: await conPlus(s.clave, s.cuenta.progreso) });
   });
 
   ruta('guardar', async (b, req, res, error) => {
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
-    s.cuenta.progreso = limpiarProgreso(b.progreso);
-    await db('SET', 'usuario:' + s.clave, JSON.stringify(s.cuenta));
-    res.json({ ok: true });
+    await enFila(async () => {
+      const id = s.clave;
+      const cuenta = JSON.parse(await db('GET', 'usuario:' + id));
+      const vida = typeof b.vida === 'string' && /^[0-9a-f]{24}$/.test(b.vida) ? b.vida : null;
+      const guardada = vida && (await db('GET', 'base:' + vida));
+      let base = guardada ? JSON.parse(guardada) : null;
+      if (base && base.id !== id) base = null;
+      if (base && !(b.n > base.n)) return res.json({ ok: true }); // llegó tarde un guardado viejo
+      const l = await libro(id, cuenta);
+      const bolsa = Math.floor(l.bolsa);
+      const crudo = limpiarProgreso(b.progreso);
+      const r = await revisar(id, b.progreso, l);
+      if (base) {
+        // se banea solo si esta misma pantalla "subió" sola de una forma imposible
+        const entro = (await recibidos(id)) - base.rec;
+        const subio = crudo.rotbux - base.r - entro;
+        const pagado = base.r + entro - crudo.rotbux;
+        const motivo = r.falta > 200 && subio > bolsa + 200 ? 'Rotbux inventados (+' + subio + ')'
+          : !r.alcanza && r.precio > 200 && pagado < r.precio / 2 ? 'Objetos sin pagar (' + r.precio + ')' : null;
+        if (motivo && id !== DUENO) {
+          await banear(id, cuenta.usuario, motivo);
+          return baneado(res);
+        }
+        await db('SET', 'base:' + vida, JSON.stringify({ id, r: crudo.rotbux, rec: base.rec + entro, n: b.n }), 'EX', 3 * 86400);
+      }
+      cuenta.progreso = r.p;
+      await anotar(id, l);
+      await db('SET', 'usuario:' + id, JSON.stringify(cuenta));
+      res.json({ ok: true });
+    });
+  });
+
+  // ---------- Baneos (solo el dueño) ----------
+  ruta('baneados', async (b, req, res, error) => {
+    const s = await sesion(b.token);
+    if (!s || s.clave !== DUENO) return error(403, 'Solo el dueño del juego');
+    if (typeof b.quitar === 'string' && /^[a-z0-9_]{3,15}$/.test(b.quitar)) {
+      await db('DEL', 'ban:' + b.quitar);
+      await db('SREM', 'baneados', b.quitar);
+    }
+    const lista = [];
+    for (const id of await db('SMEMBERS', 'baneados')) {
+      const ban = await db('GET', 'ban:' + id);
+      if (ban) lista.push(Object.assign({ id }, JSON.parse(ban)));
+    }
+    res.json({ lista });
   });
 
   ruta('canjear', async (b, req, res, error) => {
@@ -215,12 +339,18 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
     if (await esPlus(s.clave)) return res.json({ ok: true, items: PLUS_ITEMS, cobrado: 0 });
-    const progreso = limpiarProgreso(b.progreso);
-    if (progreso.rotbux < PRECIO_PLUS) return error(400, 'No te alcanzan los Rotbux');
-    progreso.rotbux -= PRECIO_PLUS;
-    await db('SET', 'usuario:' + s.clave, JSON.stringify(Object.assign({}, s.cuenta, { progreso })));
-    await db('SET', 'plus:' + s.clave, '1');
-    res.json({ ok: true, items: PLUS_ITEMS, cobrado: PRECIO_PLUS });
+    await enFila(async () => {
+      const cuenta = JSON.parse(await db('GET', 'usuario:' + s.clave));
+      const l = await libro(s.clave, cuenta);
+      const progreso = (await revisar(s.clave, b.progreso, l)).p;
+      if (progreso.rotbux < PRECIO_PLUS) return error(400, 'No te alcanzan los Rotbux');
+      progreso.rotbux -= PRECIO_PLUS;
+      l.tope -= PRECIO_PLUS;
+      await anotar(s.clave, l);
+      await db('SET', 'usuario:' + s.clave, JSON.stringify(Object.assign(cuenta, { progreso })));
+      await db('SET', 'plus:' + s.clave, '1');
+      res.json({ ok: true, items: PLUS_ITEMS, cobrado: PRECIO_PLUS });
+    });
   });
 
   // ---------- Crear códigos de Nova Plus ----------
@@ -240,6 +370,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
   // puntos ganados en cada juego (se van sumando aunque salgas y vuelvas)
   const puntosPorJuego = async (id) => JSON.parse((await db('GET', 'puntosjuego:' + id)) || '{}');
 
+  const bolsaPuntos = new Map();
   ruta('puntos', async (b, req, res, error) => {
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
@@ -247,7 +378,12 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     if (demasiados('pts:' + s.clave, 120)) return error(429, 'Espera unos minutos');
     const todos = await puntosPorJuego(s.clave);
     if (!(b.juego in todos) && Object.keys(todos).length >= 40) return error(400, 'Datos no válidos');
-    todos[b.juego] = Math.min(1e9, (todos[b.juego] || 0) + Math.min(5000, b.puntos));
+    // como mucho 1500 puntos por minuto de juego (lo demás se ignora)
+    const antes = bolsaPuntos.get(s.clave) || { n: 5000, t: Date.now() };
+    const hay = Math.min(5000, antes.n + (Date.now() - antes.t) / 60000 * 1500);
+    const suma = Math.floor(Math.min(hay, b.puntos));
+    bolsaPuntos.set(s.clave, { n: hay - suma, t: Date.now() });
+    todos[b.juego] = Math.min(1e9, (todos[b.juego] || 0) + suma);
     await db('SET', 'puntosjuego:' + s.clave, JSON.stringify(todos));
     res.json({ ok: true });
   });
@@ -312,13 +448,6 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     donado: Number(await db('GET', 'donado:' + id)) || 0,
     recibido: Number(await db('GET', 'recibido:' + id)) || 0
   });
-  let fila = Promise.resolve(); // las donaciones van de una en una, para no perder ni duplicar
-  const enFila = (f) => {
-    const r = fila.then(f);
-    fila = r.catch(() => {});
-    return r;
-  };
-
   ruta('donar', async (b, req, res, error) => {
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
@@ -332,12 +461,18 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
       const guardado = await db('GET', 'usuario:' + para);
       if (!guardado) return error(404, 'Ese usuario no existe');
       const otro = JSON.parse(guardado);
-      const mio = limpiarProgreso(b.progreso);
+      const yo = JSON.parse(await db('GET', 'usuario:' + s.clave));
+      const l = await libro(s.clave, yo);
+      const mio = (await revisar(s.clave, b.progreso, l)).p;
       if (mio.rotbux < cantidad) return error(400, 'No te alcanzan los Rotbux');
       if (otro.progreso.rotbux + cantidad > 1e9) return error(400, 'Ese jugador ya no puede recibir más Rotbux');
+      const suyo = await libro(para, otro);
       mio.rotbux -= cantidad;
+      l.tope -= cantidad;
       otro.progreso.rotbux += cantidad;
-      const yo = JSON.parse(await db('GET', 'usuario:' + s.clave));
+      suyo.tope += cantidad;
+      await anotar(s.clave, l);
+      await anotar(para, suyo);
       await db('SET', 'usuario:' + s.clave, JSON.stringify(Object.assign({}, yo, { progreso: mio })));
       await db('SET', 'usuario:' + para, JSON.stringify(otro));
       await db('INCRBY', 'donado:' + s.clave, cantidad);
@@ -525,7 +660,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
   return {
     async quien(token) {
       const s = db && (await sesion(token));
-      if (!s) return null;
+      if (!s || (await db('GET', 'ban:' + s.clave))) return null;
       return Object.assign({ id: s.clave, usuario: s.cuenta.usuario, plus: await esPlus(s.clave) }, await estadisticas(s.clave));
     }
   };
