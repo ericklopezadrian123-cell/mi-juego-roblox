@@ -195,6 +195,49 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     res.json({ ok: true, items: PLUS_ITEMS, cobrado: PRECIO_PLUS });
   });
 
+  // ---------- Donaciones (Pls Donate) ----------
+  const estadisticas = async (id) => ({
+    donado: Number(await db('GET', 'donado:' + id)) || 0,
+    recibido: Number(await db('GET', 'recibido:' + id)) || 0
+  });
+  let fila = Promise.resolve(); // las donaciones van de una en una, para no perder ni duplicar
+  const enFila = (f) => {
+    const r = fila.then(f);
+    fila = r.catch(() => {});
+    return r;
+  };
+
+  ruta('donar', async (b, req, res, error) => {
+    const s = await sesion(b.token);
+    if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
+    const para = typeof b.para === 'string' ? b.para.toLowerCase() : '';
+    const cantidad = b.cantidad;
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 1e9) return error(400, 'Cantidad no válida');
+    if (!/^[a-z0-9_]{3,15}$/.test(para) || para === s.clave) return error(400, 'No puedes donar a ese jugador');
+    if (demasiados('don:' + s.clave, 60)) return error(429, 'Demasiadas donaciones. Espera unos minutos');
+    await enFila(async () => {
+      if (!presencia.puedeDonar || !presencia.puedeDonar(s.clave, para)) return error(400, 'Ese jugador ya no está en tu sala');
+      const guardado = await db('GET', 'usuario:' + para);
+      if (!guardado) return error(404, 'Ese usuario no existe');
+      const otro = JSON.parse(guardado);
+      const mio = limpiarProgreso(b.progreso);
+      if (mio.rotbux < cantidad) return error(400, 'No te alcanzan los Rotbux');
+      if (otro.progreso.rotbux + cantidad > 1e9) return error(400, 'Ese jugador ya no puede recibir más Rotbux');
+      mio.rotbux -= cantidad;
+      otro.progreso.rotbux += cantidad;
+      const yo = JSON.parse(await db('GET', 'usuario:' + s.clave));
+      await db('SET', 'usuario:' + s.clave, JSON.stringify(Object.assign({}, yo, { progreso: mio })));
+      await db('SET', 'usuario:' + para, JSON.stringify(otro));
+      await db('INCRBY', 'donado:' + s.clave, cantidad);
+      await db('INCRBY', 'recibido:' + para, cantidad);
+      presencia.donacion({
+        deId: s.clave, paraId: para, de: yo.usuario, para: otro.usuario, cantidad,
+        statsDe: await estadisticas(s.clave), statsPara: await estadisticas(para)
+      });
+      res.json({ ok: true, cantidad });
+    });
+  });
+
   // ---------- Amistades ----------
   // amigos:<id>, pide:<id> (solicitudes que me llegan), enviado:<id> (las que mandé)
   async function nombres(ids) {
@@ -357,7 +400,8 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
   return {
     async quien(token) {
       const s = db && (await sesion(token));
-      return s ? { id: s.clave, usuario: s.cuenta.usuario, plus: await esPlus(s.clave) } : null;
+      if (!s) return null;
+      return Object.assign({ id: s.clave, usuario: s.cuenta.usuario, plus: await esPlus(s.clave) }, await estadisticas(s.clave));
     }
   };
 };

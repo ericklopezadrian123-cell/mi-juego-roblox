@@ -88,6 +88,41 @@
   };
   const sonar = window.sonar;
 
+  // ---------- Canción para las donaciones gigantes (melodía propia) ----------
+  let cancion = null;
+  window.pararCancion = function () {
+    if (cancion) cancion.disconnect();
+    cancion = null;
+  };
+  window.cancionEpica = function () {
+    if (!listo()) return;
+    window.pararCancion();
+    const g = (cancion = ctx.createGain());
+    g.connect(salida);
+    const nota = (f, cuando, dur, tipo, vol) => {
+      const o = ctx.createOscillator(), v = ctx.createGain();
+      o.type = tipo;
+      o.frequency.value = f;
+      v.gain.setValueAtTime(0.0001, cuando);
+      v.gain.exponentialRampToValueAtTime(vol, cuando + 0.02);
+      v.gain.exponentialRampToValueAtTime(0.0001, cuando + dur);
+      o.connect(v);
+      v.connect(g);
+      o.start(cuando);
+      o.stop(cuando + dur + 0.05);
+    };
+    const t0 = ctx.currentTime + 0.05, paso = 0.18;
+    const acordes = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
+    const melodia = [0, 1, 2, 1, 2, 0, 2, 1];
+    for (let vuelta = 0; vuelta < 8; vuelta++) {
+      const a = acordes[vuelta % 4], inicio = t0 + vuelta * paso * 8;
+      nota(a[0] / 2, inicio, paso * 8, 'triangle', 0.3);
+      a.forEach((f) => nota(f, inicio, paso * 7, 'sine', 0.08));
+      melodia.forEach((n, i) => nota(a[n] * (i > 3 ? 4 : 2), inicio + i * paso, paso * 1.6, 'square', 0.05));
+      [0, 4].forEach((i) => nota(70, inicio + i * paso, 0.15, 'sine', 0.5));
+    }
+  };
+
   // ---------- Motor de los coches ----------
   let motor = null;
   function rugir(velocidad) {
@@ -227,7 +262,7 @@
     try { localStorage.setItem('sb_sonido', si ? 'si' : 'no'); } catch (e) { /* sin almacenamiento */ }
     sel.value = si ? 'si' : 'no';
     rapido.textContent = si ? '🔊 Sonidos: sí' : '🔇 Sonidos: no';
-    if (!si) rugir(null);
+    if (!si) { rugir(null); window.pararCancion(); }
   }
   sel.onchange = () => cambiar(sel.value === 'si');
   rapido.onclick = () => cambiar(!activado);

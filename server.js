@@ -22,7 +22,24 @@ const cuentas = require('./cuentas')(app, express, undefined, { // cuentas, prog
     const s = lista.find((x) => x.data.room && rooms[x.data.room]);
     return s ? rooms[s.data.room].gameId : null;
   },
-  avisar(id) { socketsDe(id).forEach((s) => s.emit('amistad')); }
+  avisar(id) { socketsDe(id).forEach((s) => s.emit('amistad')); },
+  // Pls Donate: solo se puede donar a alguien que está en tu misma sala
+  puedeDonar(deId, paraId) {
+    const salas = (id) => socketsDe(id).map((s) => s.data.room)
+      .filter((r) => r && rooms[r] && rooms[r].gameId === 'pls_donate');
+    const suyas = salas(paraId);
+    return salas(deId).some((r) => suyas.includes(r));
+  },
+  donacion(d) {
+    [[d.deId, d.statsDe], [d.paraId, d.statsPara]].forEach(([id, stats]) => socketsDe(id).forEach((s) => {
+      Object.assign(s.data.cuenta, stats);
+      const p = s.data.room && rooms[s.data.room] && rooms[s.data.room].players[s.id];
+      if (p) Object.assign(p, stats);
+    }));
+    const aviso = { de: d.de, para: d.para, cantidad: d.cantidad, statsDe: d.statsDe, statsPara: d.statsPara };
+    for (const id in rooms) if (rooms[id].gameId === 'pls_donate') io.to(id).emit('donacion', aviso);
+    socketsDe(d.paraId).forEach((s) => s.emit('regalado', { cantidad: d.cantidad }));
+  }
 });
 app.get('/sitemap.xml', (req, res) => {
   res.type('application/xml');
@@ -150,6 +167,8 @@ io.on('connection', (socket) => {
     if (socket.data.cuenta) {
       jugador.name = jugador.cuenta = socket.data.cuenta.usuario;
       jugador.plus = !!socket.data.cuenta.plus;
+      jugador.donado = socket.data.cuenta.donado || 0;
+      jugador.recibido = socket.data.cuenta.recibido || 0;
     }
     room.players[socket.id] = jugador;
     socket.data.room = roomId;
@@ -175,7 +194,9 @@ io.on('connection', (socket) => {
       if (!p) return;
       p.name = p.cuenta = quien.usuario;
       p.plus = !!quien.plus;
-      io.to(roomId).emit('identidad', { id: socket.id, usuario: quien.usuario, plus: p.plus });
+      p.donado = quien.donado || 0;
+      p.recibido = quien.recibido || 0;
+      io.to(roomId).emit('identidad', { id: socket.id, usuario: quien.usuario, plus: p.plus, donado: p.donado, recibido: p.recibido });
     } catch (e) {
       console.error('identificar:', e.message);
     }
@@ -239,6 +260,22 @@ io.on('connection', (socket) => {
     if (!p || typeof id !== 'string' || !/^auto_[a-z]{1,16}$/.test(id)) return;
     p.coche = id;
     socket.to(roomId).emit('coche', { id: socket.id, coche: id });
+  });
+
+  // ---------- Stands (Pls Donate): cada jugador ocupa un lugar libre ----------
+  socket.on('stand', (stand) => {
+    const roomId = socket.data.room;
+    const room = roomId && rooms[roomId];
+    const p = room && room.players[socket.id];
+    if (!p || room.gameId !== 'pls_donate' || typeof stand !== 'string' || !/^stand_[a-z]{1,16}$/.test(stand)) return;
+    if (p.lugar === undefined) {
+      const ocupados = new Set(Object.values(room.players).map((x) => x.lugar));
+      let n = 0;
+      while (ocupados.has(n)) n++;
+      p.lugar = n;
+    }
+    p.stand = stand;
+    io.to(roomId).emit('stand', { id: socket.id, stand, lugar: p.lugar });
   });
 
   // ---------- Peleas (solo en Arena de Titanes) ----------

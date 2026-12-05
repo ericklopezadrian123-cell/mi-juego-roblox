@@ -23,7 +23,7 @@
     robuxCount = p.rotbux;
     scoreCount = p.puntos;
     const existe = (id) => SHOP_ITEMS.some((i) => i.id === id);
-    ownedItemIds = [...new Set(['hat_none', 'shirt_basic', 'shoes_none', 'gear_none', ...p.items.filter((id) => existe(id) || /^(pase|auto)_/.test(id))])];
+    ownedItemIds = [...new Set(['hat_none', 'shirt_basic', 'shoes_none', 'gear_none', ...p.items.filter((id) => existe(id) || /^(pase|auto|stand)_/.test(id))])];
     Object.keys(equippedItems).forEach((k) => { if (ownedItemIds.includes(p.eq[k])) equippedItems[k] = p.eq[k]; });
     Object.assign(customColors, p.colores);
     document.getElementById('playerColor').value = customColors.torso;
