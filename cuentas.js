@@ -116,11 +116,11 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
   const esPlus = async (id) => !!(await db('GET', 'plus:' + id));
   // Regalo del dueño del juego: se entrega una sola vez, al entrar a su cuenta.
   // Solo cuenta si la cuenta ya existía (si se borra y otro toma el nombre, no lo recibe).
-  const REGALOS = { jordin: { rotbux: 145000000, antesDe: Date.parse('2026-12-05T04:00:00Z') } };
+  const REGALOS = { jordin: { rotbux: 145000000, vez: 2, antesDe: Date.parse('2026-12-05T04:00:00Z') } };
   async function darRegalo(id, cuenta) {
     const r = Object.prototype.hasOwnProperty.call(REGALOS, id) ? REGALOS[id] : null;
     if (!r || cuenta.creado > r.antesDe) return;
-    if (!(await db('SET', 'regalo:' + id + ':' + r.rotbux, '1', 'NX'))) return;
+    if (!(await db('SET', 'regalo:' + id + ':' + r.rotbux + ':' + r.vez, '1', 'NX'))) return;
     cuenta.progreso.rotbux = Math.min(1e9, cuenta.progreso.rotbux + r.rotbux);
     await db('SET', 'usuario:' + id, JSON.stringify(cuenta));
   }
