@@ -2,7 +2,43 @@
 (function () {
   'use strict';
   const ID = 'sim_coches';
-  const RX = 150, RZ = 95, ANCHO = 24, LIMITE_X = 200, LIMITE_Z = 145;
+  const ANCHO = 24, LIMITE_X = 330, LIMITE_Z = 255;
+
+  // ---------- Trazado: curvas, eses y horquillas (curva suave que pasa por estos puntos) ----------
+  const CONTROL = [
+    [260, -60], [262, 60], [235, 150], [170, 185], [110, 140], [60, 92], [0, 120], [-40, 185],
+    [-120, 200], [-200, 170], [-206, 104], [-150, 70], [-128, 22], [-170, -20], [-250, -50], [-260, -130],
+    [-200, -190], [-110, -170], [-60, -100], [10, -80], [60, -150], [130, -190], [220, -170], [255, -120]
+  ];
+  const PISTA = [];
+  CONTROL.forEach((p1, i) => {
+    const n = CONTROL.length;
+    const p0 = CONTROL[(i + n - 1) % n], p2 = CONTROL[(i + 1) % n], p3 = CONTROL[(i + 2) % n];
+    for (let k = 0; k < 14; k++) {
+      const t = k / 14;
+      const eje = (j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t +
+        (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t * t * t);
+      PISTA.push([eje(0), eje(1)]);
+    }
+  });
+  const rumboEn = (i) => {
+    const a = PISTA[i], b = PISTA[(i + 1) % PISTA.length];
+    return Math.atan2(b[0] - a[0], b[1] - a[1]);
+  };
+  // puntos de control repartidos por la pista (el primero es la meta)
+  const CONTROLES = [];
+  for (let i = 0; i < 12; i++) CONTROLES.push(PISTA[Math.floor(i * PISTA.length / 12)]);
+  const distanciaPista = (x, z) => {
+    let menor = Infinity;
+    for (let i = 0; i < PISTA.length; i++) {
+      const [ax, az] = PISTA[i], [bx, bz] = PISTA[(i + 1) % PISTA.length];
+      const dx = bx - ax, dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      menor = Math.min(menor, Math.hypot(x - ax - dx * t, z - az - dz * t));
+    }
+    return menor;
+  };
+  window.pistaCoches = { puntos: PISTA, controles: CONTROLES, ancho: ANCHO };
 
   // [id, nombre, precio, color, vel. máx., aceleración, giro]
   const AUTOS = [
@@ -132,8 +168,31 @@
   hud.id = 'cocheHud';
   hud.style.cssText = 'position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:13;display:none;background:rgba(15,23,42,.88);color:#fff;border-radius:14px;padding:6px 16px;font:900 .95rem sans-serif;text-align:center;white-space:nowrap';
   document.body.appendChild(hud);
+  const texto = document.createElement('div');
+  const mapa = document.createElement('canvas');
+  mapa.id = 'cocheMapa';
+  mapa.width = 264; mapa.height = 204;
+  hud.append(texto);
+  document.body.appendChild(mapa); // a la derecha, para no tapar los mensajes
+  function pintarMapa() {
+    const c = mapa.getContext('2d');
+    if (!c) return;
+    const px = (x) => 132 - x * 0.4, pz = (z) => 102 - z * 0.4; // girado para que coincida con la salida
+    c.clearRect(0, 0, 264, 204);
+    c.beginPath();
+    PISTA.forEach(([x, z], i) => (i ? c.lineTo(px(x), pz(z)) : c.moveTo(px(x), pz(z))));
+    c.closePath();
+    c.lineWidth = 8;
+    c.strokeStyle = '#cbd5e1';
+    c.stroke();
+    const punto2 = (x, z, color) => { c.fillStyle = color; c.beginPath(); c.arc(px(x), pz(z), 7, 0, Math.PI * 2); c.fill(); };
+    punto2(PISTA[0][0], PISTA[0][1], '#ef4444');
+    const sig = CONTROLES[(punto + 1) % CONTROLES.length];
+    punto2(sig[0], sig[1], '#38bdf8');
+    punto2(myData.x, myData.z, '#facc15');
+  }
   const estilo = document.createElement('style');
-  estilo.textContent = '#cocheBtns{display:none;gap:12px;pointer-events:auto}#cocheBtns button{height:66px;padding:0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:900;touch-action:none}@media (max-width:700px){#cocheBtns button{height:56px;padding:0 10px;font-size:.7rem}}';
+  estilo.textContent = '#cocheMapa{display:none;position:fixed;right:8px;top:42%;z-index:13;width:132px;height:102px;background:rgba(15,23,42,.8);border-radius:12px;pointer-events:none}@media (max-height:450px){#cocheMapa{width:88px;height:68px}}#cocheBtns{display:none;gap:12px;pointer-events:auto}#cocheBtns button{height:66px;padding:0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:900;touch-action:none}@media (max-width:700px){#cocheBtns button{height:56px;padding:0 10px;font-size:.7rem}}';
   document.head.appendChild(estilo);
   const botones = document.createElement('div');
   botones.id = 'cocheBtns';
@@ -169,8 +228,7 @@
     const atras = keys['KeyS'] || keys['ArrowDown'];
     const giro = window.joy && window.joy.fuerza ? -window.joy.x : (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
     const frenoMano = derrape || keys['Space'];
-    const e = Math.hypot(myData.x / RX, myData.z / RZ);
-    const enPista = Math.abs(e - 1) * ((RX + RZ) / 2) < ANCHO / 2 + 3;
+    const enPista = distanciaPista(myData.x, myData.z) < ANCHO / 2 + 3;
     const tope = a[4] * turbo * (enPista ? 1 : 0.45);
 
     if (gas) vel += a[5] * turbo;
@@ -208,14 +266,15 @@
     const ruedas = miCoche ? miCoche.userData.ruedas : [];
     ruedas.forEach((r) => (r.rotation.x += vel * 1.7));
 
-    // Puntos de control: hay que pasar los 4 en orden para contar la vuelta
-    const ang = ((punto + 1) % 4) * Math.PI / 2;
-    if (Math.hypot(myData.x - Math.cos(ang) * RX, myData.z - Math.sin(ang) * RZ) < ANCHO) {
-      punto = (punto + 1) % 4;
+    // Puntos de control: hay que pasarlos todos en orden para contar la vuelta (no valen atajos)
+    const [cx, cz] = CONTROLES[(punto + 1) % CONTROLES.length];
+    if (Math.hypot(myData.x - cx, myData.z - cz) < ANCHO) {
+      punto = (punto + 1) % CONTROLES.length;
       if (punto === 0) vueltaCompleta();
     }
     window.cocheEstado = { vel, derrape: frenoMano && Math.abs(giro) > 0.2, vueltas, choques }; // para sonidos.js
-    hud.textContent = '🏁 ' + kmh(Math.abs(vel)) + ' km/h · Vueltas ' + vueltas + ' · ' +
+    pintarMapa();
+    texto.textContent = '🏁 ' + kmh(Math.abs(vel)) + ' km/h · Vueltas ' + vueltas + ' · ' +
       ((performance.now() - inicio) / 1000).toFixed(1) + 's' + (mejor ? ' · Mejor ' + mejor.toFixed(1) + 's' : '');
   }
 
@@ -239,35 +298,72 @@
     createBlock(0, -0.5, 0, LIMITE_X * 2 + 20, 1, LIMITE_Z * 2 + 20, 0x4ade80, true, '#3f9b52');
     const asfalto = mat(0x2b2f36, { roughness: 0.95 });
     const blanco = mat(0xf8fafc), rojo = mat(0xdc2626);
-    const N = 96;
     const decor = new THREE.Group();
-    for (let i = 0; i < N; i++) {
-      const a = i * Math.PI * 2 / N, b = (i + 1) * Math.PI * 2 / N;
-      const x1 = Math.cos(a) * RX, z1 = Math.sin(a) * RZ, x2 = Math.cos(b) * RX, z2 = Math.sin(b) * RZ;
-      const largo = Math.hypot(x2 - x1, z2 - z1), dir = Math.atan2(x2 - x1, z2 - z1);
-      const tramo = new THREE.Group();
-      tramo.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
-      tramo.rotation.y = dir;
-      caja(tramo, ANCHO, 0.1, largo + 2.5, asfalto, 0, 0.03 + (i % 2) * 0.004, 0);
-      if (i % 2 === 0) caja(tramo, 0.5, 0.05, largo * 0.6, blanco, 0, 0.11, 0);
-      [-1, 1].forEach((l) => caja(tramo, 1.4, 0.18, largo, i % 2 ? rojo : blanco, l * (ANCHO / 2), 0.09, 0));
-      decor.add(tramo);
+    // la pista es una sola cinta por color: así no traba el celular
+    function cinta(material, desde, hasta, y, usar) {
+      const v = [], normales = [], caras = [];
+      PISTA.forEach((p0, i) => {
+        if (usar && !usar(i)) return;
+        const base = v.length / 3;
+        [i, (i + 1) % PISTA.length].forEach((j) => {
+          // dirección promedio en cada punto, para que no queden huecos en las curvas
+          const antes = PISTA[(j + PISTA.length - 1) % PISTA.length], despues = PISTA[(j + 1) % PISTA.length];
+          let tx = despues[0] - antes[0], tz = despues[1] - antes[1];
+          const l = Math.hypot(tx, tz);
+          tx /= l; tz /= l;
+          [desde, hasta].forEach((o) => {
+            v.push(PISTA[j][0] + tz * o, y, PISTA[j][1] - tx * o);
+            normales.push(0, 1, 0);
+          });
+        });
+        caras.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normales, 3));
+      geo.setIndex(caras);
+      const m = new THREE.Mesh(geo, material);
+      m.receiveShadow = true;
+      decor.add(m);
     }
+    const medio = ANCHO / 2;
+    cinta(asfalto, -medio, medio, 0.12);
+    cinta(blanco, -0.25, 0.25, 0.15, (i) => i % 4 < 2);
+    [-medio, medio].forEach((o) => {
+      cinta(rojo, o - 0.7, o + 0.7, 0.18, (i) => Math.floor(i / 2) % 2 === 0);
+      cinta(blanco, o - 0.7, o + 0.7, 0.18, (i) => Math.floor(i / 2) % 2 === 1);
+    });
     // meta
+    const meta = new THREE.Group();
+    meta.position.set(PISTA[0][0], 0, PISTA[0][1]);
+    meta.rotation.y = rumboEn(0);
+    const negro = mat(0x111111);
     for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) {
-      caja(decor, 2, 0.05, 1.5, (i + j) % 2 ? blanco : mat(0x111111), RX - 11 + i * 2, 0.13, j * 1.5 - 0.75);
+      caja(meta, 2, 0.05, 1.5, (i + j) % 2 ? blanco : negro, -11 + i * 2, 0.2, j * 1.5 - 0.75);
     }
     const poste = mat(0x475569, { metalness: 0.7 });
-    [-1, 1].forEach((l) => caja(decor, 1, 10, 1, poste, RX + l * (ANCHO / 2 + 1), 5, 0));
-    caja(decor, ANCHO + 3, 1.6, 0.6, rojo, RX, 10, 0);
-    // gradas y edificios
+    [-1, 1].forEach((l) => caja(meta, 1, 10, 1, poste, l * (medio + 1), 5, 0));
+    caja(meta, ANCHO + 3, 1.6, 0.6, rojo, 0, 10, 0);
+    decor.add(meta);
+    // edificios y árboles, solo donde no estorban la pista
     edificios.length = 0;
-    const colores = [0x64748b, 0x0ea5e9, 0xf59e0b, 0x94a3b8, 0x7c3aed];
-    for (let i = 0; i < 18; i++) {
-      const x = -85 + (i % 6) * 34, z = -40 + Math.floor(i / 6) * 40, h = 8 + (i * 7) % 22;
-      edificios.push([x, z]);
-      caja(decor, 16, h, 16, mat(colores[i % 5], { roughness: 0.4, metalness: 0.3 }), x, h / 2, z);
-      for (let y = 3; y < h - 1; y += 4) caja(decor, 16.2, 1.4, 16.2, mat(0x1e293b, { metalness: 0.9, roughness: 0.15 }), x, y, z);
+    const paredes = [0x64748b, 0x0ea5e9, 0xf59e0b, 0x94a3b8, 0x7c3aed].map((c) => mat(c, { roughness: 0.4, metalness: 0.3 }));
+    const ventana = mat(0x1e293b, { metalness: 0.9, roughness: 0.15 });
+    const tronco = mat(0x78350f), hojas = mat(0x15803d);
+    let i = 0;
+    for (let x = -300; x <= 300; x += 50) for (let z = -225; z <= 225; z += 50) {
+      const lejos = distanciaPista(x, z);
+      if (lejos < medio + 9) continue;
+      i++;
+      if (lejos > medio + 18 && i % 3 === 0 && edificios.length < 26) {
+        const h = 8 + (i * 7) % 22;
+        edificios.push([x, z]);
+        caja(decor, 16, h, 16, paredes[i % 5], x, h / 2, z);
+        for (let y = 3; y < h - 1; y += 5) caja(decor, 16.2, 1.4, 16.2, ventana, x, y, z);
+      } else if (i % 3 === 1) {
+        caja(decor, 1.2, 4, 1.2, tronco, x, 2, z);
+        caja(decor, 5, 4.5, 5, hojas, x, 6, z);
+      }
     }
     scene.add(decor);
     propsObjects.push(decor);
@@ -280,7 +376,7 @@
     window.conducir = null;
     if (myAvatar) vestir(myAvatar, null);
     miCoche = null;
-    hud.style.display = botones.style.display = 'none';
+    hud.style.display = botones.style.display = mapa.style.display = 'none';
     ['jumpTouch', 'sprintTouch', 'actionTouch'].forEach((i) => (document.getElementById(i).style.display = ''));
     camDistance = 12;
   }
@@ -293,13 +389,14 @@
     construir();
     activo = true;
     vel = 0; rumbo = 0; punto = 0; vueltas = 0; mejor = null; inicio = performance.now();
-    checkpointPos = { x: RX, y: 0, z: 4 };
+    rumbo = rumboEn(1);
+    checkpointPos = { x: PISTA[1][0], y: 0, z: PISTA[1][1] };
     respawnPlayer();
-    camYaw = Math.PI; camPitch = 0.3; camDistance = 15;
+    camYaw = rumbo + Math.PI; camPitch = 0.3; camDistance = 15;
     questLabel = 'Completa 3 vueltas'; questTarget = 3; questReward = 2; questDone = false;
     updateHudStats();
     window.conducir = conducir;
-    hud.style.display = 'block';
+    hud.style.display = mapa.style.display = 'block';
     botones.style.display = 'flex';
     ['jumpTouch', 'sprintTouch', 'actionTouch'].forEach((i) => (document.getElementById(i).style.display = 'none'));
     document.getElementById('hudMission').textContent = 'Joystick: arriba acelera, abajo frena, a los lados gira · mantén DERRAPE en las curvas';
