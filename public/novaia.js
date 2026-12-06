@@ -16,18 +16,7 @@
   const azar = (l) => l[Math.floor(Math.random() * l.length)];
   const num = (n) => (typeof conComas === 'function' ? conComas(n) : String(n));
   // ---------- Filtro de groserías (no aprende ni repite malas palabras) ----------
-  const MALAS = new Set(('puta puto putas putos putazo pvta pvto ptas mierda carajo verga vergas pendejo pendeja pendejos cabron cabrona cabrones chingar chinga chingada chingado coño cono culo culos joder jodete jodido marica maricon maricones malparido malparida gonorrea hijueputa hijueputas hdp hp concha conchatumadre boludo boluda pelotudo zorra imbecil cagar cagada cagado mamon mamada mamabicho follar polla pija pinche ctm ptm csm fuck fucking fucker shit shitty bitch bitches asshole dick dicks cunt nigger nigga niggas faggot fag retard retarded whore slut bastard pussy cock porn porno sexo violar violacion nazi hitler suicidate matate').split(' '));
-  function malo(texto) {
-    const base = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/0/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/4|@/g, 'a').replace(/5|\$/g, 's').replace(/7/g, 't').replace(/8/g, 'b');
-    const trozos = base.split(/[^a-zñ]+/).filter(Boolean), fichas = [];
-    let letras = '';
-    trozos.forEach((x) => { if (x.length === 1) letras += x; else { if (letras) fichas.push(letras); letras = ''; fichas.push(x); } });
-    if (letras) fichas.push(letras);          // "p u t a" -> "puta"
-    const frase = trozos.join('');
-    if (/hijo?de?puta|hijadeputa|tumadre|tuputamadre/.test(frase)) return true;
-    return fichas.some((f) => MALAS.has(f) || MALAS.has(f.replace(/(.)\1+/g, '$1')) || MALAS.has(f.replace(/s$/, '')));
-  }
+  function malo(texto) { return window.censura.hay(texto) || /tumadre|hijo?de?puta/.test(texto.toLowerCase().replace(/[^a-z]/g, '')); }
   const EDUCADA = ['Prefiero que hablemos con respeto. 🙏 Esas palabras no las uso ni las aprendo.', 'Ey, sin groserías por favor. 😅 Pregúntame otra cosa.', 'No puedo aprender ni repetir eso. Dime algo bonito. 💚'];
 
   let nombreUsuario = '';

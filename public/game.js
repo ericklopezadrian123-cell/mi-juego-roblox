@@ -1173,10 +1173,12 @@ const chatInput = document.getElementById('chatInput');
 const messagesDiv = document.getElementById('messages');
 chatForm.onsubmit = (e) => {
   e.preventDefault();
-  const txt = chatInput.value.trim();
+  const txt = window.censura.censurar(chatInput.value.trim());
+  chatInput.value = txt;
   if (txt) {
+    const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const line = document.createElement('div');
-    line.innerHTML = `<strong style="color:${playerProfile.color}">${playerProfile.name}:</strong> ${txt}`;
+    line.innerHTML = `<strong style="color:${playerProfile.color}">${esc(window.censura.censurar(playerProfile.name))}:</strong> ${esc(txt)}`;
     messagesDiv.appendChild(line);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
     chatInput.value = '';

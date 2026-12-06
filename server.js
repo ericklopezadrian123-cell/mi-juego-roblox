@@ -1,4 +1,5 @@
 const express = require('express');
+const { censurar } = require('./public/censura.js');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
@@ -153,7 +154,7 @@ io.on('connection', (socket) => {
 
     const jugador = {
       id: socket.id,
-      name: cleanName(profile.name),
+      name: censurar(cleanName(profile.name)),
       color: cleanColor(profile.color, '#00a2ff'),
       skin: cleanColor(profile.skin, '#fde047'),
       legs: cleanColor(profile.legs, '#1e3a8a'),
@@ -240,7 +241,7 @@ io.on('connection', (socket) => {
     const p = roomId && rooms[roomId] && rooms[roomId].players[socket.id];
     if (!p || typeof text !== 'string') return;
 
-    const msg = text.trim().slice(0, 200);
+    const msg = censurar(text.trim().slice(0, 200));
     if (!msg) return;
 
     const ahora = Date.now();
