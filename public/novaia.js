@@ -281,6 +281,8 @@
     const dado = t.match(/\bdado\b(?: de (\d+))?/);
     if (dado) return '🎲 Salió ' + (1 + Math.floor(Math.random() * Math.min(1000, Math.max(2, +dado[1] || 6)))) + '.';
     if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|ey|que tal|saludos|holi|alo)\b/.test(t)) return azar(['Hola, ¿en qué te puedo ayudar?', '¡Hola! 😊 ¿Qué necesitas?', 'Aquí estoy. ¿En qué te ayudo?']);
+    // cultura general básica
+    if (window.novaSaber) { const r = window.novaSaber(t); if (r) return r; }
     // mejor tema por puntaje
     let mejor = null, punt = 0;
     SABER.forEach((s) => {
@@ -361,6 +363,7 @@
         <li>💬 Respóndele escribiendo en el chat: <b>nova hola</b></li>
         <li>🧮 Calcula, cuenta chistes, da datos y te recomienda juegos</li>
         <li>🎮 Conoce el juego: Rotbux, Nova Plus, emotes, controles, donaciones…</li>
+        <li>📚 Cultura general básica: capitales, planetas, ciencia, historia, porcentajes, raíces, inglés sencillo</li>
         <li>🫡 Obedece: sígueme, quédate, baila, salta, gira, escóndete, ponte color rojo</li>
         <li>🚀 <b>nova completa este obby</b>, <b>nova ve a la meta</b>, <b>nova junta las monedas</b>: te lleva ella (la partida queda asistida, sin recompensas)</li>
         <li>🧠 Aprende: <b>nova aprende: pregunta = respuesta</b></li>
