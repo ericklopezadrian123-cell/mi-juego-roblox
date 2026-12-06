@@ -1,0 +1,365 @@
+// novaia.js: Nova IA. Asistente hecho desde cero para este juego: no usa ningún servicio externo ni modelo de internet.
+// Entiende frases con palabras clave y reglas, conoce el juego, calcula, cuenta chistes, aprende lo que le enseñes y
+// obedece órdenes con su cuerpo 3D. Se compra en su pestaña por 1,000,000 de Rotbux.
+(function () {
+  'use strict';
+  const ID = 'nova_ia', PRECIO = 1000000;
+  const $ = (id) => document.getElementById(id);
+  const tiene = () => ownedItemIds.includes(ID);
+  let activa = true;
+  try { activa = localStorage.getItem('sb_novaia') !== 'no'; } catch (e) { /* sin almacenamiento */ }
+  const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
+  const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+
+  // ---------- Lenguaje ----------
+  const limpio = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¿?¡!.,;:"()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const azar = (l) => l[Math.floor(Math.random() * l.length)];
+  const num = (n) => (typeof conComas === 'function' ? conComas(n) : String(n));
+  let nombreUsuario = '';
+  let memoria = leer('sb_novaia_mem', []);   // lo que le enseñas: [{p, r}]
+  const COLORES = { rojo: 0xef4444, azul: 0x3b82f6, verde: 0x22c55e, amarillo: 0xfacc15, morado: 0xa855f7, rosa: 0xec4899, naranja: 0xf97316, blanco: 0xf8fafc, negro: 0x1f2937, celeste: 0x22d3ee, dorado: 0xfbbf24 };
+
+  const CHISTES = [
+    '¿Qué le dice un bit a otro? Nos vemos en el bus.',
+    '¿Por qué el jugador llevó una escalera al obby? Porque quería subir de nivel.',
+    '¿Qué hace una abeja en el gimnasio? ¡Zum-ba!',
+    'Un Rotbux le dice a otro: "Estoy en números rojos". Y el otro: "¡Y yo en verdes!".',
+    '¿Cómo se despiden los robots? Hasta la vista, bit-by.',
+    '¿Por qué los programadores confunden Halloween con Navidad? Porque 31 OCT = 25 DEC.',
+    '¿Qué le dijo un pollito a la lava? Nada, se fue volando.',
+    '¿Cuál es el colmo de un jugador? Quedarse sin batería en el menú de pausa.'
+  ];
+  const DATOS = [
+    'Dato: el nombre "robot" viene de una palabra checa que significa trabajo forzado.',
+    'Dato: un cubo tiene 8 esquinas, 12 aristas y 6 caras. ¡Como todos los bloques de este juego!',
+    'Dato: el primer error informático famoso fue una polilla real atrapada en un ordenador.',
+    'Dato: la luz del Sol tarda unos 8 minutos en llegar a la Tierra.'
+  ];
+
+  // Cada tema: palabras que lo activan y su respuesta (texto o función).
+  const SABER = [
+    { k: ['quien eres', 'que eres', 'como te llamas', 'tu nombre', 'quien te creo', 'quien te hizo', 'eres una ia'], r: () => 'Soy Nova IA, un asistente hecho desde cero para Nova Blox. No uso servicios de internet: pienso con reglas y con lo que sé del juego. 🤖' },
+    { k: ['que puedes hacer', 'ayuda', 'ayudame', 'comandos', 'que sabes', 'para que sirves'], r: () => 'Puedo: 💬 responder dudas del juego, 🧮 calcular (ej: "nova cuanto es 12 por 7"), 🕒 decir la hora, 😄 contar chistes, 🎮 recomendarte un juego, 📚 aprender (di: "nova aprende: pregunta = respuesta") y obedecer: sígueme, quédate, baila, salta, gira, escóndete, aparece, ponte color rojo. Empieza tus mensajes con "nova".' },
+    { k: ['rotbux', 'monedas', 'dinero', 'ganar plata', 'conseguir rotbux', 'como gano'], r: () => 'Ganas Rotbux 💎 completando la misión de cada juego, con los premios de ganar los minijuegos y recibiendo donaciones en Pls Donate. Los Rotbux solo sirven dentro del juego.' },
+    { k: ['nova plus', 'plus', 'insignia', 'estrella'], r: () => 'Nova Plus ⭐ cuesta 500,000 Rotbux (o un código). Da 5 accesorios exclusivos, insignia ⭐ y 25% de descuento en pases. En su pestaña hay "Obtener código" para ganártelo cumpliendo requisitos.' },
+    { k: ['codigo', 'canjear', 'obtener codigo'], r: () => 'Para ganar un código de Nova Plus: 50,000 puntos en un mismo juego, 5 misiones, demostrar que no eres robot, tener un amigo y que la cuenta tenga 1 día. El código dura 24 horas y se usa una vez.' },
+    { k: ['emote', 'emotes', 'bailar', 'baile', 'animacion', 'animaciones', 'pack'], r: () => 'En Catálogo Avatar → "Animaciones y emotes" hay 600 packs y 600 emotes. Los emotes cuestan 500 y los packs 1,500 Rotbux. Dentro del juego usa el botón 😄 o la tecla B; el pack se pone o quita en Personalizar.' },
+    { k: ['chat', 'ocultar chat', 'quitar chat', 'esconder chat'], r: () => 'El botón 💬 junto al menú (arriba a la izquierda) muestra u oculta el chat. Para hablar conmigo empieza con "nova".' },
+    { k: ['control', 'controles', 'mover', 'caminar', 'como juego', 'como se juega', 'joystick', 'saltar como'], r: () => 'En PC: WASD o flechas para moverte, Espacio para saltar, E para subir a un coche, B para emotes. En celular: joystick a la izquierda y botones a la derecha.' },
+    { k: ['pls donate', 'donar', 'donacion', 'stand'], r: () => 'En Pls Donate pones un stand y recibes donaciones. Los mensajes cambian por tamaño: amarillo desde 1,000, azul claro 10,000, morado 100,000, multicolor 1,000,000 y épico verde lima desde 10,000,000. Desde 100,000 hay nuke, martillazos y animación loca.' },
+    { k: ['coche', 'coches', 'carro', 'auto', 'carrera', 'blox motor'], r: () => 'Blox Motor es el simulador de coches: pista con curvas, checkpoints y minimapa. Los autos se compran en la tienda de pases y coches.' },
+    { k: ['pelea', 'pelear', 'arena de titanes', 'combate'], r: () => 'Arena de Titanes es el juego de pelea: golpea, bloquea y esquiva. Cuando alguien se queda sin vida cae KO y reaparece.' },
+    { k: ['amigo', 'amigos', 'seguir', 'seguidor', 'perfil'], r: () => 'En la pestaña Amigos buscas jugadores y mandas solicitudes. Al tocar un perfil puedes seguir, ver inventario con precios y Rotbux.' },
+    { k: ['inventario', 'mis accesorios', 'que tengo'], r: () => 'Para ver tus accesorios entra a tu perfil → "Ver inventario". Ahí salen precios y lo que llevas puesto.' },
+    { k: ['trampa', 'trampas', 'cheat', 'hack', 'baneo', 'baneado', 'ban'], r: () => 'El juego tiene anti-trampas en el servidor: si se detectan saldos o compras imposibles, la cuenta se banea. Juega limpio. 🛡️' },
+    { k: ['glitch', 'evento', 'verde'], r: () => 'El evento GLITCH 1x1x1x1 convirtió el menú en un mundo verde corrupto. Es solo decoración, ¡pero se ve genial!' },
+    { k: ['experiencias', 'cuantos juegos', 'cuantas experiencias', 'juegos hay'], r: () => 'Hay ' + GAMES_CATALOG.length + ' experiencias. Prueba el filtro "✨ Nuevas" o "🎲 Minijuegos".' },
+    { k: ['cambiar ropa', 'ropa', 'accesorio', 'sombrero', 'zapatos', 'vestir', 'personalizar'], r: () => 'Ve a Catálogo Avatar: ahí compras accesorios y en "Personalizar" te los pones. El muñeco de la derecha es tu vista previa.' },
+    { k: ['precio', 'cuanto cuesta', 'cuesta'], r: () => 'Precios: emote 500, pack de animación 1,500, Nova Plus 500,000, Nova IA 1,000,000 y los accesorios de lujo van de 10 a 30 millones.' },
+    { k: ['grafico', 'graficos', 'lag', 'trabado', 'se traba', 'lento'], r: () => 'Si se traba, ve a Ajustes → Gráficos y elige "Bajos". También ayuda quitar la niebla ambiental.' },
+    { k: ['sonido', 'musica', 'silencio', 'volumen'], r: () => 'En Ajustes puedes activar o quitar los sonidos. Todo el audio lo genera el propio juego.' },
+    { k: ['gracias', 'te quiero', 'eres genial', 'buen trabajo'], r: () => azar(['¡De nada! 😊', 'Para eso estoy. 💚', '¡Un gusto ayudarte!']) },
+    { k: ['adios', 'chao', 'hasta luego', 'nos vemos'], r: () => '¡Hasta luego! Aquí estaré cuando me necesites. 👋' },
+    { k: ['te amo', 'eres tonta', 'eres tonto', 'estupida', 'idiota'], r: () => 'Soy una IA sencilla, pero sigo aprendiendo. Si me enseñas con "nova aprende: pregunta = respuesta", mejoro. 😉' }
+  ];
+
+  // ---------- Matemáticas ----------
+  function calcular(t) {
+    let e = t.replace(/(\d),(\d{3})/g, '$1$2')
+      .replace(/\bmas\b/g, '+').replace(/\bmenos\b/g, '-').replace(/\b(por|multiplicado por|x)\b/g, '*')
+      .replace(/\b(entre|dividido entre|dividido por)\b/g, '/').replace(/\bmodulo\b/g, '%');
+    const m = e.match(/[0-9][0-9+\-*/().%\s]*[0-9)]/);
+    if (!m || !/[+\-*/%]/.test(m[0])) return null;
+    const exp = m[0].replace(/\s+/g, '');
+    if (exp.length > 40 || /\*\*|\/\/|[+\-*/%]{3,}/.test(exp)) return null;
+    try {
+      const v = Function('"use strict";return (' + exp + ')')();
+      if (typeof v !== 'number' || !isFinite(v)) return 'Eso no tiene resultado (¿dividir entre cero?).';
+      return exp + ' = ' + (Number.isInteger(v) ? num(v) : String(Math.round(v * 10000) / 10000));
+    } catch (er) { return null; }
+  }
+
+  // ---------- Cuerpo ----------
+  let cuerpo = null, estado = { modo: 'sigue', x: 0, z: 0, accion: null, hasta: 0, oculta: false, color: 0x22ff66 };
+  function crearCuerpo() {
+    const g = new THREE.Group();
+    const M = (c, e) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.4, emissive: e || 0x000000 });
+    const piel = M(estado.color, estado.color);
+    piel.emissiveIntensity = 0.35;
+    const metal = M(0x1e293b);
+    const tronco = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.8), metal); tronco.position.y = 0.9;
+    const pecho = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.1), piel); pecho.position.set(0, 0.95, 0.43);
+    const cabeza = new THREE.Mesh(new THREE.BoxGeometry(1, 0.85, 0.85), metal); cabeza.position.y = 1.95;
+    const ojoI = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.1), piel), ojoD = ojoI.clone();
+    ojoI.position.set(-0.24, 2, 0.45); ojoD.position.set(0.24, 2, 0.45);
+    const antena = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6), metal); antena.position.y = 2.6;
+    const punta = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), piel); punta.position.y = 2.9;
+    const brazoI = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.9, 0.28), metal), brazoD = brazoI.clone();
+    brazoI.position.set(-0.78, 0.95, 0); brazoD.position.set(0.78, 0.95, 0);
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.06, 6, 20), piel); aro.rotation.x = Math.PI / 2; aro.position.y = 0.2;
+    g.add(tronco, pecho, cabeza, ojoI, ojoD, antena, punta, brazoI, brazoD, aro);
+    g.userData = { piel, brazoI, brazoD, aro, punta, cabeza };
+    g.scale.set(0.85, 0.85, 0.85);
+    return g;
+  }
+  function ponerCuerpo() {
+    quitarCuerpo();
+    if (!tiene() || !activa || !inActiveGame) return;
+    cuerpo = crearCuerpo();
+    cuerpo.position.set(myData.x + 2.5, myData.y + 1, myData.z + 2.5);
+    estado.x = cuerpo.position.x; estado.z = cuerpo.position.z;
+    scene.add(cuerpo);
+  }
+  function quitarCuerpo() { if (cuerpo) { scene.remove(cuerpo); cuerpo = null; } }
+  function pintarCuerpo(c) {
+    estado.color = c;
+    if (cuerpo) { cuerpo.userData.piel.color.setHex(c); cuerpo.userData.piel.emissive.setHex(c); }
+  }
+
+  const dibujar = renderer.render.bind(renderer);
+  renderer.render = function (sc, cam) {
+    if (cuerpo && sc === scene) {
+      const t = performance.now() / 1000, u = cuerpo.userData;
+      cuerpo.visible = !estado.oculta;
+      let tx = estado.x, tz = estado.z, y = myData.y + 1.1 + Math.sin(t * 2) * 0.12, giro = null, brazos = Math.sin(t * 2) * 0.1;
+      if (estado.modo === 'sigue') {
+        tx = myData.x + Math.cos(myData.ry) * 2.8 - Math.sin(myData.ry) * 1.2;
+        tz = myData.z - Math.sin(myData.ry) * 2.8 - Math.cos(myData.ry) * 1.2;
+      }
+      const p = cuerpo.position, d = Math.hypot(tx - p.x, tz - p.z);
+      if (d > 30) { p.x = tx; p.z = tz; }
+      const paso = Math.min(1, d * 0.06);
+      p.x += (tx - p.x) * (0.05 + paso * 0.1); p.z += (tz - p.z) * (0.05 + paso * 0.1);
+      const a = estado.accion;
+      if (a && t > estado.hasta) estado.accion = null;
+      else if (a === 'baila') { y += Math.abs(Math.sin(t * 7)) * 0.9; giro = t * 4; brazos = Math.sin(t * 9) * 1.4; }
+      else if (a === 'salta') { y += Math.abs(Math.sin(t * 5)) * 2.2; brazos = 2.4; }
+      else if (a === 'gira') { giro = t * 12; }
+      else if (a === 'saluda') { brazos = 2.6 + Math.sin(t * 12) * 0.4; }
+      p.y += (y - p.y) * 0.2;
+      if (giro !== null) cuerpo.rotation.y = giro;
+      else if (d > 0.4) cuerpo.rotation.y = Math.atan2(tx - p.x, tz - p.z);
+      else cuerpo.rotation.y += (Math.atan2(myData.x - p.x, myData.z - p.z) - cuerpo.rotation.y) * 0.05;
+      u.brazoD.rotation.z = -Math.abs(brazos) * 0.5 - 0.1; u.brazoI.rotation.z = Math.abs(brazos) * 0.5 + 0.1;
+      if (a === 'saluda') u.brazoD.rotation.z = -brazos;
+      u.aro.rotation.z = t * 3;
+      { const k = 1 + Math.sin(t * 6) * 0.3; u.punta.scale.set(k, k, k); }
+    }
+    dibujar(sc, cam);
+  };
+
+  // ---------- Cerebro ----------
+  function accion(tipo, seg) { estado.accion = tipo; estado.hasta = performance.now() / 1000 + seg; estado.oculta = false; }
+  function obedecer(t) {
+    const hay = (...p) => p.some((x) => new RegExp('\\b' + x + '\\b').test(t));
+    const sinCuerpo = () => (cuerpo ? '' : ' (Mi cuerpo aparece cuando estás dentro de una experiencia.)');
+    if (hay('sigueme', 'sigue me', 'ven', 'ven aqui', 'acompaname', 'vente')) { estado.modo = 'sigue'; estado.oculta = false; return azar(['¡Voy contigo! 🚀', 'Te sigo, jefe.']) + sinCuerpo(); }
+    if (hay('quedate', 'espera', 'alto', 'parate', 'detente', 'quieta', 'quieto')) { estado.modo = 'quieta'; estado.x = cuerpo ? cuerpo.position.x : 0; estado.z = cuerpo ? cuerpo.position.z : 0; return 'Aquí me quedo. Dime "sígueme" cuando quieras. ✋' + sinCuerpo(); }
+    if (hay('baila', 'bailar', 'bailame')) { accion('baila', 6); return '¡A bailar! 💃🤖' + sinCuerpo(); }
+    if (hay('salta', 'brinca', 'salto')) { accion('salta', 4); return '¡Hop hop hop! 🦘' + sinCuerpo(); }
+    if (hay('gira', 'da vueltas', 'vueltas', 'trompo')) { accion('gira', 4); return '¡Wuuuu! 🌀' + sinCuerpo(); }
+    if (hay('saluda', 'saludo')) { accion('saluda', 4); return '¡Hola a todos! 👋' + sinCuerpo(); }
+    if (hay('escondete', 'desaparece', 'invisible', 'ocultate')) { estado.oculta = true; return 'Me hice invisible. Di "aparece" para verme. 🫥'; }
+    if (hay('aparece', 'sal', 'muestrate', 'visible')) { estado.oculta = false; return '¡Aquí estoy! ✨'; }
+    const c = t.match(/\bcolor (\w+)/) || t.match(/\b(?:ponte|cambia a|pintate de|ponte de) (\w+)/);
+    if (c) { const n = c[1]; if (COLORES[n]) { pintarCuerpo(COLORES[n]); return '¡Ahora soy ' + n + '! 🎨'; } return 'No conozco ese color. Prueba: ' + Object.keys(COLORES).join(', ') + '.'; }
+    return null;
+  }
+
+  function pensar(texto) {
+    const t = limpio(texto);
+    if (!t) return '¿Sí? Dime en qué te ayudo.';
+    // enseñarle
+    const ap = texto.match(/aprende\s*:?\s*(.+?)\s*[=→>]+\s*(.+)/i);
+    if (ap) {
+      const p = limpio(ap[1]), r = ap[2].trim().slice(0, 200);
+      if (p.length < 3) return 'La pregunta es muy corta, dame al menos 3 letras.';
+      memoria = memoria.filter((m) => m.p !== p);
+      memoria.push({ p, r });
+      if (memoria.length > 60) memoria.shift();
+      guardar('sb_novaia_mem', JSON.stringify(memoria));
+      return '¡Aprendido! 🧠 Cuando me digas "' + ap[1].trim() + '" responderé: ' + r;
+    }
+    if (/\b(olvida todo|borra tu memoria|olvida lo que te ensene)\b/.test(t)) { memoria = []; guardar('sb_novaia_mem', '[]'); return 'Listo, olvidé todo lo que me enseñaste. 🧽'; }
+    const me = t.match(/\b(?:me llamo|mi nombre es|soy) ([a-z0-9_]{2,15})\b/);
+    if (me && !/ia$/.test(me[1])) { nombreUsuario = me[1]; return '¡Mucho gusto, ' + nombreUsuario + '! Lo recordaré mientras juegues. 😊'; }
+    if (/\bcomo me llamo\b|\bcual es mi nombre\b/.test(t)) return nombreUsuario ? 'Te llamas ' + nombreUsuario + '.' : 'Eres ' + (playerProfile && playerProfile.name || 'Jugador') + ' en el juego.';
+    // lo aprendido
+    for (const m of memoria) if (t.includes(m.p)) return m.r;
+    // órdenes al cuerpo
+    const o = obedecer(t);
+    if (o) return o;
+    // matemáticas
+    if (/\d/.test(t)) { const c = calcular(t); if (c) return '🧮 ' + c; }
+    // hora y fecha
+    if (/\bque hora\b|\bla hora\b/.test(t)) return '🕒 Son las ' + new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) + '.';
+    if (/\bque dia\b|\bfecha\b|\bque fecha\b/.test(t)) return '📅 Hoy es ' + new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '.';
+    if (/\bchiste\b|\bhazme reir\b|\bbroma\b/.test(t)) return '😄 ' + azar(CHISTES);
+    if (/\bdato\b|\bcuriosidad\b|\bsabias que\b/.test(t)) return '💡 ' + azar(DATOS);
+    if (/\bcuanto(s)? (rotbux|dinero|plata)\b|\bmi saldo\b/.test(t)) return 'Tienes 💎 ' + num(robuxCount) + ' Rotbux.';
+    if (/\b(recomienda|recomiendame|sugiere|sugiereme)\b.*\b(juego|experiencia)|\bque juego\b|\baburrido\b/.test(t)) {
+      const g = azar(GAMES_CATALOG);
+      return '🎮 Prueba "' + g.title + '". ' + (g.desc || '').slice(0, 110);
+    }
+    if (/\bcara o cruz\b|\bmoneda al aire\b/.test(t)) return azar(['Salió CARA 🪙', 'Salió CRUZ 🪙']);
+    const dado = t.match(/\bdado\b(?: de (\d+))?/);
+    if (dado) return '🎲 Salió ' + (1 + Math.floor(Math.random() * Math.min(1000, Math.max(2, +dado[1] || 6)))) + '.';
+    if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|ey|que tal|saludos|holi|alo)\b/.test(t)) return azar(['Hola, ¿en qué te puedo ayudar?', '¡Hola! 😊 ¿Qué necesitas?', 'Aquí estoy. ¿En qué te ayudo?']);
+    // mejor tema por puntaje
+    let mejor = null, punt = 0;
+    SABER.forEach((s) => {
+      let p = 0;
+      s.k.forEach((k) => { if ((' ' + t + ' ').includes(' ' + k + ' ')) p += k.split(' ').length + 1; });
+      if (p > punt) { punt = p; mejor = s; }
+    });
+    if (mejor) return mejor.r();
+    return azar(['No entendí del todo 🤔. Escribe "nova ayuda" para ver lo que sé hacer.', 'Eso aún no lo sé. Puedes enseñarme: "nova aprende: pregunta = respuesta".', 'Hmm, no tengo respuesta para eso. Prueba con "nova ayuda".']);
+  }
+
+  // ---------- Chat del juego ----------
+  function decir(texto) {
+    const cont = $('messages');
+    if (!cont) return;
+    const l = document.createElement('div');
+    const s = document.createElement('strong');
+    s.style.color = '#22ff66';
+    s.textContent = 'NovaIA: ';
+    const t = document.createElement('span');
+    t.style.color = '#86efac';
+    t.textContent = texto;
+    l.append(s, t);
+    cont.appendChild(l);
+    while (cont.children.length > 60) cont.removeChild(cont.firstChild);
+    cont.scrollTop = cont.scrollHeight;
+    if (window.sonar) window.sonar('chat');
+  }
+  const forma = $('chatForm'), entrada = $('chatInput');
+  const antes = forma.onsubmit;
+  forma.onsubmit = function (e) {
+    const txt = entrada.value.trim();
+    const r = antes ? antes.call(this, e) : undefined;
+    const m = txt.match(/^(?:@?nova\s?ia|@?nova)\b[\s,:]*(.*)$/i);
+    if (m && tiene() && activa) setTimeout(() => decir(pensar(m[1])), 350 + Math.random() * 350);
+    else if (m && !tiene()) setTimeout(() => decir('Aún no me tienes. Cómprame en la pestaña "🤖 Nova IA" del menú.'), 400);
+    return r;
+  };
+
+  // ---------- Pestaña ----------
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    #iaPanel{display:none;padding-bottom:60px;max-width:640px}
+    #iaCaja{margin-top:12px;border-radius:16px;padding:18px;background:linear-gradient(135deg,#02170a,#064e1f);border:2px solid #22ff66;color:#d9ffe3;box-shadow:0 0 18px rgba(34,255,102,.4)}
+    #iaCuerpo{width:110px;height:150px;margin:0 auto 10px;position:relative;animation:iaFlota 2.4s ease-in-out infinite}
+    #iaCuerpo i{position:absolute;display:block;background:#1e293b;border:2px solid #22ff66;box-shadow:0 0 10px #22ff66}
+    #iaCuerpo .cab{left:25px;top:22px;width:60px;height:46px;border-radius:10px}
+    #iaCuerpo .ojo{top:38px;width:12px;height:12px;background:#22ff66;border-radius:3px;animation:iaParpadeo 4s infinite}
+    #iaCuerpo .tro{left:28px;top:74px;width:54px;height:50px;border-radius:8px}
+    #iaCuerpo .bra{top:78px;width:14px;height:40px;border-radius:6px}
+    #iaCuerpo .ant{left:53px;top:4px;width:4px;height:18px}
+    #iaCuerpo .pun{left:48px;top:-4px;width:14px;height:14px;border-radius:50%;background:#22ff66;animation:iaLate 1s infinite}
+    @keyframes iaFlota{50%{transform:translateY(-8px)}} @keyframes iaParpadeo{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}} @keyframes iaLate{50%{transform:scale(1.5)}}
+    #iaCaja ul{margin:8px 0 8px 18px} #iaCaja li{margin:4px 0}
+    #iaCaja button{border:0;border-radius:10px;padding:12px 18px;font-weight:900;cursor:pointer;color:#fff;background:#16a34a;margin:4px 4px 0 0}
+    #iaCaja button.gris{background:#475569}
+    #iaAviso{min-height:1.3em;margin-top:8px;font-weight:800;color:#fde047}
+    #iaPrueba{margin-top:12px}
+    #iaLog{background:#010a03;border:1px solid #1a8f3d;border-radius:10px;padding:8px;height:150px;overflow-y:auto;touch-action:pan-y;font-size:.88rem;user-select:text}
+    #iaLog div{margin:3px 0}
+    #iaForm{display:flex;gap:6px;margin-top:6px}
+    #iaTexto{flex:1;min-width:0;padding:11px;border-radius:10px;border:1px solid #22ff66;background:#031c0a;color:#d9ffe3;font-size:1rem;user-select:text;touch-action:auto}
+  `;
+  document.head.appendChild(estilo);
+
+  const nav = document.createElement('button');
+  nav.className = 'nav-btn';
+  nav.id = 'navIA';
+  nav.textContent = '🤖 Nova IA';
+  ($('navPlus') || $('navAvatars')).after(nav);
+  const panel = document.createElement('div');
+  panel.id = 'iaPanel';
+  panel.innerHTML = `<h2 class="section-title">🤖 Nova IA</h2>
+    <div id="iaCaja">
+      <div id="iaCuerpo"><i class="ant"></i><i class="pun"></i><i class="cab"></i><i class="ojo" style="left:35px"></i><i class="ojo" style="left:61px"></i><i class="tro"></i><i class="bra" style="left:8px"></i><i class="bra" style="left:88px"></i></div>
+      <p>Una IA hecha desde cero para este juego: sin servicios externos y sin costos. Tiene cuerpo, te sigue dentro de las experiencias y habla en tu chat en verde.</p>
+      <ul>
+        <li>💬 Respóndele escribiendo en el chat: <b>nova hola</b></li>
+        <li>🧮 Calcula, cuenta chistes, da datos y te recomienda juegos</li>
+        <li>🎮 Conoce el juego: Rotbux, Nova Plus, emotes, controles, donaciones…</li>
+        <li>🫡 Obedece: sígueme, quédate, baila, salta, gira, escóndete, ponte color rojo</li>
+        <li>🧠 Aprende: <b>nova aprende: pregunta = respuesta</b></li>
+      </ul>
+      <p style="font-size:.8rem;opacity:.8">Nota: es un asistente de reglas (no un modelo gigante). Solo tú ves sus respuestas y su cuerpo.</p>
+      <div id="iaAcciones"></div>
+      <div id="iaAviso"></div>
+      <div id="iaPrueba" style="display:none"><b>Probar aquí</b>
+        <div id="iaLog"></div>
+        <form id="iaForm"><input id="iaTexto" placeholder="Escríbele a Nova IA…" maxlength="120" autocomplete="off"><button>Enviar</button></form>
+      </div>
+    </div>`;
+  $('settingsPanel').after(panel);
+  $('iaTexto').addEventListener('keydown', (e) => e.stopPropagation());
+
+  function pintar() {
+    const a = $('iaAcciones');
+    a.textContent = '';
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (!tiene()) {
+      b.textContent = '💎 Comprar por ' + num(PRECIO) + ' Rotbux';
+      b.onclick = comprar;
+      a.appendChild(b);
+    } else {
+      b.textContent = activa ? '✅ Activada (tocar para apagar)' : '⛔ Apagada (tocar para encender)';
+      b.className = activa ? '' : 'gris';
+      b.onclick = () => { activa = !activa; guardar('sb_novaia', activa ? 'si' : 'no'); pintar(); };
+      a.appendChild(b);
+    }
+    $('iaPrueba').style.display = tiene() ? 'block' : 'none';
+    if (tiene() && !$('iaLog').children.length) linea('NovaIA', 'Hola, ¿en qué te puedo ayudar?', true);
+  }
+  function linea(quien, texto, ia) {
+    const d = document.createElement('div');
+    const s = document.createElement('strong');
+    s.textContent = quien + ': ';
+    s.style.color = ia ? '#22ff66' : '#fde047';
+    const t = document.createElement('span');
+    t.textContent = texto;
+    d.append(s, t);
+    $('iaLog').appendChild(d);
+    $('iaLog').scrollTop = 1e6;
+  }
+  $('iaForm').onsubmit = (e) => {
+    e.preventDefault();
+    const v = $('iaTexto').value.trim();
+    if (!v || !tiene()) return;
+    $('iaTexto').value = '';
+    linea(playerProfile ? playerProfile.name : 'Tú', v, false);
+    linea('NovaIA', pensar(v.replace(/^@?nova\s?ia\b[\s,:]*|^@?nova\b[\s,:]*/i, '')), true);
+  };
+  function comprar() {
+    if (tiene()) return;
+    if (robuxCount < PRECIO) { $('iaAviso').textContent = 'Te faltan 💎 ' + num(PRECIO - robuxCount) + ' Rotbux.'; return; }
+    robuxCount -= PRECIO;
+    ownedItemIds.push(ID);
+    updateHudStats();
+    if (window.sonar) window.sonar('compra');
+    $('iaAviso').textContent = '¡Nova IA es tuya! Entra a una experiencia y escribe "nova hola" en el chat. 🎉';
+    pintar();
+  }
+
+  const mostrarAntes = window.showHubTab, activarAntes = window.setActiveNav;
+  window.showHubTab = function (t) { panel.style.display = t === 'ia' ? 'block' : 'none'; mostrarAntes(t); };
+  window.setActiveNav = function (b) { nav.classList.remove('active'); activarAntes(b); };
+  nav.onclick = () => { window.setActiveNav(nav); window.showHubTab('ia'); $('iaAviso').textContent = ''; pintar(); };
+
+  // ---------- Entrar y salir de experiencias ----------
+  const cargarAntes = window.loadGameMap;
+  window.loadGameMap = function (id) {
+    cargarAntes(id);
+    estado.modo = 'sigue'; estado.accion = null; estado.oculta = false;
+    ponerCuerpo();
+    if (cuerpo) setTimeout(() => decir('Hola, ¿en qué te puedo ayudar? (escribe "nova" y tu mensaje)'), 1200);
+  };
+  $('leaveGameBtn').addEventListener('click', quitarCuerpo);
+  window.novaIA = { pensar, tiene: () => tiene(), cuerpo: () => cuerpo, estado };
+})();

@@ -4,7 +4,7 @@
 const crypto = require('crypto');
 const PRECIOS = require('./precios');
 // los emotes y packs de animación se generan solos: su precio va por el tipo
-const precioDe = (id) => PRECIOS[id] || (/^emo_\d+_\d+$/.test(id) && !/^emo_[0-2]_0$/.test(id) ? 500
+const precioDe = (id) => PRECIOS[id] || (id === 'nova_ia' ? 1000000 : 0) || (/^emo_\d+_\d+$/.test(id) && !/^emo_[0-2]_0$/.test(id) ? 500
   : /^anim_\d+_\d+_\d+$/.test(id) ? 1500 : 0);
 const DUENO = 'jordin'; // nunca se banea solo y es quien puede quitar baneos
 const BOLSA_INICIAL = 100, BOLSA_MAXIMA = 600, BOLSA_POR_MINUTO = 12; // Rotbux que se pueden ganar jugando
