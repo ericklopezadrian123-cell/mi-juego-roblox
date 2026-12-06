@@ -1,7 +1,8 @@
-// sonidos.js: todos los sonidos se generan aquí mismo (no hay archivos de audio).
+// sonidos.js: todos los sonidos y la música se generan aquí mismo (no hay archivos de audio).
+// Se usan capas suaves, filtros, eco de sala y compresor para que no suenen a juego retro.
 (function () {
   'use strict';
-  let activado = true, ctx = null, salida = null, ruidoBuf = null;
+  let activado = true, ctx = null, salida = null, eco = null, ruidoBuf = null;
   try { activado = localStorage.getItem('sb_sonido') !== 'no'; } catch (e) { /* sin almacenamiento */ }
 
   // el navegador solo deja sonar después de tocar la pantalla
@@ -10,10 +11,32 @@
     if (!AC) return;
     if (!ctx) {
       ctx = new AC();
+      // compresor al final: sonido parejo y sin chasquidos
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.ratio.value = 5;
+      comp.connect(ctx.destination);
       salida = ctx.createGain();
-      salida.gain.value = 0.5;
-      salida.connect(ctx.destination);
-      ruidoBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      salida.gain.value = 0.85;
+      salida.connect(comp);
+      // eco de sala (una respuesta generada que se va apagando)
+      const sala = ctx.createConvolver();
+      const largo = Math.floor(ctx.sampleRate * 1.6);
+      const imp = ctx.createBuffer(2, largo, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = imp.getChannelData(c);
+        let suave = 0;
+        for (let i = 0; i < largo; i++) {
+          suave = suave * 0.6 + (Math.random() * 2 - 1) * 0.4;
+          d[i] = suave * Math.pow(1 - i / largo, 3);
+        }
+      }
+      sala.buffer = imp;
+      eco = ctx.createGain();
+      eco.gain.value = 0.55;
+      eco.connect(sala);
+      sala.connect(salida);
+      ruidoBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const d = ruidoBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
@@ -23,65 +46,116 @@
 
   const listo = () => activado && ctx && ctx.state === 'running' && !document.hidden;
 
-  function envolver(nodo, cuando, dur, vol) {
+  // volumen con ataque y caída suaves; "sala" = cuánto eco lleva
+  function envolver(nodo, t, dur, vol, o) {
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, cuando);
-    g.gain.exponentialRampToValueAtTime(vol, cuando + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, cuando + dur);
+    const ataque = Math.min(o.ataque || 0.008, dur * 0.5);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + ataque);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     nodo.connect(g);
-    g.connect(salida);
+    let fin = g;
+    if (o.lado && ctx.createStereoPanner) {
+      fin = ctx.createStereoPanner();
+      fin.pan.value = o.lado;
+      g.connect(fin);
+    }
+    fin.connect(o.destino || salida);
+    if (o.sala) {
+      const s = ctx.createGain();
+      s.gain.value = o.sala;
+      fin.connect(s);
+      s.connect(eco);
+    }
   }
-  // nota que va de f1 a f2
-  function tono(f1, f2, dur, tipo, vol, espera) {
-    const t = ctx.currentTime + (espera || 0);
-    const o = ctx.createOscillator();
-    o.type = tipo || 'sine';
-    o.frequency.setValueAtTime(f1, t);
-    o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    envolver(o, t, dur, vol || 0.2);
-    o.start(t);
-    o.stop(t + dur + 0.02);
+  // onda redonda que va de f1 a f2
+  function voz(f1, f2, dur, vol, o = {}) {
+    const t = o.t !== undefined ? o.t : ctx.currentTime + (o.espera || 0);
+    const osc = ctx.createOscillator();
+    osc.type = o.tipo || 'sine';
+    if (o.desafinar) osc.detune.value = o.desafinar;
+    osc.frequency.setValueAtTime(f1, t);
+    osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    let fin = osc;
+    if (o.corte) {
+      fin = ctx.createBiquadFilter();
+      fin.type = 'lowpass';
+      fin.frequency.value = o.corte;
+      osc.connect(fin);
+    }
+    envolver(fin, t, dur, vol, o);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
   }
-  function ruido(dur, frecuencia, vol, espera) {
-    const t = ctx.currentTime + (espera || 0);
+  // aire, golpes y explosiones: ruido con un filtro que se mueve
+  function soplo(dur, f1, f2, vol, o = {}) {
+    const t = o.t !== undefined ? o.t : ctx.currentTime + (o.espera || 0);
     const s = ctx.createBufferSource();
     s.buffer = ruidoBuf;
+    s.loop = true;
     const filtro = ctx.createBiquadFilter();
-    filtro.type = 'bandpass';
-    filtro.frequency.value = frecuencia;
+    filtro.type = o.filtro || 'lowpass';
+    filtro.Q.value = o.q || 0.8;
+    filtro.frequency.setValueAtTime(f1, t);
+    filtro.frequency.exponentialRampToValueAtTime(f2, t + dur);
     s.connect(filtro);
-    envolver(filtro, t, dur, vol);
-    s.start(t);
-    s.stop(t + dur + 0.02);
+    envolver(filtro, t, dur, vol, o);
+    s.start(t, Math.random() * 1.5);
+    s.stop(t + dur + 0.05);
   }
-  const notas = (lista, tipo, vol, paso) => lista.forEach((f, i) => tono(f, f, paso * 1.8, tipo, vol, i * paso));
+  // campana / marimba: varios armónicos, los agudos se apagan antes
+  function campana(f, dur, vol, o = {}) {
+    voz(f, f, dur, vol, Object.assign({ sala: 0.5 }, o));
+    voz(f * 2.005, f * 2.005, dur * 0.55, vol * 0.35, Object.assign({ sala: 0.4 }, o));
+    voz(f * 3.01, f * 3.01, dur * 0.25, vol * 0.15, o);
+  }
+  const melodia = (lista, paso, dur, vol) => lista.forEach((f, i) => campana(f, dur, vol, { espera: i * paso }));
+  // golpe grave con cuerpo
+  const bombo = (f, dur, vol, o) => voz(f, f * 0.35, dur, vol, o);
 
   const SONIDOS = {
-    boton: () => tono(620, 480, 0.06, 'triangle', 0.15),
-    salto: () => tono(260, 620, 0.18, 'square', 0.09),
-    caida: () => { ruido(0.12, 220, 0.5); tono(130, 60, 0.12, 'sine', 0.25); },
-    paso: () => ruido(0.05, 500 + Math.random() * 250, 0.18),
-    moneda: () => { tono(988, 988, 0.07, 'square', 0.1); tono(1319, 1319, 0.2, 'square', 0.1, 0.07); },
-    mision: () => notas([523, 659, 784, 1047], 'triangle', 0.25, 0.11),
-    compra: () => notas([784, 1047, 1568], 'sine', 0.25, 0.08),
-    punto: () => notas([659, 784, 659, 1047], 'square', 0.1, 0.1),
-    caer: () => tono(500, 70, 0.5, 'sawtooth', 0.12),
-    chat: () => tono(880, 1180, 0.08, 'sine', 0.15),
-    aviso: () => notas([740, 988], 'sine', 0.25, 0.12),
-    entrar: () => notas([392, 523, 659], 'triangle', 0.2, 0.09),
-    golpe: () => ruido(0.1, 1400, 0.3),
-    impacto: () => { ruido(0.14, 350, 0.7); tono(160, 50, 0.14, 'square', 0.15); },
-    bloqueo: () => tono(300, 180, 0.12, 'square', 0.12),
-    dash: () => ruido(0.28, 900, 0.35),
-    ko: () => notas([392, 311, 233, 155], 'sawtooth', 0.12, 0.14),
-    auto: () => { ruido(0.1, 300, 0.4); tono(200, 90, 0.15, 'triangle', 0.2, 0.08); },
-    choque: () => { ruido(0.3, 180, 0.9); ruido(0.15, 2500, 0.2); },
-    derrape: () => ruido(0.2, 2100, 0.12),
-    vuelta: () => notas([880, 880, 1319], 'square', 0.12, 0.12),
-    silbido: () => tono(1800, 300, 1.2, 'sine', 0.12),
-    nuke: () => { ruido(0.9, 90, 1); ruido(1.8, 180, 0.8, 0.1); tono(110, 28, 2, 'sawtooth', 0.35); ruido(0.4, 900, 0.3); },
-    aplausos: () => { for (let i = 0; i < 90; i++) ruido(0.05, 900 + Math.random() * 1600, 0.12 + Math.random() * 0.2, Math.random() * 3); },
-    martillazo: () => { ruido(0.5, 130, 1); tono(180, 35, 0.7, 'square', 0.25); tono(900, 700, 0.15, 'triangle', 0.2); }
+    boton: () => { voz(520, 390, 0.07, 0.16); soplo(0.025, 3500, 2500, 0.06, { filtro: 'bandpass' }); },
+    salto: () => { soplo(0.22, 400, 2200, 0.13, { filtro: 'bandpass', ataque: 0.05 }); voz(180, 340, 0.16, 0.1, { ataque: 0.03 }); },
+    caida: () => { bombo(140, 0.16, 0.35); soplo(0.14, 900, 150, 0.22, { sala: 0.15 }); },
+    paso: () => { soplo(0.07, 700 + Math.random() * 300, 180, 0.16); bombo(95, 0.06, 0.08); },
+    moneda: () => { campana(1318.5, 0.35, 0.14); campana(1760, 0.55, 0.14, { espera: 0.07 }); },
+    mision: () => { melodia([523, 659, 784, 1047], 0.1, 0.8, 0.17); soplo(0.9, 3000, 9000, 0.05, { filtro: 'highpass', ataque: 0.4, sala: 0.6 }); },
+    compra: () => { melodia([784, 988, 1568], 0.07, 0.6, 0.16); soplo(0.1, 6000, 8000, 0.07, { filtro: 'highpass' }); },
+    punto: () => melodia([659, 880, 1319], 0.09, 0.55, 0.17),
+    caer: () => { soplo(0.6, 2600, 200, 0.25, { filtro: 'bandpass', ataque: 0.12, sala: 0.4 }); voz(420, 90, 0.55, 0.12); },
+    chat: () => { voz(660, 990, 0.09, 0.14, { sala: 0.2 }); voz(1320, 1320, 0.07, 0.05, { espera: 0.05 }); },
+    aviso: () => melodia([740, 988], 0.13, 0.6, 0.18),
+    entrar: () => { melodia([392, 523, 659, 784], 0.08, 0.7, 0.13); soplo(0.6, 200, 3000, 0.1, { ataque: 0.3, sala: 0.5 }); },
+    golpe: () => soplo(0.14, 500, 2800, 0.25, { filtro: 'bandpass', ataque: 0.04 }),
+    impacto: () => { bombo(170, 0.2, 0.55, { sala: 0.2 }); soplo(0.1, 3200, 300, 0.4, { sala: 0.2 }); },
+    bloqueo: () => { bombo(120, 0.12, 0.3); campana(420, 0.25, 0.1); soplo(0.05, 2500, 900, 0.18); },
+    dash: () => soplo(0.34, 300, 3800, 0.3, { filtro: 'bandpass', ataque: 0.1, sala: 0.25 }),
+    ko: () => { bombo(110, 0.9, 0.6, { sala: 0.7 }); soplo(0.8, 2000, 80, 0.3, { sala: 0.6 }); melodia([392, 311, 233], 0.17, 0.7, 0.1); },
+    auto: () => { soplo(0.12, 1400, 300, 0.3); bombo(130, 0.14, 0.3, { espera: 0.07 }); },
+    choque: () => { bombo(100, 0.45, 0.6, { sala: 0.4 }); soplo(0.45, 4000, 150, 0.5, { sala: 0.35 }); campana(310, 0.3, 0.08); },
+    derrape: () => soplo(0.24, 2300, 1700, 0.11, { filtro: 'bandpass', q: 5, ataque: 0.04 }),
+    vuelta: () => melodia([880, 1109, 1319, 1760], 0.08, 0.6, 0.15),
+    silbido: () => { voz(1700, 320, 1.2, 0.09, { ataque: 0.25, sala: 0.5 }); soplo(1.2, 4000, 500, 0.12, { filtro: 'bandpass', q: 3, ataque: 0.5 }); },
+    nuke: () => {
+      soplo(0.25, 9000, 1500, 0.55, { sala: 0.4 });
+      bombo(95, 2.2, 0.8, { sala: 0.5 });
+      soplo(3, 900, 45, 0.7, { ataque: 0.03, sala: 0.7 });
+      soplo(2.4, 180, 60, 0.5, { espera: 0.25, ataque: 0.2, sala: 0.5 });
+      voz(55, 28, 2.8, 0.4, { ataque: 0.1 });
+    },
+    aplausos: () => {
+      for (let i = 0; i < 140; i++) {
+        const t = Math.random() * 3.2;
+        soplo(0.05, 900 + Math.random() * 1700, 700, (0.08 + Math.random() * 0.14) * Math.sin(Math.PI * (t + 0.2) / 3.6), { filtro: 'bandpass', q: 1.4, espera: t, lado: Math.random() * 1.6 - 0.8, sala: 0.3 });
+      }
+      [520, 610, 700].forEach((f, i) => voz(f, f * 1.35, 0.7, 0.035, { tipo: 'triangle', espera: 0.5 + i * 0.3, ataque: 0.15, sala: 0.8, corte: 1500 }));
+    },
+    martillazo: () => {
+      bombo(150, 1, 0.8, { sala: 0.6 });
+      soplo(0.7, 3500, 90, 0.6, { sala: 0.6 });
+      campana(196, 1.1, 0.14);
+      for (let i = 0; i < 8; i++) soplo(0.06, 1800, 600, 0.12, { espera: 0.2 + Math.random() * 0.6, lado: Math.random() * 2 - 1 });
+    }
   };
   const ultimo = {};
   window.sonar = function (nombre) {
@@ -102,28 +176,34 @@
     if (!listo()) return;
     window.pararCancion();
     const g = (cancion = ctx.createGain());
+    g.gain.value = 0.9;
     g.connect(salida);
-    const nota = (f, cuando, dur, tipo, vol) => {
-      const o = ctx.createOscillator(), v = ctx.createGain();
-      o.type = tipo;
-      o.frequency.value = f;
-      v.gain.setValueAtTime(0.0001, cuando);
-      v.gain.exponentialRampToValueAtTime(vol, cuando + 0.02);
-      v.gain.exponentialRampToValueAtTime(0.0001, cuando + dur);
-      o.connect(v);
-      v.connect(g);
-      o.start(cuando);
-      o.stop(cuando + dur + 0.05);
-    };
-    const t0 = ctx.currentTime + 0.05, paso = 0.18;
-    const acordes = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
-    const melodia = [0, 1, 2, 1, 2, 0, 2, 1];
-    for (let vuelta = 0; vuelta < 8; vuelta++) {
-      const a = acordes[vuelta % 4], inicio = t0 + vuelta * paso * 8;
-      nota(a[0] / 2, inicio, paso * 8, 'triangle', 0.3);
-      a.forEach((f) => nota(f, inicio, paso * 7, 'sine', 0.08));
-      melodia.forEach((n, i) => nota(a[n] * (i > 3 ? 4 : 2), inicio + i * paso, paso * 1.6, 'square', 0.05));
-      [0, 4].forEach((i) => nota(70, inicio + i * paso, 0.15, 'sine', 0.5));
+    const envio = ctx.createGain();
+    envio.gain.value = 0.35;
+    g.connect(envio);
+    envio.connect(eco);
+    const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const t0 = ctx.currentTime + 0.05, negra = 60 / 112, compas = negra * 4;
+    const acordes = [[48, 60, 64, 67, 71], [45, 57, 60, 64, 67], [41, 57, 60, 65, 69], [43, 59, 62, 67, 69]];
+    const tema = [[76, 79, 83, 79], [76, 72, 76, 81], [77, 81, 84, 81], [79, 83, 81, 74]];
+    for (let c = 0; c < 8; c++) {
+      const a = acordes[c % 4], t = t0 + c * compas;
+      // colchón de cuerdas: dos ondas un poco desafinadas por nota
+      a.slice(1).forEach((m, i) => [-7, 7].forEach((d) => voz(hz(m), hz(m), compas * 1.05, 0.035, { t, tipo: 'sawtooth', desafinar: d, corte: 1300, ataque: 0.35, destino: g, lado: (i - 1.5) * 0.35 })));
+      // bajo
+      [0, 1.5, 2, 3.5].forEach((p) => voz(hz(a[0]), hz(a[0]), negra * 0.7, 0.22, { t: t + p * negra, tipo: 'triangle', corte: 500, destino: g }));
+      // batería suave
+      for (let p = 0; p < 4; p++) {
+        voz(130, 45, 0.22, 0.4, { t: t + p * negra, destino: g });
+        soplo(0.05, 8000, 9000, 0.05, { t: t + (p + 0.5) * negra, filtro: 'highpass', destino: g });
+        if (p % 2) soplo(0.17, 2200, 1200, 0.16, { t: t + p * negra, filtro: 'bandpass', destino: g });
+      }
+      // arpegio y melodía con campanas
+      for (let n = 0; n < 8; n++) {
+        const f = hz(a[1 + (n % 4)] + 12);
+        voz(f, f, negra * 0.5, 0.045, { t: t + n * negra / 2, destino: g, lado: n % 2 ? 0.5 : -0.5 });
+      }
+      if (c > 1) tema[c % 4].forEach((m, n) => campana(hz(m), negra * 1.4, 0.09, { t: t + n * negra, destino: g, sala: 0 }));
     }
   };
 
@@ -131,20 +211,39 @@
   let motor = null;
   function rugir(velocidad) {
     if (velocidad === null || !listo()) {
-      if (motor) { motor.o.stop(); motor = null; }
+      if (motor) { motor.fuentes.forEach((f) => f.stop()); motor = null; }
       return;
     }
     if (!motor) {
-      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      o.type = 'sawtooth';
-      f.type = 'lowpass';
-      f.frequency.value = 420;
-      g.gain.value = 0.07;
-      o.connect(f); f.connect(g); g.connect(salida);
-      o.start();
-      motor = { o };
+      const filtro = ctx.createBiquadFilter(), g = ctx.createGain();
+      filtro.type = 'lowpass';
+      g.gain.value = 0.09;
+      filtro.connect(g);
+      g.connect(salida);
+      // tres voces (grave, media y quinta) más el ruido del aire
+      const ondas = [[1, 'sawtooth', 0.5], [0.5, 'triangle', 1], [1.51, 'sawtooth', 0.18]].map(([mult, tipo, vol]) => {
+        const o = ctx.createOscillator(), v = ctx.createGain();
+        o.type = tipo;
+        v.gain.value = vol;
+        o.connect(v);
+        v.connect(filtro);
+        o.start();
+        return { o, mult };
+      });
+      const aire = ctx.createBufferSource(), paso = ctx.createBiquadFilter(), va = ctx.createGain();
+      aire.buffer = ruidoBuf;
+      aire.loop = true;
+      paso.type = 'bandpass';
+      va.gain.value = 0;
+      aire.connect(paso); paso.connect(va); va.connect(salida);
+      aire.start();
+      motor = { ondas, filtro, paso, va, fuentes: [...ondas.map((x) => x.o), aire] };
     }
-    motor.o.frequency.setTargetAtTime(45 + velocidad * 130, ctx.currentTime, 0.08);
+    const t = ctx.currentTime;
+    motor.ondas.forEach((x) => x.o.frequency.setTargetAtTime((48 + velocidad * 115) * x.mult, t, 0.1));
+    motor.filtro.frequency.setTargetAtTime(260 + velocidad * 900, t, 0.1);
+    motor.paso.frequency.setTargetAtTime(500 + velocidad * 1200, t, 0.1);
+    motor.va.gain.setTargetAtTime(Math.min(0.06, velocidad * 0.05), t, 0.1);
   }
 
   // ---------- Escuchar lo que pasa en el juego ----------
