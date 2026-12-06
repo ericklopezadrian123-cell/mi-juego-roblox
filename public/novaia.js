@@ -15,8 +15,23 @@
   const limpio = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¿?¡!.,;:"()]/g, ' ').replace(/\s+/g, ' ').trim();
   const azar = (l) => l[Math.floor(Math.random() * l.length)];
   const num = (n) => (typeof conComas === 'function' ? conComas(n) : String(n));
+  // ---------- Filtro de groserías (no aprende ni repite malas palabras) ----------
+  const MALAS = new Set(('puta puto putas putos putazo pvta pvto ptas mierda carajo verga vergas pendejo pendeja pendejos cabron cabrona cabrones chingar chinga chingada chingado coño cono culo culos joder jodete jodido marica maricon maricones malparido malparida gonorrea hijueputa hijueputas hdp hp concha conchatumadre boludo boluda pelotudo zorra imbecil cagar cagada cagado mamon mamada mamabicho follar polla pija pinche ctm ptm csm fuck fucking fucker shit shitty bitch bitches asshole dick dicks cunt nigger nigga niggas faggot fag retard retarded whore slut bastard pussy cock porn porno sexo violar violacion nazi hitler suicidate matate').split(' '));
+  function malo(texto) {
+    const base = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/0/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/4|@/g, 'a').replace(/5|\$/g, 's').replace(/7/g, 't').replace(/8/g, 'b');
+    const trozos = base.split(/[^a-zñ]+/).filter(Boolean), fichas = [];
+    let letras = '';
+    trozos.forEach((x) => { if (x.length === 1) letras += x; else { if (letras) fichas.push(letras); letras = ''; fichas.push(x); } });
+    if (letras) fichas.push(letras);          // "p u t a" -> "puta"
+    const frase = trozos.join('');
+    if (/hijo?de?puta|hijadeputa|tumadre|tuputamadre/.test(frase)) return true;
+    return fichas.some((f) => MALAS.has(f) || MALAS.has(f.replace(/(.)\1+/g, '$1')) || MALAS.has(f.replace(/s$/, '')));
+  }
+  const EDUCADA = ['Prefiero que hablemos con respeto. 🙏 Esas palabras no las uso ni las aprendo.', 'Ey, sin groserías por favor. 😅 Pregúntame otra cosa.', 'No puedo aprender ni repetir eso. Dime algo bonito. 💚'];
+
   let nombreUsuario = '';
-  let memoria = leer('sb_novaia_mem', []);   // lo que le enseñas: [{p, r}]
+  let memoria = leer('sb_novaia_mem', []).filter((m) => m && typeof m.p === 'string' && typeof m.r === 'string' && !malo(m.p + ' ' + m.r));   // lo que le enseñas: [{p, r}]
   const COLORES = { rojo: 0xef4444, azul: 0x3b82f6, verde: 0x22c55e, amarillo: 0xfacc15, morado: 0xa855f7, rosa: 0xec4899, naranja: 0xf97316, blanco: 0xf8fafc, negro: 0x1f2937, celeste: 0x22d3ee, dorado: 0xfbbf24 };
 
   const CHISTES = [
@@ -245,10 +260,12 @@
   function pensar(texto) {
     const t = limpio(texto);
     if (!t) return '¿Sí? Dime en qué te ayudo.';
+    if (malo(texto)) return azar(EDUCADA);
     // enseñarle
     const ap = texto.match(/aprende\s*:?\s*(.+?)\s*[=→>]+\s*(.+)/i);
     if (ap) {
       const p = limpio(ap[1]), r = ap[2].trim().slice(0, 200);
+      if (/https?:|www\.|\.com\b|\.net\b|@\w/i.test(ap[0])) return 'No guardo enlaces ni correos. 🔒';
       if (p.length < 3) return 'La pregunta es muy corta, dame al menos 3 letras.';
       memoria = memoria.filter((m) => m.p !== p);
       memoria.push({ p, r });
@@ -258,10 +275,10 @@
     }
     if (/\b(olvida todo|borra tu memoria|olvida lo que te ensene)\b/.test(t)) { memoria = []; guardar('sb_novaia_mem', '[]'); return 'Listo, olvidé todo lo que me enseñaste. 🧽'; }
     const me = t.match(/\b(?:me llamo|mi nombre es|soy) ([a-z0-9_]{2,15})\b/);
-    if (me && !/ia$/.test(me[1])) { nombreUsuario = me[1]; return '¡Mucho gusto, ' + nombreUsuario + '! Lo recordaré mientras juegues. 😊'; }
+    if (me && !/ia$/.test(me[1]) && !malo(me[1])) { nombreUsuario = me[1]; return '¡Mucho gusto, ' + nombreUsuario + '! Lo recordaré mientras juegues. 😊'; }
     if (/\bcomo me llamo\b|\bcual es mi nombre\b/.test(t)) return nombreUsuario ? 'Te llamas ' + nombreUsuario + '.' : 'Eres ' + (playerProfile && playerProfile.name || 'Jugador') + ' en el juego.';
     // lo aprendido
-    for (const m of memoria) if (t.includes(m.p)) return m.r;
+    for (const m of memoria) if (t.includes(m.p) && !malo(m.r)) return m.r;
     // órdenes al cuerpo
     const o = obedecer(t);
     if (o) return o;
@@ -281,6 +298,9 @@
     const dado = t.match(/\bdado\b(?: de (\d+))?/);
     if (dado) return '🎲 Salió ' + (1 + Math.floor(Math.random() * Math.min(1000, Math.max(2, +dado[1] || 6)))) + '.';
     if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|ey|que tal|saludos|holi|alo)\b/.test(t)) return azar(['Hola, ¿en qué te puedo ayudar?', '¡Hola! 😊 ¿Qué necesitas?', 'Aquí estoy. ¿En qué te ayudo?']);
+    // algo desconocido: pide que se lo expliquen (y solo lo guarda si se lo enseñan sin groserías)
+    const des = t.replace(/['\u2018\u2019]/g, '').match(/^(?:que es|que son|que significa|quien es|quien fue) (?:un |una |el |la |los |las )?(.{2,30})$/);
+    if (des && !(window.novaSaber && window.novaSaber(t))) return 'No sé qué es "' + des[1] + '", ¿me explicas? Dime: nova aprende: ' + des[1] + ' = lo que significa. 🧠';
     // cultura general básica
     if (window.novaSaber) { const r = window.novaSaber(t); if (r) return r; }
     // mejor tema por puntaje
@@ -298,6 +318,7 @@
   function decir(texto) {
     const cont = $('messages');
     if (!cont) return;
+    if (malo(texto)) texto = 'Prefiero no decir eso. 🙏';
     const l = document.createElement('div');
     const s = document.createElement('strong');
     s.style.color = '#22ff66';
