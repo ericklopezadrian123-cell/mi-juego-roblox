@@ -215,6 +215,7 @@
         }
         vestir(a);
         muneco.rotation.y = giro;
+        if (window.animarMuneco) window.animarMuneco(muneco, a);
         const d = 7.2;
         camara.position.set(0, 1.85 + Math.sin(inclinacion) * d, Math.cos(inclinacion) * d);
         camara.lookAt(0, 1.85, 0);
@@ -241,7 +242,7 @@
     texto.textContent = probando
       ? 'Probando: ' + probando.name + (ownedItemIds.includes(probando.id) ? '' : probando.plus ? ' (⭐ exclusivo de Nova Plus)' : ' (' + conComas(probando.price) + ' Rotbux)')
       : 'Desliza para girar. Toca un artículo para probártelo.';
-    return { eq: puesto, colores: customColors };
+    return { eq: puesto, colores: customColors, catalogo: true };
   });
   caja.querySelectorAll('[data-giro]').forEach((b) => (b.onclick = () => visor.girar(Number(b.dataset.giro))));
   document.getElementById('probadorReset').onclick = visor.frente;

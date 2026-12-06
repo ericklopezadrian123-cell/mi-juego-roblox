@@ -238,14 +238,14 @@
         myData.z = Math.max(-LIMITE, Math.min(LIMITE, myData.z));
         myAvatar.position.x = myData.x; myAvatar.position.z = myData.z;
       }
-      myAvatar.rotation.x = ko ? -Math.PI / 2 : 0;
+      if (ko || !myAvatar.userData.posando) myAvatar.rotation.x = ko ? -Math.PI / 2 : 0;
       posar(myAvatar, bloqueando ? { bloqueo: true, hasta: Infinity } : poses.yo, ahora);
       const otros = window.mpOthers || {};
       for (const id in otros) {
         const av = otros[id].av;
         const vida = typeof vidas[id] === 'number' ? vidas[id] : 100;
         barraRival(av, vida);
-        av.rotation.x = vida === 0 ? -Math.PI / 2 : 0;
+        if (vida === 0 || !av.userData.posando) av.rotation.x = vida === 0 ? -Math.PI / 2 : 0;
         posar(av, poses[id], ahora);
       }
     }

@@ -3,6 +3,9 @@
 // Necesita las variables UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN.
 const crypto = require('crypto');
 const PRECIOS = require('./precios');
+// los emotes y packs de animación se generan solos: su precio va por el tipo
+const precioDe = (id) => PRECIOS[id] || (/^emo_\d+_\d+$/.test(id) && !/^emo_[0-2]_0$/.test(id) ? 500
+  : /^anim_\d+_\d+_\d+$/.test(id) ? 1500 : 0);
 const DUENO = 'jordin'; // nunca se banea solo y es quien puede quitar baneos
 const BOLSA_INICIAL = 100, BOLSA_MAXIMA = 600, BOLSA_POR_MINUTO = 12; // Rotbux que se pueden ganar jugando
 
@@ -52,12 +55,13 @@ function limpiarProgreso(p) {
   return {
     rotbux: num(p.rotbux, 1e9),
     puntos: num(p.puntos, 1e9),
-    items: Array.isArray(p.items) ? [...new Set(p.items.filter((i) => idOk(i) && !PLUS_ITEMS.includes(i)))].slice(0, 1000) : [],
+    items: Array.isArray(p.items) ? [...new Set(p.items.filter((i) => idOk(i) && !PLUS_ITEMS.includes(i)))].slice(0, 3000) : [],
     eq: {
       HAT: idOk(eq.HAT) ? eq.HAT : 'hat_none',
       SHIRT: idOk(eq.SHIRT) ? eq.SHIRT : 'shirt_basic',
       SHOES: idOk(eq.SHOES) ? eq.SHOES : 'shoes_none',
-      GEAR: idOk(eq.GEAR) ? eq.GEAR : 'gear_none'
+      GEAR: idOk(eq.GEAR) ? eq.GEAR : 'gear_none',
+      ANIM: idOk(eq.ANIM) ? eq.ANIM : 'anim_none'
     },
     colores: {
       skin: colorOk(c.skin, '#fde047'),
@@ -87,7 +91,7 @@ const MAX_SOLICITUDES = 100;
 module.exports = function montarCuentas(app, express, db = crearBase(), presencia = {}) {
   const visto = new Map(); // última vez que cada cuenta habló con el servidor
   app.set('trust proxy', 1);
-  const json = express.json({ limit: '40kb' });
+  const json = express.json({ limit: '150kb' });
 
   function ruta(nombre, fn) {
     app.post('/api/' + nombre, json, async (req, res) => {
@@ -131,7 +135,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
   async function revisar(id, crudo, l) {
     const p = limpiarProgreso(crudo);
     const plus = await esPlus(id);
-    const costo = (i) => (plus && i.startsWith('pase_') ? Math.round(PRECIOS[i] * 0.75) : PRECIOS[i] || 0);
+    const costo = (i) => (plus && i.startsWith('pase_') ? Math.round(precioDe(i) * 0.75) : precioDe(i));
     const nuevos = p.items.filter((i) => !l.comprados.includes(i));
     const precio = nuevos.reduce((suma, i) => suma + costo(i), 0);
     const alcanza = precio <= l.tope + Math.floor(l.bolsa);
@@ -205,7 +209,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     if (demasiados('reg:' + req.ip, 10)) return error(429, 'Demasiados intentos. Espera unos minutos');
     const sal = crypto.randomBytes(16).toString('hex');
     const inicial = limpiarProgreso(b.progreso);
-    Object.assign(inicial, { rotbux: 0, puntos: 0, items: inicial.items.filter((i) => !PRECIOS[i]) });
+    Object.assign(inicial, { rotbux: 0, puntos: 0, items: inicial.items.filter((i) => !precioDe(i)) });
     const cuenta = {
       usuario: d.usuario, sal,
       hash: (await scrypt(d.clave, sal)).toString('hex'),
@@ -597,7 +601,7 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     const progreso = limpiarProgreso(cuenta.progreso);
     const eq = progreso.eq;
     if (!plus) {
-      const base = { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_none', GEAR: 'gear_none' };
+      const base = { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_none', GEAR: 'gear_none', ANIM: 'anim_none' };
       Object.keys(base).forEach((k) => { if (PLUS_ITEMS.includes(eq[k])) eq[k] = base[k]; });
     }
     const out = {

@@ -126,7 +126,7 @@ function cleanColor(color, fallback) {
 }
 
 function cleanEq(eq) {
-  const out = { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_none', GEAR: 'gear_none' };
+  const out = { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_none', GEAR: 'gear_none', ANIM: 'anim_none' };
   if (eq && typeof eq === 'object') {
     for (const k of Object.keys(out)) {
       const v = eq[k];
@@ -263,6 +263,15 @@ io.on('connection', (socket) => {
     if (!p || typeof id !== 'string' || !/^auto_[a-z]{1,16}$/.test(id)) return;
     p.coche = id;
     socket.to(roomId).emit('coche', { id: socket.id, coche: id });
+  });
+
+  // ---------- Emotes ----------
+  socket.on('emote', (id) => {
+    const roomId = socket.data.room;
+    if (!roomId || typeof id !== 'string' || !/^emo_\d{1,2}_\d{1,2}$/.test(id)) return;
+    if (Date.now() - (socket.data.emote || 0) < 800) return;
+    socket.data.emote = Date.now();
+    socket.to(roomId).emit('emote', { id: socket.id, emote: id });
   });
 
   // ---------- Stands (Pls Donate): cada jugador ocupa un lugar libre ----------
