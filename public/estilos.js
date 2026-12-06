@@ -78,6 +78,7 @@
     caja(x - 6, y + 5, z, 1, 10, 1, 0xf59e0b);
     caja(x + 6, y + 5, z, 1, 10, 1, 0xf59e0b);
     caja(x, y + 10, z, 14, 2, 1, 0x22c55e, true);
+    J.meta = { x, y: y + 1, z };
     return () => { if (cerca(x, z, 6.5, y)) ganar(); };
   }
   const color = (i) => J.th.cols[((i % J.th.cols.length) + J.th.cols.length) % J.th.cols.length];

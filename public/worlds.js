@@ -117,7 +117,8 @@
   const occ = [];          // zonas ocupadas, para no encimar objetos
   const animated = [];
   const checkpoints = [];
-  const world = { active: false, killY: -1e9 };
+  const world = { active: false, killY: -1e9, meta: null };
+  window.mundos.world = world;
 
   function addCollider(x, y, z, w, h, d) {
     extra.push({ minX: x - w / 2, maxX: x + w / 2, minY: y, maxY: y + h, minZ: z - d / 2, maxZ: z + d / 2 });
@@ -379,6 +380,7 @@
       }
     }
     const ex = Math.sin((n + off) * 0.62) * 22, ey = 1.4 + n * 0.9 + 0.5;
+    world.meta = { x: ex, y: ey + 2.2, z: zEnd };
     createBlock(ex, ey, zEnd, 30, 2, 30, 0xfbbf24);
     arch(ex, ey + 1, zEnd + 10, 0xf59e0b);
     for (let k = 0; k < 5; k++) createCoin(ex + (k - 2) * 5, ey + 2.6, zEnd);
@@ -433,7 +435,7 @@
         const ang = j * Math.PI / 4 + Math.sin(i * 0.9 + j) * 0.12, x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
         createBlock(x, top - 0.6, z, s, 1.2, s, i === rings - 1 ? 0xfbbf24 : th.cols[(i + j) % th.cols.length]);
         createCoin(x, top + 1.8, z);
-        if (i === rings - 1 && j === 0) { arch(x, top, z - 9, 0xf59e0b); createCoin(x, top + 4.5, z); }
+        if (i === rings - 1 && j === 0) { arch(x, top, z - 9, 0xf59e0b); createCoin(x, top + 4.5, z); world.meta = { x, y: top + 1.2, z }; }
       }
     }
     for (let i = 0, t = 0; i < 40 && t < 200; t++) {
@@ -542,6 +544,7 @@
       open(x, y).forEach(([nx, ny]) => { if (dist[nx + ',' + ny] === undefined) { dist[nx + ',' + ny] = dist[x + ',' + y] + 1; q.push([nx, ny]); } });
     }
     const gx = far[0] * cs, gz = far[1] * cs;
+    world.meta = { x: gx, y: 1, z: gz };
     createBlock(gx, 0.15, gz, 12, 0.3, 12, 0xfbbf24);
     const beacon = bx(1.2, 40, 1.2, 0xfbbf24, gx, 20, gz, 0xb45309);
     scene.add(beacon); propsObjects.push(beacon);
@@ -572,6 +575,7 @@
       clearMapObjects();
       extra.length = 0; occ.length = 0; animated.length = 0; checkpoints.length = 0;
       world.killY = -1e9;
+      world.meta = null;
       const th = THEMES[g.theme], R = mulberry(g.seed);
       const C = { R, th, g, pick: (a) => a[Math.floor(R() * a.length)], rnd: (a, b) => a + R() * (b - a) };
       scene.background = new THREE.Color(th.sky);

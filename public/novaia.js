@@ -39,7 +39,7 @@
   // Cada tema: palabras que lo activan y su respuesta (texto o función).
   const SABER = [
     { k: ['quien eres', 'que eres', 'como te llamas', 'tu nombre', 'quien te creo', 'quien te hizo', 'eres una ia'], r: () => 'Soy Nova IA, un asistente hecho desde cero para Nova Blox. No uso servicios de internet: pienso con reglas y con lo que sé del juego. 🤖' },
-    { k: ['que puedes hacer', 'ayuda', 'ayudame', 'comandos', 'que sabes', 'para que sirves'], r: () => 'Puedo: 💬 responder dudas del juego, 🧮 calcular (ej: "nova cuanto es 12 por 7"), 🕒 decir la hora, 😄 contar chistes, 🎮 recomendarte un juego, 📚 aprender (di: "nova aprende: pregunta = respuesta") y obedecer: sígueme, quédate, baila, salta, gira, escóndete, aparece, ponte color rojo. Empieza tus mensajes con "nova".' },
+    { k: ['que puedes hacer', 'ayuda', 'ayudame', 'comandos', 'que sabes', 'para que sirves'], r: () => 'Puedo: 💬 responder dudas del juego, 🧮 calcular (ej: "nova cuanto es 12 por 7"), 🕒 decir la hora, 😄 contar chistes, 🎮 recomendarte un juego, 📚 aprender (di: "nova aprende: pregunta = respuesta") y obedecer: sígueme, quédate, baila, salta, gira, escóndete, aparece, ponte color rojo, y hasta "completa este obby", "ve a la meta" o "junta las monedas" (te lleva ella; esa partida no da recompensas). Empieza tus mensajes con "nova".' },
     { k: ['rotbux', 'monedas', 'dinero', 'ganar plata', 'conseguir rotbux', 'como gano'], r: () => 'Ganas Rotbux 💎 completando la misión de cada juego, con los premios de ganar los minijuegos y recibiendo donaciones en Pls Donate. Los Rotbux solo sirven dentro del juego.' },
     { k: ['nova plus', 'plus', 'insignia', 'estrella'], r: () => 'Nova Plus ⭐ cuesta 500,000 Rotbux (o un código). Da 5 accesorios exclusivos, insignia ⭐ y 25% de descuento en pases. En su pestaña hay "Obtener código" para ganártelo cumpliendo requisitos.' },
     { k: ['codigo', 'canjear', 'obtener codigo'], r: () => 'Para ganar un código de Nova Plus: 50,000 puntos en un mismo juego, 5 misiones, demostrar que no eres robot, tener un amigo y que la cuenta tenga 1 día. El código dura 24 horas y se usa una vez.' },
@@ -78,6 +78,73 @@
       return exp + ' = ' + (Number.isInteger(v) ? num(v) : String(Math.round(v * 10000) / 10000));
     } catch (er) { return null; }
   }
+
+  // ---------- Piloto automático: Nova IA te lleva a la meta ----------
+  // La partida queda "asistida": sin recompensas ni puntos, para que no se pueda usar para farmear.
+  let piloto = null, asistida = false, basePuntos = 0;
+  const meta = () => {
+    const J = window.estilos && window.estilos.partida && window.estilos.partida();
+    if (J && J.meta) return J.meta;
+    const w = window.mundos && window.mundos.world;
+    if (w && w.active && w.meta) return w.meta;
+    return null;
+  };
+  const aviso = () => {
+    if (!asistida) { asistida = true; basePuntos = scoreCount; }
+  };
+  function irA(objetivos, texto) {
+    aviso();
+    piloto = { lista: objetivos, i: 0, monedas: false, texto };
+    estado.modo = 'sigue';
+  }
+  function completar() {
+    if (!inActiveGame) return 'Entra a una experiencia y vuelve a pedírmelo. 🎮';
+    const m = meta();
+    const alto = Math.max(myData.y, m ? m.y : 0) + 22;
+    if (m) {
+      irA([{ x: myData.x, y: alto, z: myData.z }, { x: m.x, y: alto, z: m.z }, { x: m.x, y: m.y, z: m.z }]);
+      return '¡Agárrate! 🚀 Te llevo a la meta. (Partida asistida: no da Rotbux ni puntos.)';
+    }
+    if (gModeCurrent === 'egg' && typeof eggObj !== 'undefined' && eggObj && eggBaseZone) {
+      irA([{ x: myData.x, y: 14, z: myData.z }, { x: eggObj.position.x, y: 14, z: eggObj.position.z }, { x: eggBaseZone.x, y: 14, z: eggBaseZone.z }, { x: eggBaseZone.x, y: 2, z: eggBaseZone.z }]);
+      return 'Voy por el huevo y lo llevo a la base. 🥚 (Partida asistida: sin recompensas.)';
+    }
+    if (gModeCurrent === 'obby') {
+      irA([{ x: myData.x, y: 31, z: myData.z }]);
+      return 'Subimos a la cima. 🗼 (Partida asistida: sin recompensas.)';
+    }
+    if (coinsList.some((c) => !c.collected)) return juntarMonedas();
+    return 'Este juego no tiene una meta que yo pueda alcanzar por ti (se gana con reglas especiales). Te acompaño y te doy ánimos. 💪 Pídeme "junta las monedas" si hay monedas.';
+  }
+  function juntarMonedas() {
+    if (!inActiveGame) return 'Entra a una experiencia y vuelve a pedírmelo. 🎮';
+    if (!coinsList.some((c) => !c.collected)) return 'No veo monedas por recoger aquí. 🪙';
+    aviso();
+    piloto = { lista: [], i: 0, monedas: true };
+    estado.modo = 'sigue';
+    return 'A juntar monedas. 🪙 (Partida asistida: sin recompensas ni puntos.)';
+  }
+  function pilotar(dt) {
+    if (!piloto || !inActiveGame || isPaused || activeCar) return;
+    let o = null;
+    if (piloto.monedas) {
+      let d = 1e9;
+      coinsList.forEach((c) => { if (!c.collected) { const q = c.mesh.position, k = Math.hypot(q.x - myData.x, q.y - myData.y, q.z - myData.z); if (k < d) { d = k; o = { x: q.x, y: q.y - 0.8, z: q.z }; } } });
+      if (!o) { piloto = null; decir('Terminé: ya no quedan monedas. 🪙'); return; }
+    } else {
+      o = piloto.lista[piloto.i];
+      if (!o) { piloto = null; decir('¡Listo, llegamos! ✅'); return; }
+    }
+    const dx = o.x - myData.x, dy = o.y - myData.y, dz = o.z - myData.z, d = Math.hypot(dx, dy, dz);
+    if (d < 1.2 && !piloto.monedas) { myData.x = o.x; myData.y = o.y; myData.z = o.z; piloto.i++; return; }
+    const paso = Math.min(d, 60 * dt);
+    if (d > 0) { myData.x += dx / d * paso; myData.y += dy / d * paso; myData.z += dz / d * paso; }
+    myData.vy = 0;
+    if (Math.hypot(dx, dz) > 0.5) myData.ry = Math.atan2(dx, dz);
+  }
+  let ultimo = performance.now();
+  const completarAntes = window.completeQuestIfReady;
+  window.completeQuestIfReady = function (p) { if (asistida) return; return completarAntes(p); };
 
   // ---------- Cuerpo ----------
   let cuerpo = null, estado = { modo: 'sigue', x: 0, z: 0, accion: null, hasta: 0, oculta: false, color: 0x22ff66 };
@@ -118,6 +185,9 @@
 
   const dibujar = renderer.render.bind(renderer);
   renderer.render = function (sc, cam) {
+    const ahora = performance.now(), dtp = Math.min(0.1, (ahora - ultimo) / 1000);
+    ultimo = ahora;
+    if (asistida) { pilotar(dtp); scoreCount = basePuntos; }
     if (cuerpo && sc === scene) {
       const t = performance.now() / 1000, u = cuerpo.userData;
       cuerpo.visible = !estado.oculta;
@@ -152,6 +222,12 @@
   function accion(tipo, seg) { estado.accion = tipo; estado.hasta = performance.now() / 1000 + seg; estado.oculta = false; }
   function obedecer(t) {
     const hay = (...p) => p.some((x) => new RegExp('\\b' + x + '\\b').test(t));
+    if (piloto && hay('cancela', 'cancelar', 'para', 'detente', 'basta', 'stop', 'alto', 'quedate', 'suelta me', 'sueltame')) { piloto = null; return 'Piloto automático apagado. Tú tienes el control. 🎮'; }
+    if (/\b(completa|completar|completame|termina|terminar|terminame|pasa|pasar|pasame|gana|ganar|ganame|resuelve|resolver|supera|superar|haz|hazme)\b.*\b(obby|juego|mapa|nivel|laberinto|torre|experiencia|esto|partida|lava|huevo|carrera|parkour|todo)\b/.test(t)
+      || /\b(ve|llevame|lleva|vamos|ir|ayudame a llegar|llegar)\b.*\b(meta|final|fin|salida|cima|llegada|bandera|arriba)\b/.test(t)
+      || /\bayudame a (ganar|pasar|terminar|completar|salir)\b/.test(t)) return completar();
+    if (/\b(junta|juntame|recoge|recogeme|agarra|coge|consigue)\b.*\b(monedas|coins)\b/.test(t)) return juntarMonedas();
+    if (/\bdonde (esta|queda|es) (la )?(meta|salida|final)\b/.test(t)) { const m = meta(); return m ? 'La meta está a unos ' + Math.round(Math.hypot(m.x - myData.x, m.z - myData.z)) + ' pasos' + (m.y > myData.y + 3 ? ' y ' + Math.round(m.y - myData.y) + ' de altura' : '') + '. 🏁' : 'En este juego no hay una meta fija; el objetivo está en la misión de arriba. 🎯'; }
     const sinCuerpo = () => (cuerpo ? '' : ' (Mi cuerpo aparece cuando estás dentro de una experiencia.)');
     if (hay('sigueme', 'sigue me', 'ven', 'ven aqui', 'acompaname', 'vente')) { estado.modo = 'sigue'; estado.oculta = false; return azar(['¡Voy contigo! 🚀', 'Te sigo, jefe.']) + sinCuerpo(); }
     if (hay('quedate', 'espera', 'alto', 'parate', 'detente', 'quieta', 'quieto')) { estado.modo = 'quieta'; estado.x = cuerpo ? cuerpo.position.x : 0; estado.z = cuerpo ? cuerpo.position.z : 0; return 'Aquí me quedo. Dime "sígueme" cuando quieras. ✋' + sinCuerpo(); }
@@ -286,6 +362,7 @@
         <li>🧮 Calcula, cuenta chistes, da datos y te recomienda juegos</li>
         <li>🎮 Conoce el juego: Rotbux, Nova Plus, emotes, controles, donaciones…</li>
         <li>🫡 Obedece: sígueme, quédate, baila, salta, gira, escóndete, ponte color rojo</li>
+        <li>🚀 <b>nova completa este obby</b>, <b>nova ve a la meta</b>, <b>nova junta las monedas</b>: te lleva ella (la partida queda asistida, sin recompensas)</li>
         <li>🧠 Aprende: <b>nova aprende: pregunta = respuesta</b></li>
       </ul>
       <p style="font-size:.8rem;opacity:.8">Nota: es un asistente de reglas (no un modelo gigante). Solo tú ves sus respuestas y su cuerpo.</p>
@@ -357,9 +434,10 @@
   window.loadGameMap = function (id) {
     cargarAntes(id);
     estado.modo = 'sigue'; estado.accion = null; estado.oculta = false;
+    piloto = null; asistida = false;
     ponerCuerpo();
     if (cuerpo) setTimeout(() => decir('Hola, ¿en qué te puedo ayudar? (escribe "nova" y tu mensaje)'), 1200);
   };
-  $('leaveGameBtn').addEventListener('click', quitarCuerpo);
+  $('leaveGameBtn').addEventListener('click', () => { quitarCuerpo(); piloto = null; asistida = false; });
   window.novaIA = { pensar, tiene: () => tiene(), cuerpo: () => cuerpo, estado };
 })();
