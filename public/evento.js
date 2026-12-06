@@ -108,3 +108,89 @@ reconectando▮</div>
     });
   }, 70);
 })();
+
+// ---------- El glitch se come todo el fondo del menú (menos el Catálogo Avatar) ----------
+(function () {
+  'use strict';
+  const menu = document.getElementById('hubMenu');
+  const catalogo = document.getElementById('avatarsPanel');
+  if (!menu || !catalogo) return;
+  const azar = (n) => Math.floor(Math.random() * n);
+  const G = 'body.ev-todo';
+
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    ${G} #hubMenu{background:#020b05;color:#d9ffe3;isolation:isolate}
+    #evFondo{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+    ${G} #evFondo{display:block}
+    #evFondo canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
+    #evFondo .rejilla{position:absolute;inset:0;background:linear-gradient(rgba(34,255,102,.13) 1px,transparent 1px) 0 0/100% 34px,linear-gradient(90deg,rgba(34,255,102,.13) 1px,transparent 1px) 0 0/34px 100%}
+    #evFondo i{position:absolute;display:block;border:1px solid #3dff7f;background:rgba(34,255,102,.12);box-shadow:0 0 10px #22ff66;animation:evFlota 5s ease-in-out infinite}
+    #evFondo s{position:absolute;display:block;height:3px;background:#22ff66;opacity:0;animation:evBarra 3.4s infinite steps(1)}
+    ${G} .topbar,${G} .sidebar{background:rgba(2,22,9,.88);border-color:#22ff66;box-shadow:0 0 14px rgba(34,255,102,.45)}
+    ${G} .brand,${G} .section-title,${G} .user-badge,${G} #hubMenu h3,${G} #hubMenu h4{color:#eafff0;text-shadow:2px 0 #00c9a7,-2px 0 #4d7c0f,0 0 10px #22ff66}
+    ${G} .brand{animation:evRoto 2.6s infinite steps(1)}
+    ${G} .search-wrap input,${G} #hubMenu select{background:#031c0a;border-color:#22ff66;color:#d9ffe3}
+    ${G} .nav-btn{color:#a9ffc2;border:1px dashed rgba(34,255,102,.4);font-family:'Courier New',monospace}
+    ${G} .nav-btn:hover{background:#063016}
+    ${G} .nav-btn.active{background:#22ff66;color:#012b0c;box-shadow:0 0 14px #22ff66}
+    ${G} .pill{background:#031c0a;border-color:#1a8f3d;color:#b9ffcd}
+    ${G} .pill.active{background:#22ff66;border-color:#22ff66;color:#012b0c}
+    ${G} .game-card{background:#04170a;border-color:#22ff66;box-shadow:0 0 10px rgba(34,255,102,.35);position:relative}
+    ${G} .game-card::before,${G} .game-card::after{content:'';position:absolute;width:12px;height:12px;border:3px solid #7dffa4;z-index:2;pointer-events:none}
+    ${G} .game-card::before{top:0;left:0;border-right:0;border-bottom:0}
+    ${G} .game-card::after{bottom:0;right:0;border-left:0;border-top:0}
+    ${G} .game-name,${G} .setting-item label{color:#eafff0}
+    ${G} .game-meta{color:#6dff98}
+    ${G} #settingsPanel{background:rgba(4,23,10,.92);border-color:#22ff66;box-shadow:0 0 14px rgba(34,255,102,.35)}
+    ${G} .setting-item{border-color:#0f5a28}
+    ${G} #friendsPanel h2,${G} #friendsPanel p{color:#d9ffe3}
+    ${G} .am-fila,${G} #buscarAmigo input{background:#04170a;border:1px solid #1a8f3d;color:#d9ffe3}
+    ${G} #plusCaja{background:linear-gradient(135deg,#022c11,#065f26);border:2px solid #22ff66;box-shadow:0 0 18px rgba(34,255,102,.45)}
+    ${G} #codigoPlus{background:#031c0a;color:#d9ffe3}
+    ${G} .gd-card{background:#04170a;color:#d9ffe3;border:2px solid #22ff66;box-shadow:0 0 26px rgba(34,255,102,.6)}
+    ${G} .gd-sec{background:#062611}
+    ${G} .gd-sec h4,${G} .gd-sec p,${G} .gd-meta{color:#d9ffe3}
+  `;
+  document.head.appendChild(estilo);
+
+  const fondo = document.createElement('div');
+  fondo.id = 'evFondo';
+  fondo.innerHTML = '<canvas></canvas><div class="rejilla"></div>';
+  for (let i = 0; i < 24; i++) {
+    const c = document.createElement('i');
+    const lado = 6 + azar(22);
+    c.style.cssText = `width:${lado}px;height:${lado}px;left:${azar(97)}%;top:${azar(95)}%;animation-delay:-${azar(50) / 10}s`;
+    fondo.appendChild(c);
+  }
+  for (let i = 0; i < 16; i++) {
+    const b = document.createElement('s');
+    b.style.cssText = `width:${30 + azar(140)}px;left:${azar(90)}%;top:${azar(98)}%;animation-delay:-${azar(34) / 10}s`;
+    fondo.appendChild(b);
+  }
+  menu.appendChild(fondo);
+
+  const revisar = () => document.body.classList.toggle('ev-todo', catalogo.style.display !== 'block');
+  new MutationObserver(revisar).observe(catalogo, { attributes: true, attributeFilter: ['style'] });
+  revisar();
+
+  const lienzo = fondo.querySelector('canvas');
+  const ctx = lienzo.getContext('2d');
+  let gotas = [];
+  setInterval(() => {
+    if (!fondo.offsetParent || document.hidden) return;
+    const w = fondo.clientWidth, h = fondo.clientHeight;
+    if (lienzo.width !== w || lienzo.height !== h) {
+      lienzo.width = w; lienzo.height = h;
+      gotas = Array.from({ length: Math.ceil(w / 22) }, () => azar(h / 16));
+    }
+    ctx.fillStyle = 'rgba(2,11,5,.2)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.font = 'bold 14px monospace';
+    gotas.forEach((y, i) => {
+      ctx.fillStyle = azar(14) ? '#16a34a' : '#c8ffd8';
+      ctx.fillText('01X#<>ΞΔ'[azar(8)], i * 22, y * 16);
+      gotas[i] = y * 16 > h && !azar(12) ? 0 : y + 1;
+    });
+  }, 110);
+})();
