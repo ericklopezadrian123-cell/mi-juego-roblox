@@ -90,6 +90,7 @@
     }
 
     const title = esc(g.title);
+    const letra = Math.min(20, Math.floor(620 / g.title.length)); // los nombres largos van más pequeños
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220" viewBox="0 0 400 220">
       <defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="${g.c1}"/><stop offset="100%" stop-color="${g.c2}"/>
@@ -97,14 +98,19 @@
       <rect width="400" height="220" fill="url(#g)"/>
       ${art}
       <rect x="14" y="14" width="104" height="24" rx="12" fill="rgba(0,0,0,0.5)"/>
+      ${g.icono ? `<text x="372" y="40" font-size="28" text-anchor="middle">${g.icono}</text>` : ''}
       <text x="66" y="31" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${esc(g.cat)}</text>
-      <text x="17" y="205" fill="#000000" opacity="0.6" font-family="sans-serif" font-size="20" font-weight="900">${title}</text>
-      <text x="16" y="204" fill="#ffffff" font-family="sans-serif" font-size="20" font-weight="900">${title}</text>
+      <text x="17" y="205" fill="#000000" opacity="0.6" font-family="sans-serif" font-size="${letra}" font-weight="900">${title}</text>
+      <text x="16" y="204" fill="#ffffff" font-family="sans-serif" font-size="${letra}" font-weight="900">${title}</text>
     </svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
-  GAMES_CATALOG.forEach((g) => { g.cover = makeCover(g); });
+  // la miniatura se dibuja la primera vez que se necesita (son más de mil juegos)
+  GAMES_CATALOG.forEach((g) => {
+    let hecha = null;
+    Object.defineProperty(g, 'cover', { configurable: true, enumerable: true, get: () => hecha || (hecha = makeCover(g)), set: (v) => (hecha = v) });
+  });
 
   // ---------- Ventana de detalle ----------
   const style = document.createElement('style');
@@ -164,14 +170,25 @@
     const f = filterText.trim().toLowerCase();
     const filtered = GAMES_CATALOG.filter((g) => {
       const okText = g.title.toLowerCase().includes(f) || g.cat.toLowerCase().includes(f);
-      const okCat = category === 'TODOS' || g.cat === category;
+      const okCat = category === 'TODOS' || (category === 'NUEVAS' ? !!g.mod : g.cat === category);
       return okText && okCat;
     });
 
     const hd = document.getElementById('gamesHeading');
     if (hd) hd.textContent = 'Experiencias Destacadas (' + filtered.length + ')';
 
-    filtered.forEach((game) => {
+    // se muestran de 60 en 60 para que no se trabe
+    let mas = document.getElementById('masJuegos');
+    if (!mas) {
+      mas = document.createElement('button');
+      mas.type = 'button';
+      mas.id = 'masJuegos';
+      mas.style.cssText = 'display:block;margin:18px auto;border:0;border-radius:12px;padding:13px 26px;font-weight:900;color:#fff;background:#2563eb;cursor:pointer';
+      grid.after(mas);
+    }
+    let puestos = 0;
+    const poner = () => {
+    filtered.slice(puestos, puestos + 60).forEach((game) => {
       const c = document.createElement('div');
       c.className = 'game-card';
       c.innerHTML = `
@@ -190,5 +207,11 @@
       c.querySelector('.play-game-btn').onclick = () => loadGameMap(game.id);
       grid.appendChild(c);
     });
+    puestos += 60;
+    mas.style.display = filtered.length > puestos ? 'block' : 'none';
+    mas.textContent = 'Ver más experiencias (' + (filtered.length - puestos) + ')';
+    };
+    mas.onclick = poner;
+    poner();
   };
 })();

@@ -80,6 +80,62 @@
       }
     }
   }
+  // ---------- 20 temas más ----------
+  // [clave, "de ...", descripción, cielo, suelo, muros, árbol, nubes, colores, color1, color2, acento]
+  [
+    ['oceano', 'del Océano', 'un fondo marino con corales', 0x0369a1, '#fde68a', 0x164e63, 'crystal', false, [0x06b6d4, 0xfb7185, 0xfbbf24, 0x34d399, 0xa78bfa], '#0369a1', '#083344', '#67e8f9'],
+    ['otono', 'del Otoño', 'un bosque de hojas naranjas', 0xfed7aa, '#d97706', 0x7c2d12, 'round', true, [0xea580c, 0xb45309, 0xdc2626, 0xfacc15, 0x78350f], '#c2410c', '#7c2d12', '#fde047'],
+    ['cerezo', 'del Cerezo', 'jardines rosados con cerezos en flor', 0xfce7f3, '#86efac', 0x9d174d, 'candy', true, [0xf9a8d4, 0xf472b6, 0xffffff, 0xfb7185, 0xc084fc], '#f472b6', '#9d174d', '#ffffff'],
+    ['pantano', 'del Pantano', 'un pantano misterioso', 0x65a30d, '#3f6212', 0x1a2e05, 'dead', false, [0x4d7c0f, 0x84cc16, 0x713f12, 0x365314, 0xa3e635], '#4d7c0f', '#1a2e05', '#d9f99d'],
+    ['luna', 'de la Luna', 'la superficie de la luna', 0x020617, '#9ca3af', 0x475569, 'crystal', false, [0xe2e8f0, 0x94a3b8, 0x38bdf8, 0xfacc15, 0x64748b], '#475569', '#020617', '#e2e8f0'],
+    ['marte', 'de Marte', 'el planeta rojo', 0xfca5a5, '#b45309', 0x7c2d12, 'cactus', false, [0xdc2626, 0xf97316, 0x92400e, 0xfbbf24, 0xe2e8f0], '#b91c1c', '#431407', '#fdba74'],
+    ['juguetes', 'de los Juguetes', 'un cuarto de juguetes gigantes', 0xbfdbfe, '#fbbf24', 0x2563eb, 'candy', true, [0xef4444, 0x3b82f6, 0x22c55e, 0xfacc15, 0xf97316], '#2563eb', '#dc2626', '#facc15'],
+    ['chocolate', 'del Chocolate', 'un reino de chocolate', 0xfde7c7, '#78350f', 0x451a03, 'candy', true, [0x92400e, 0xfde68a, 0x451a03, 0xf9a8d4, 0xffffff], '#92400e', '#451a03', '#fde68a'],
+    ['esmeralda', 'de Esmeralda', 'tierras de piedra verde brillante', 0xa7f3d0, '#10b981', 0x065f46, 'crystal', true, [0x34d399, 0x059669, 0xa7f3d0, 0xfacc15, 0x047857], '#059669', '#022c22', '#a7f3d0'],
+    ['rubi', 'de Rubí', 'tierras de cristal rojo', 0xfecdd3, '#9f1239', 0x4c0519, 'crystal', false, [0xe11d48, 0xfb7185, 0xbe123c, 0xfbbf24, 0xffffff], '#e11d48', '#4c0519', '#fecdd3'],
+    ['oro', 'de Oro', 'una tierra bañada en oro', 0xfef3c7, '#eab308', 0xa16207, 'palm', true, [0xfacc15, 0xca8a04, 0xfef08a, 0xffffff, 0xf59e0b], '#ca8a04', '#713f12', '#fef9c3'],
+    ['medianoche', 'de Medianoche', 'una noche azul y tranquila', 0x172554, '#1e3a8a', 0x1e1b4b, 'pine', false, [0x3b82f6, 0x818cf8, 0xfacc15, 0x22d3ee, 0x6366f1], '#1d4ed8', '#0b1120', '#93c5fd'],
+    ['arcoiris', 'del Arcoíris', 'un mundo de siete colores', 0x7dd3fc, '#a3e635', 0x7c3aed, 'candy', true, [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0xa855f7], '#ef4444', '#7c3aed', '#facc15'],
+    ['hongos', 'de los Hongos', 'un bosque de hongos gigantes', 0xc4b5fd, '#65a30d', 0x5b21b6, 'candy', true, [0xdc2626, 0xffffff, 0xa855f7, 0xf59e0b, 0x84cc16], '#7c3aed', '#365314', '#fef08a'],
+    ['egipto', 'de Egipto', 'ruinas antiguas entre dunas', 0xfde68a, '#eab308', 0x92400e, 'palm', true, [0xd97706, 0x0e7490, 0xfde047, 0xb45309, 0x1e3a8a], '#d97706', '#78350f', '#fef08a'],
+    ['jurasico', 'Jurásico', 'una isla prehistórica', 0xbbf7d0, '#4d7c0f', 0x3f6212, 'palm', true, [0x65a30d, 0x92400e, 0xea580c, 0x166534, 0xfacc15], '#4d7c0f', '#422006', '#fde047'],
+    ['fantasma', 'Fantasma', 'un lugar encantado con niebla', 0x334155, '#475569', 0x0f172a, 'dead', false, [0xe2e8f0, 0xa855f7, 0x4ade80, 0x64748b, 0xf97316], '#475569', '#0f172a', '#a7f3d0'],
+    ['atardecer', 'del Atardecer', 'un cielo naranja al caer el sol', 0xfdba74, '#fb923c', 0x9a3412, 'palm', true, [0xf97316, 0xec4899, 0x8b5cf6, 0xfacc15, 0xef4444], '#f97316', '#7e22ce', '#fef08a'],
+    ['aurora', 'de la Aurora', 'hielo bajo la aurora boreal', 0x064e3b, '#e2e8f0', 0x134e4a, 'pine', false, [0x34d399, 0x22d3ee, 0xa78bfa, 0xf472b6, 0xffffff], '#0f766e', '#312e81', '#6ee7b7'],
+    ['robot', 'de los Robots', 'una fábrica de robots', 0x94a3b8, '#64748b', 0x1f2937, 'neon', false, [0x94a3b8, 0xfacc15, 0xef4444, 0x38bdf8, 0x334155], '#475569', '#111827', '#facc15']
+  ].forEach(([k, of, d, sky, ground, wall, tree, clouds, cols, c1, c2, acc]) => {
+    THEMES[k] = { k, of, d, sky, ground, wall, tree, clouds, cols, c1, c2, acc, accent: parseInt(acc.slice(1), 16), rock: wall };
+  });
+
+  // ---------- experiencias nuevas: tipo de juego + tema + desafío ----------
+  // [clave, nombre, icono, explicación]
+  const MODS = [
+    ['tramp', 'Trampolines', '🦘', 'Pisa los trampolines rosados para salir volando.'],
+    ['turbo', 'Súper Turbo', '⚡', 'Las pistas amarillas te lanzan a toda velocidad.'],
+    ['giga', 'Edición Colosal', '🗿', 'Un mapa mucho más grande con cubos gigantes girando.'],
+    ['tesoro', 'Gran Tesoro', '💰', 'Busca los cofres repletos de monedas.'],
+    ['portal', 'Portales', '🌀', 'Entra en un portal para aparecer en su pareja.'],
+    ['lluvia', 'Lluvia de Monedas', '🌧️', 'Caen monedas del cielo cerca de ti.'],
+    ['lunar', 'Gravedad Lunar', '🌙', 'Saltas altísimo y caes despacio.']
+  ];
+  const NOMBRES = { city: 'Metrópolis', obby: 'Escalada', egg: 'Robo del Huevo', lava: 'Suelo Ardiente', arena: 'Reino de Torres', maze: 'Dédalo' };
+  const nuevas = [];
+  TYPES.forEach((T) => Object.keys(THEMES).forEach((k) => MODS.forEach(([m, nombre, icono, que]) => {
+    // en un laberinto los saltos altos harían trampa
+    if (T.k === 'maze' && (m === 'tramp' || m === 'lunar')) return;
+    const th = THEMES[k], id = 'n_' + T.k + '_' + k + '_' + m, seed = hash(id);
+    nuevas.push({
+      id, title: NOMBRES[T.k] + ' ' + th.of + ': ' + nombre, cat: T.cat, mode: T.mode, type: T.k, theme: k, mod: m, icono,
+      scale: m === 'giga' ? 1.6 : 1.3 + (seed % 3) * 0.07, gen: true, baseId: T.base, c1: th.c1, c2: th.c2, acc: th.acc,
+      sky: th.sky, ground: th.ground, seed, rating: 'NUEVO · ' + (88 + (seed % 11)) + '% · ' + T.cat,
+      desc: T.blurb + ' Ambientado en ' + th.d + '. ' + que
+    });
+  })));
+  nuevas.sort((a, b) => hash(a.title) - hash(b.title));
+  list.push(...nuevas.slice(0, 1238));
+  const MOD_TEXTO = {};
+  MODS.forEach(([m, nombre, icono, que]) => (MOD_TEXTO[m] = icono + ' ' + que));
+
   GAMES_CATALOG.length = 0;
   list.forEach((g) => GAMES_CATALOG.push(g));
 
@@ -527,6 +583,132 @@
 
   const BUILDERS = { city: bCity, obby: bObby, egg: bEgg, lava: bLava, arena: bArena, maze: bMaze };
 
+  // ---------- desafíos de las experiencias nuevas ----------
+  const pads = [];   // { tipo, x, y, z, r, destino }
+  const efecto = { mod: null, turbo: 0, espera: 0, lluvia: 0, caidas: 0 };
+
+  // sitios donde poner cosas: encima de plataformas o en el suelo libre
+  function sitios(C, cuantos) {
+    const tipo = C.g.type, out = [];
+    if (tipo === 'obby' || tipo === 'lava') {
+      const moviles = new Set(movingPlatforms.map((m) => m.plat));
+      const firmes = platforms.filter((p) => {
+        const w = p.maxX - p.minX, h = p.maxY - p.minY;
+        return !p.isLava && !moviles.has(p) && h < 2.5 && w >= 5 && w <= 17 && p.maxY > 1.5;
+      });
+      const salto = Math.max(1, Math.floor(firmes.length / cuantos));
+      for (let i = 2; i < firmes.length && out.length < cuantos; i += salto) {
+        const p = firmes[i];
+        out.push({ x: (p.minX + p.maxX) / 2, y: p.maxY, z: (p.minZ + p.maxZ) / 2 });
+      }
+      return out;
+    }
+    if (tipo === 'maze') {
+      const N = 13 + Math.round((C.g.scale - 1) / 0.15) * 2;
+      for (let i = 0; out.length < cuantos && i < 60; i++) {
+        const x = Math.floor(C.R() * N) * 18, z = Math.floor(C.R() * N) * 18;
+        if (x + z > 20) out.push({ x, y: 0, z });
+      }
+      return out;
+    }
+    for (let i = 0; out.length < cuantos && i < 400; i++) {
+      const x = C.rnd(-120, 120), z = C.rnd(-120, 120);
+      if (Math.hypot(x, z) < 18 || !freeSpot(x, z, 5)) continue;
+      out.push({ x, y: 0, z });
+      occ.push({ x, z, r: 5 });
+    }
+    return out;
+  }
+
+  function disco(x, y, z, color, radio) {
+    const g = new THREE.Group();
+    g.add(bx(radio * 2, 0.3, radio * 2, 0x111827, 0, 0.15, 0), bx(radio * 1.6, 0.4, radio * 1.6, color, 0, 0.25, 0, dim(color)));
+    addProp(g, x, y, z, null);
+    return g;
+  }
+
+  function desafio(C) {
+    const m = C.g.mod;
+    efecto.mod = m;
+    efecto.turbo = efecto.espera = efecto.lluvia = efecto.caidas = 0;
+    if (m === 'tramp') {
+      sitios(C, 14).forEach((p) => { disco(p.x, p.y, p.z, 0xec4899, 2.2); pads.push({ tipo: 'tramp', x: p.x, y: p.y, z: p.z, r: 2.4 }); });
+    } else if (m === 'turbo') {
+      sitios(C, 16).forEach((p) => {
+        const g = disco(p.x, p.y, p.z, 0xfacc15, 2.2);
+        [-1, 0, 1].forEach((i) => g.add(bx(2.6, 0.1, 0.4, 0x111827, 0, 0.5, i * 1.1)));
+        pads.push({ tipo: 'turbo', x: p.x, y: p.y, z: p.z, r: 2.4 });
+      });
+    } else if (m === 'tesoro') {
+      sitios(C, 8).forEach((p) => {
+        const g = new THREE.Group();
+        g.add(bx(2.6, 1.4, 1.8, 0x92400e, 0, 0.7, 0), bx(2.8, 0.5, 2, 0xfacc15, 0, 1.6, 0, 0xb45309), bx(0.5, 0.6, 0.2, 0xfde047, 0, 1.1, 1));
+        addProp(g, p.x, p.y, p.z, null);
+        for (let k = 0; k < 6; k++) createCoin(p.x + Math.cos(k * 1.047) * 2.4, p.y + 1.5, p.z + Math.sin(k * 1.047) * 2.4);
+      });
+    } else if (m === 'portal') {
+      const s = sitios(C, 8);
+      for (let i = 0; i + 1 < s.length; i += 2) {
+        const color = [0x22d3ee, 0xf472b6, 0xa3e635, 0xfacc15][(i / 2) % 4];
+        [[s[i], s[i + 1]], [s[i + 1], s[i]]].forEach(([a, b]) => {
+          const aro = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.35, 8, 24), M(color, color));
+          aro.position.set(a.x, a.y + 2.4, a.z);
+          scene.add(aro); propsObjects.push(aro);
+          animated.push({ o: aro, type: 'spin', s: 0.04 });
+          pads.push({ tipo: 'portal', x: a.x, y: a.y, z: a.z, r: 1.8, destino: b });
+        });
+      }
+    } else if (m === 'giga') {
+      for (let i = 0; i < 18; i++) {
+        const t = C.rnd(6, 16), a = i * 0.7, r = C.rnd(60, 190);
+        const cubo = bx(t, t, t, C.pick(C.th.cols), Math.cos(a) * r, C.rnd(30, 75), Math.sin(a) * r);
+        scene.add(cubo); propsObjects.push(cubo);
+        animated.push({ o: cubo, type: 'spin', s: C.rnd(0.004, 0.02) });
+      }
+    }
+  }
+
+  let antesDesafio = performance.now();
+  (function mover() {
+    requestAnimationFrame(mover);
+    const ahora = performance.now();
+    const pasos = Math.min(4, (ahora - antesDesafio) / (1000 / 60));
+    antesDesafio = ahora;
+    if (!world.active || !inActiveGame || isPaused || activeCar || !efecto.mod) return;
+    if (efecto.mod === 'lunar' && !myData.onGround) myData.vy += 0.007 * pasos;
+    // sin pasar de esta velocidad de caída no se atraviesan las plataformas
+    if (myData.vy < -0.55) myData.vy = -0.55;
+    efecto.espera -= pasos;
+    for (const p of pads) {
+      if (Math.abs(myData.y - p.y) > 1.2 || Math.hypot(myData.x - p.x, myData.z - p.z) > p.r) continue;
+      if (p.tipo === 'tramp' && myData.vy <= 0.05) {
+        myData.vy = 0.7; myData.onGround = false;
+        if (window.sonar) window.sonar('salto');
+      } else if (p.tipo === 'turbo') {
+        if (efecto.turbo <= 0 && window.sonar) window.sonar('dash');
+        efecto.turbo = 75;
+      } else if (p.tipo === 'portal' && efecto.espera <= 0) {
+        efecto.espera = 120;
+        myData.x = p.destino.x + 2.2; myData.z = p.destino.z; myData.y = p.destino.y + 0.5; myData.vy = 0;
+        if (window.sonar) window.sonar('compra');
+        break;
+      }
+    }
+    if (efecto.turbo > 0) {
+      efecto.turbo -= pasos;
+      myData.x += Math.sin(myData.ry) * 0.28 * pasos;
+      myData.z += Math.cos(myData.ry) * 0.28 * pasos;
+    }
+    if (efecto.mod === 'lluvia') {
+      efecto.lluvia += pasos;
+      if (efecto.lluvia > 100 && efecto.caidas < 60) {
+        efecto.lluvia = 0;
+        efecto.caidas++;
+        createCoin(myData.x + Math.sin(efecto.caidas * 2.4) * 7, myData.y + 1.5, myData.z + Math.cos(efecto.caidas * 2.4) * 7);
+      }
+    }
+  })();
+
   // ---------- cargar una experiencia ----------
   const origLoad = window.loadGameMap;
   function loadBase(base) {
@@ -535,6 +717,8 @@
   }
   window.loadGameMap = function (id) {
     const g = GAMES_CATALOG.find((x) => x.id === id);
+    pads.length = 0;
+    efecto.mod = null;
     if (!g || !g.gen) return origLoad(id);
     const base = ORIGINALS.find((o) => o.id === g.baseId);
     loadBase(base);            // prepara HUD, misión, personaje, etc.
@@ -549,6 +733,7 @@
       fog.color = new THREE.Color(th.sky);
       fog.near = 180; fog.far = 820;
       BUILDERS[g.type](C);
+      if (g.mod) desafio(C);
       checkpointPos = { x: 0, y: 2, z: 0 };
       coinsCount = 0;
       respawnPlayer();
@@ -556,7 +741,7 @@
       camPitch = g.type === 'maze' ? 0.75 : 0.35;
       if (g.type === 'maze') camDistance = 10;
       document.getElementById('pauseGameTitle').textContent = g.title;
-      document.getElementById('hudMission').textContent = MISSION[g.type];
+      document.getElementById('hudMission').textContent = MISSION[g.type] + (g.mod ? ' · ' + MOD_TEXTO[g.mod] : '');
       updateHudStats();
       world.active = true;
     } catch (e) {
@@ -566,7 +751,7 @@
     }
   };
 
-  document.getElementById('leaveGameBtn').addEventListener('click', () => { world.active = false; });
+  document.getElementById('leaveGameBtn').addEventListener('click', () => { world.active = false; efecto.mod = null; });
 
   // ---------- colisiones: ya no se atraviesan paredes, casas ni árboles ----------
   function fixCollisions() {
@@ -642,6 +827,17 @@
       renderGamesList(document.getElementById('gameSearch').value, selectedCategory);
     };
     pills.appendChild(p);
+    const n = p.cloneNode();
+    n.dataset.cat = 'NUEVAS';
+    n.className = 'pill';
+    n.textContent = '✨ Nuevas';
+    n.onclick = () => {
+      document.querySelectorAll('#categoryPills .pill').forEach((x) => x.classList.remove('active'));
+      n.classList.add('active');
+      selectedCategory = 'NUEVAS';
+      renderGamesList(document.getElementById('gameSearch').value, selectedCategory);
+    };
+    pills.insertBefore(n, pills.children[1]);
   }
 
   // ---------- controles táctiles más grandes ----------
@@ -663,5 +859,5 @@
     }`;
   document.head.appendChild(st);
 
-  if (window.__WORLDS_TEST__) window.__WORLDS_TEST__.api = { extra, world, checkpoints, THEMES };
+  if (window.__WORLDS_TEST__) window.__WORLDS_TEST__.api = { extra, world, checkpoints, THEMES, pads };
 })();
