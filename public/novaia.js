@@ -42,8 +42,8 @@
 
   // Cada tema: palabras que lo activan y su respuesta (texto o función).
   const SABER = [
-    { k: ['quien eres', 'que eres', 'como te llamas', 'tu nombre', 'quien te creo', 'quien te hizo', 'eres una ia'], r: () => 'Soy Nova IA, un asistente hecho desde cero para Nova Blox. No uso servicios de internet: pienso con reglas y con lo que sé del juego. 🤖' },
-    { k: ['que puedes hacer', 'ayuda', 'ayudame', 'comandos', 'que sabes', 'para que sirves'], r: () => 'Puedo: 💬 responder dudas del juego, 🧮 calcular (ej: "nova cuanto es 12 por 7"), 🕒 decir la hora, 😄 contar chistes, 🎮 recomendarte un juego, 📚 aprender (di: "nova aprende: pregunta = respuesta") y obedecer: sígueme, quédate, baila, salta, gira, escóndete, aparece, ponte color rojo, y hasta "completa este obby", "ve a la meta" o "junta las monedas" (te lleva ella; esa partida no da recompensas). Empieza tus mensajes con "nova".' },
+    { k: ['quien eres', 'que eres', 'como te llamas', 'tu nombre', 'quien te creo', 'quien te hizo', 'eres una ia'], r: () => 'Soy Nova IA, un asistente hecho desde cero para Nova Blox. No soy una IA de empresa: me programaron desde cero, pienso con reglas y sé buscar en Wikipedia. 🤖' },
+    { k: ['que puedes hacer', 'ayuda', 'ayudame', 'comandos', 'que sabes', 'para que sirves'], r: () => 'Puedo: 💬 responder dudas del juego, 🧮 calcular (ej: "nova cuanto es 12 por 7"), 🕒 decir la hora, 😄 contar chistes, 🎮 recomendarte un juego, 🔎 buscar en Wikipedia ("nova busca Messi" o cualquier pregunta; luego "nova dime más"), 📚 aprender (di: "nova aprende: pregunta = respuesta") y obedecer: sígueme, quédate, baila, salta, gira, escóndete, aparece, ponte color rojo, y hasta "completa este obby", "ve a la meta" o "junta las monedas" (te lleva ella; esa partida no da recompensas). Empieza tus mensajes con "nova".' },
     { k: ['rotbux', 'monedas', 'dinero', 'ganar plata', 'conseguir rotbux', 'como gano'], r: () => 'Ganas Rotbux 💎 completando la misión de cada juego, con los premios de ganar los minijuegos y recibiendo donaciones en Pls Donate. Los Rotbux solo sirven dentro del juego.' },
     { k: ['nova plus', 'plus', 'insignia', 'estrella'], r: () => 'Nova Plus ⭐ cuesta 500,000 Rotbux (o un código). Da 5 accesorios exclusivos, insignia ⭐ y 25% de descuento en pases. En su pestaña hay "Obtener código" para ganártelo cumpliendo requisitos.' },
     { k: ['codigo', 'canjear', 'obtener codigo'], r: () => 'Para ganar un código de Nova Plus: 50,000 puntos en un mismo juego, 5 misiones, demostrar que no eres robot, tener un amigo y que la cuenta tenga 1 día. El código dura 24 horas y se usa una vez.' },
@@ -246,9 +246,57 @@
     return null;
   }
 
+  let pend = null, tema = null;   // búsqueda pendiente en Wikipedia / último tema consultado
+  let vocab = null;
+  function vocabulario() {
+    if (vocab) return vocab;
+    vocab = new Set(('completa termina ayuda ayudame baila salta gira saluda escondete aparece sigueme quedate chiste dato curiosidad hora fecha dado moneda saldo recomienda recomiendame juego experiencia aprende olvida hola buenas buenos tardes noches gracias capital planeta planetas moneda monedas rotbux emote emotes catalogo amigos amigo codigo plus color wikipedia busca investiga explicame cuentame hablame informacion significa').split(' '));
+    SABER.forEach((x) => x.k.forEach((k) => k.split(' ').forEach((w) => { if (w.length >= 4) vocab.add(w); })));
+    return vocab;
+  }
+  function temaSaber(t) {
+    let mejor = null, punt = 0;
+    SABER.forEach((s) => {
+      let p = 0;
+      s.k.forEach((k) => { if ((' ' + t + ' ').includes(' ' + k + ' ')) p += k.split(' ').length + 1; });
+      if (p > punt) { punt = p; mejor = s; }
+    });
+    return mejor;
+  }
+  function resumir(w, desde) {
+    const f = w.frases; let out = '', i = desde;
+    while (i < f.length && out.length < 260) { out += (out ? ' ' : '') + f[i]; i++; if (i - desde >= 2) break; }
+    return { texto: out.slice(0, 380), sig: i };
+  }
+  // pensar() devuelve la respuesta rápida; si hay que buscar en Wikipedia, responder() sigue después
+  function responder(texto, salida) {
+    pend = null;
+    const r = pensar(texto);
+    const p = pend; pend = null;
+    if (!p) { salida(r); return; }
+    if (!window.novaWiki || !navigator.onLine) { salida(r); return; }
+    if (p.mas) {
+      if (!tema) { salida(r); return; }
+      if (tema.sig >= tema.w.frases.length) { salida('Eso es todo lo que sé sobre "' + tema.w.titulo + '". Pregúntame otra cosa. 📖'); return; }
+      const x = resumir(tema.w, tema.sig); tema.sig = x.sig; salida('📖 ' + x.texto); return;
+    }
+    salida('🔎 Buscando "' + p.q + '" en Wikipedia…');
+    window.novaWiki(p.q).then((w) => {
+      if (w.estado === 'ok') {
+        tema = { w, sig: 0 };
+        const x = resumir(w, 0); tema.sig = x.sig;
+        salida('📖 ' + w.titulo + (w.lang === 'en' ? ' (en inglés)' : '') + ': ' + x.texto + (tema.sig < w.frases.length ? ' — di "nova dime más" para seguir.' : ''));
+      } else if (w.estado === 'vago') salida('Hay varias cosas llamadas "' + w.titulo + '". Sé más específico y lo busco. 🤔');
+      else if (w.estado === 'bloqueado') salida('Ese tema no lo puedo mostrar aquí. 🙏');
+      else if (w.estado === 'espera') salida('Voy muy rápido, espera un segundito y pregúntame otra vez. ⏳');
+      else salida(p.vacio || 'No encontré eso en Wikipedia. Puedes enseñarme: "nova aprende: pregunta = respuesta".');
+    });
+  }
+
   function pensar(texto) {
-    const t = limpio(texto);
-    if (!t) return '¿Sí? Dime en qué te ayudo.';
+    const t0 = window.novaEntender ? window.novaEntender(limpio(texto)) : limpio(texto);
+    const t = window.novaCorregir ? window.novaCorregir(t0, vocabulario()) : t0;
+    if (!t0) return /[a-z]/i.test(texto) ? '😄 ¡Jajaja! Cuéntame, ¿en qué te ayudo?' : '¿Sí? Dime en qué te ayudo.';
     if (malo(texto)) return azar(EDUCADA);
     // enseñarle
     const ap = texto.match(/aprende\s*:?\s*(.+?)\s*[=→>]+\s*(.+)/i);
@@ -267,7 +315,12 @@
     if (me && !/ia$/.test(me[1]) && !malo(me[1])) { nombreUsuario = me[1]; return '¡Mucho gusto, ' + nombreUsuario + '! Lo recordaré mientras juegues. 😊'; }
     if (/\bcomo me llamo\b|\bcual es mi nombre\b/.test(t)) return nombreUsuario ? 'Te llamas ' + nombreUsuario + '.' : 'Eres ' + (playerProfile && playerProfile.name || 'Jugador') + ' en el juego.';
     // lo aprendido
-    for (const m of memoria) if (t.includes(m.p) && !malo(m.r)) return m.r;
+    for (const m of memoria) if ((t.includes(m.p) || t0.includes(m.p)) && !malo(m.r)) return m.r;
+    // seguir con el tema anterior
+    if (/^(dime mas|mas|sigue|continua|y que mas|cuentame mas|sigue contando|algo mas)\b/.test(t0) && tema) { pend = { mas: true }; return 'Aún no he buscado nada. Pregúntame algo primero.'; }
+    // buscar en Wikipedia a propósito
+    const bus = t0.match(/^(?:busca(?:me)?|investiga|averigua|wikipedia|googlea|define|definicion de|significado de|informacion (?:de|sobre)|cuentame (?:de|sobre|algo de|algo sobre)|hablame (?:de|sobre)|explicame (?:que es )?(?:de |sobre )?)\s*(?:en wikipedia |en internet |en la wiki |en la web )?(?:sobre |acerca de |de |del |la |el |los |las |un |una )?(.{2,60})$/);
+    if (bus) { pend = { q: bus[1].trim() }; return 'No pude buscar eso ahora. Revisa tu internet. 🌐'; }
     // órdenes al cuerpo
     const o = obedecer(t);
     if (o) return o;
@@ -289,17 +342,14 @@
     if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|ey|que tal|saludos|holi|alo)\b/.test(t)) return azar(['Hola, ¿en qué te puedo ayudar?', '¡Hola! 😊 ¿Qué necesitas?', 'Aquí estoy. ¿En qué te ayudo?']);
     // algo desconocido: pide que se lo expliquen (y solo lo guarda si se lo enseñan sin groserías)
     const des = t.replace(/['\u2018\u2019]/g, '').match(/^(?:que es|que son|que significa|quien es|quien fue) (?:un |una |el |la |los |las )?(.{2,30})$/);
-    if (des && !(window.novaSaber && window.novaSaber(t))) return 'No sé qué es "' + des[1] + '", ¿me explicas? Dime: nova aprende: ' + des[1] + ' = lo que significa. 🧠';
+    if (des && !(window.novaSaber && window.novaSaber(t)) && !(window.novaMas && window.novaMas(t)) && !temaSaber(t)) { pend = { q: t0.replace(/^(?:que es|que son|que significa|quien es|quien fue|quienes son)\s+(?:un |una |el |la |los |las )?/, ''), vacio: 'No encontré "' + des[1] + '" en Wikipedia. ¿Me explicas? Dime: nova aprende: ' + des[1] + ' = lo que significa. 🧠' }; return 'No sé qué es "' + des[1] + '", ¿me explicas? Dime: nova aprende: ' + des[1] + ' = lo que significa. 🧠'; }
     // cultura general básica
     if (window.novaSaber) { const r = window.novaSaber(t); if (r) return r; }
     // mejor tema por puntaje
-    let mejor = null, punt = 0;
-    SABER.forEach((s) => {
-      let p = 0;
-      s.k.forEach((k) => { if ((' ' + t + ' ').includes(' ' + k + ' ')) p += k.split(' ').length + 1; });
-      if (p > punt) { punt = p; mejor = s; }
-    });
+    const mejor = temaSaber(t);
     if (mejor) return mejor.r();
+    if (window.novaMas) { const m = window.novaMas(t); if (m) return m; }
+    { const q = window.novaConsulta ? window.novaConsulta(t0, texto) : ''; if (q) pend = { q }; }
     return azar(['No entendí del todo 🤔. Escribe "nova ayuda" para ver lo que sé hacer.', 'Eso aún no lo sé. Puedes enseñarme: "nova aprende: pregunta = respuesta".', 'Hmm, no tengo respuesta para eso. Prueba con "nova ayuda".']);
   }
 
@@ -327,7 +377,7 @@
     const txt = entrada.value.trim();
     const r = antes ? antes.call(this, e) : undefined;
     const m = txt.match(/^(?:@?nova\s?ia|@?nova)\b[\s,:]*(.*)$/i);
-    if (m && tiene() && activa) setTimeout(() => decir(pensar(m[1])), 350 + Math.random() * 350);
+    if (m && tiene() && activa) setTimeout(() => responder(m[1], decir), 350 + Math.random() * 350);
     else if (m && !tiene()) setTimeout(() => decir('Aún no me tienes. Cómprame en la pestaña "🤖 Nova IA" del menú.'), 400);
     return r;
   };
@@ -424,7 +474,7 @@
     if (!v || !tiene()) return;
     $('iaTexto').value = '';
     linea(playerProfile ? playerProfile.name : 'Tú', v, false);
-    linea('NovaIA', pensar(v.replace(/^@?nova\s?ia\b[\s,:]*|^@?nova\b[\s,:]*/i, '')), true);
+    responder(v.replace(/^@?nova\s?ia\b[\s,:]*|^@?nova\b[\s,:]*/i, ''), (x) => linea('NovaIA', x, true));
   };
   function comprar() {
     if (tiene()) return;
@@ -452,5 +502,5 @@
     if (cuerpo) setTimeout(() => decir('Hola, ¿en qué te puedo ayudar? (escribe "nova" y tu mensaje)'), 1200);
   };
   $('leaveGameBtn').addEventListener('click', () => { quitarCuerpo(); piloto = null; asistida = false; });
-  window.novaIA = { pensar, tiene: () => tiene(), cuerpo: () => cuerpo, estado };
+  window.novaIA = { pensar, responder, tiene: () => tiene(), cuerpo: () => cuerpo, estado };
 })();
