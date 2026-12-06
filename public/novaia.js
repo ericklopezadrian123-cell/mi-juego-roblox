@@ -43,7 +43,7 @@
   // Cada tema: palabras que lo activan y su respuesta (texto o función).
   const SABER = [
     { k: ['quien eres', 'que eres', 'como te llamas', 'tu nombre', 'quien te creo', 'quien te hizo', 'eres una ia'], r: () => 'Soy Nova IA, un asistente hecho desde cero para Nova Blox. No soy una IA de empresa: me programaron desde cero, pienso con reglas y sé buscar en Wikipedia. 🤖' },
-    { k: ['que puedes hacer', 'ayuda', 'ayudame', 'comandos', 'que sabes', 'para que sirves'], r: () => 'Puedo: 💬 responder dudas del juego, 🧮 calcular (ej: "nova cuanto es 12 por 7"), 🕒 decir la hora, 😄 contar chistes, 🎮 recomendarte un juego, 🔎 buscar en Wikipedia ("nova busca Messi" o cualquier pregunta; luego "nova dime más"), 📚 aprender (di: "nova aprende: pregunta = respuesta") y obedecer: sígueme, quédate, baila, salta, gira, escóndete, aparece, ponte color rojo, y hasta "completa este obby", "ve a la meta" o "junta las monedas" (te lleva ella; esa partida no da recompensas). Empieza tus mensajes con "nova".' },
+    { k: ['que puedes hacer', 'ayuda', 'ayudame', 'comandos', 'que sabes', 'para que sirves'], r: () => 'Puedo: 💬 responder dudas del juego, 🧮 calcular (ej: "nova cuanto es 12 por 7"), 🕒 decir la hora, 😄 contar chistes, 🎮 recomendarte un juego, 🎶 poner música ("nova bailemos", "nova pon reggaeton"), 🔎 buscar en Wikipedia ("nova busca Messi" o cualquier pregunta; luego "nova dime más"), 📚 aprender (di: "nova aprende: pregunta = respuesta") y obedecer: sígueme, quédate, baila, salta, gira, escóndete, aparece, ponte color rojo, y hasta "completa este obby", "ve a la meta" o "junta las monedas" (te lleva ella; esa partida no da recompensas). Empieza tus mensajes con "nova".' },
     { k: ['rotbux', 'monedas', 'dinero', 'ganar plata', 'conseguir rotbux', 'como gano'], r: () => 'Ganas Rotbux 💎 completando la misión de cada juego, con los premios de ganar los minijuegos y recibiendo donaciones en Pls Donate. Los Rotbux solo sirven dentro del juego.' },
     { k: ['nova plus', 'plus', 'insignia', 'estrella'], r: () => 'Nova Plus ⭐ cuesta 500,000 Rotbux (o un código). Da 5 accesorios exclusivos, insignia ⭐ y 25% de descuento en pases. En su pestaña hay "Obtener código" para ganártelo cumpliendo requisitos.' },
     { k: ['codigo', 'canjear', 'obtener codigo'], r: () => 'Para ganar un código de Nova Plus: 50,000 puntos en un mismo juego, 5 misiones, demostrar que no eres robot, tener un amigo y que la cuenta tenga 1 día. El código dura 24 horas y se usa una vez.' },
@@ -227,6 +227,19 @@
   function obedecer(t) {
     const hay = (...p) => p.some((x) => new RegExp('\\b' + x + '\\b').test(t));
     if (piloto && hay('cancela', 'cancelar', 'para', 'detente', 'basta', 'stop', 'alto', 'quedate', 'suelta me', 'sueltame')) { piloto = null; return 'Piloto automático apagado. Tú tienes el control. 🎮'; }
+    // música y baile
+    if (/\b(para|apaga|quita|deten|detener|calla|corta|cancela)\b.*\b(musica|cancion|fiesta|rola|baile)\b|^(silencio|sin musica)\b/.test(t)) { if (window.pararCancion) window.pararCancion(); if (estado.accion === 'baila') estado.hasta = 0; return 'Música apagada. 🔇'; }
+    if (/\b(bailemos|bailamos|vamos a bailar|hagamos (una )?fiesta|a bailar todos|quiero bailar|quiero fiesta)\b|^(pon|ponme|ponnos|pone|ponga|toca|tocame|reproduce|dale|suena|quiero escuchar|quiero bailar|quiero musica|activa)\b.*\b(musica|cancion|rola|tema|gasolina|kuduro|cuduro|boda|reggaeton|regueton|reggeton|cumbia|fiesta|perreo|baile)\b|^(musica|fiesta)$/.test(t)) {
+      const nombrada = /\b(gasolina|danza|kuduro|cuduro|mi boda|la boda)\b/.test(t);
+      const clave = /\b(gasolina|reggaeton|regueton|reggeton|perreo|dembow)\b/.test(t) ? 'reggaeton' : /\b(danza|kuduro|cuduro|latin|dance|pop)\b/.test(t) ? 'latin' : /\b(boda|cumbia|casamiento|matrimonio)\b/.test(t) ? 'boda' : azar(['reggaeton', 'latin', 'boda']);
+      const r = window.pistaBaile ? window.pistaBaile(clave) : 'no';
+      if (r === 'mute') return 'Tienes el sonido apagado. Actívalo en Ajustes y pídemelo otra vez. 🔊';
+      if (r === 'toca') return 'Toca la pantalla una vez para que el navegador deje sonar el audio y pídemelo de nuevo. 🔊';
+      if (r !== 'ok') return 'No pude poner música ahora. 🎵';
+      accion('baila', 40);
+      const nom = window.pistas[clave].nombre;
+      return (nombrada ? 'No puedo poner la canción original (tiene derechos de autor y no tengo su audio), pero te pongo una pista de estilo ' + nom + ' hecha por mí. ' : '¡A bailar! Pongo ' + nom + '. ') + '🎶 Di "para la música" para detenerla.' + (cuerpo ? '' : ' (Mi cuerpo aparece cuando estás dentro de una experiencia.)');
+    }
     if (/\b(completa|completar|completame|termina|terminar|terminame|pasa|pasar|pasame|gana|ganar|ganame|resuelve|resolver|supera|superar|haz|hazme)\b.*\b(obby|juego|mapa|nivel|laberinto|torre|experiencia|esto|partida|lava|huevo|carrera|parkour|todo)\b/.test(t)
       || /\b(ve|llevame|lleva|vamos|ir|ayudame a llegar|llegar)\b.*\b(meta|final|fin|salida|cima|llegada|bandera|arriba)\b/.test(t)
       || /\bayudame a (ganar|pasar|terminar|completar|salir)\b/.test(t)) return completar();
@@ -250,7 +263,7 @@
   let vocab = null;
   function vocabulario() {
     if (vocab) return vocab;
-    vocab = new Set(('completa termina ayuda ayudame baila salta gira saluda escondete aparece sigueme quedate chiste dato curiosidad hora fecha dado moneda saldo recomienda recomiendame juego experiencia aprende olvida hola buenas buenos tardes noches gracias capital planeta planetas moneda monedas rotbux emote emotes catalogo amigos amigo codigo plus color wikipedia busca investiga explicame cuentame hablame informacion significa').split(' '));
+    vocab = new Set(('completa termina ayuda ayudame baila salta gira saluda escondete aparece sigueme quedate chiste dato curiosidad hora fecha dado moneda saldo recomienda recomiendame juego experiencia aprende olvida hola buenas buenos tardes noches gracias bailemos musica cancion fiesta gasolina reggaeton kuduro boda cumbia capital planeta planetas moneda monedas rotbux emote emotes catalogo amigos amigo codigo plus color wikipedia busca investiga explicame cuentame hablame informacion significa').split(' '));
     SABER.forEach((x) => x.k.forEach((k) => k.split(' ').forEach((w) => { if (w.length >= 4) vocab.add(w); })));
     return vocab;
   }

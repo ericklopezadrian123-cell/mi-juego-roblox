@@ -207,6 +207,80 @@
     }
   };
 
+  // ---------- Pistas de baile (hechas aquí, no son canciones comerciales) ----------
+  const PISTAS = {
+    reggaeton: { nombre: 'Reggaeton', bpm: 94 },
+    latin: { nombre: 'Latin Dance', bpm: 128 },
+    boda: { nombre: 'Fiesta de Boda', bpm: 96 }
+  };
+  let pistaId = 0;
+  window.pistaBaile = function (clave) {
+    const P = PISTAS[clave];
+    if (!P) return 'no';
+    if (!activado) return 'mute';
+    if (!ctx || ctx.state !== 'running') return 'toca';
+    window.pararCancion();
+    const yo = ++pistaId;
+    const g = (cancion = ctx.createGain());
+    g.gain.value = 0.8;
+    g.connect(salida);
+    const envio = ctx.createGain(); envio.gain.value = 0.25; g.connect(envio); envio.connect(eco);
+    const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const st = 60 / P.bpm / 4;                       // un paso (semicorchea)
+    const bombo = (t, v = 0.55) => voz(150, 42, 0.22, v, { t, destino: g });
+    const caja = (t, v = 0.2) => { soplo(0.14, 3200, 1500, v, { t, filtro: 'bandpass', destino: g }); voz(210, 130, 0.1, v * 0.5, { t, tipo: 'triangle', destino: g }); };
+    const hat = (t, v = 0.05) => soplo(0.04, 9000, 9500, v, { t, filtro: 'highpass', destino: g });
+    const bajo = (t, m, d, v = 0.3, corte = 420) => voz(hz(m), hz(m), d, v, { t, tipo: 'triangle', corte, destino: g });
+    function compas(t0, c) {
+      if (clave === 'reggaeton') {
+        const raiz = [45, 43, 41, 40][c % 4];          // La menor - Sol - Fa - Mi
+        for (let p = 0; p < 16; p++) {
+          const t = t0 + p * st;
+          if (p % 4 === 0) bombo(t);
+          if ([3, 6, 11, 14].includes(p)) caja(t);
+          if (p % 2 === 0) hat(t);
+        }
+        [0, 6, 8, 14].forEach((p, i) => bajo(t0 + p * st, raiz + (i === 3 ? 7 : 0), st * 3, 0.34, 300));
+        const nota = [0, 3, 7, 10, 7, 3];
+        [0, 3, 6, 10, 12].forEach((p, i) => campana(hz(raiz + 24 + nota[(i + c) % nota.length]), st * 3, 0.075, { t: t0 + p * st, destino: g, sala: 0 }));
+      } else if (clave === 'latin') {
+        const raiz = [48, 43, 45, 41][c % 4];          // Do - Sol - La menor - Fa
+        const acorde = [[0, 4, 7], [0, 4, 7], [0, 3, 7], [0, 4, 7]][c % 4];
+        for (let p = 0; p < 16; p++) {
+          const t = t0 + p * st;
+          if (p % 4 === 0) bombo(t, 0.5);
+          if (p === 4 || p === 12) caja(t, 0.17);
+          if (p % 4 === 2) soplo(0.09, 8000, 9000, 0.07, { t, filtro: 'highpass', destino: g });
+          else if (p % 2 === 0) hat(t, 0.025);
+          if (p % 2 === 0) bajo(t, raiz - 12 + (p % 4 === 2 ? 12 : 0), st * 1.6, 0.3, 500);
+        }
+        [0, 3, 6, 10].forEach((p) => acorde.forEach((m, i) => voz(hz(raiz + 12 + m), hz(raiz + 12 + m), st * 2, 0.04, { t: t0 + p * st, tipo: 'sawtooth', corte: 2200, destino: g, lado: (i - 1) * 0.4 })));
+        const mel = [12, 14, 16, 19, 16, 14, 12, 7];
+        mel.forEach((m, i) => { if (i % 2 === 0 || c % 2) campana(hz(raiz + 12 + m), st * 2.5, 0.08, { t: t0 + i * 2 * st, destino: g, sala: 0 }); });
+      } else {
+        const raiz = [43, 48, 50, 43][c % 4];          // Sol - Do - Re - Sol (cumbia)
+        for (let p = 0; p < 16; p++) {
+          const t = t0 + p * st;
+          if (p === 0 || p === 8) bombo(t, 0.5);
+          if (p === 4 || p === 12) caja(t, 0.15);
+          if ([0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15].includes(p)) soplo(0.05, 6000, 7000, 0.045, { t, filtro: 'highpass', destino: g });   // güiro
+        }
+        [0, 4, 8, 12].forEach((p, i) => bajo(t0 + p * st, raiz + (i % 2 ? 7 : 0), st * 3, 0.3, 450));
+        const pent = [0, 2, 4, 7, 9, 12];
+        [0, 2, 4, 6, 8, 10, 12, 14].forEach((p, i) => { const m = raiz + 24 + pent[(i * 2 + c) % pent.length]; voz(hz(m), hz(m), st * 1.8, 0.055, { t: t0 + p * st, tipo: 'sawtooth', corte: 2000, destino: g, ataque: 0.01 }); voz(hz(m), hz(m), st * 1.8, 0.03, { t: t0 + p * st, tipo: 'square', corte: 1500, desafinar: 8, destino: g }); });
+      }
+    }
+    const largo = st * 16;
+    function bloque(k, t) {
+      if (yo !== pistaId || cancion !== g || k > 30) return;
+      for (let c = 0; c < 4; c++) compas(t + c * largo, k * 4 + c);
+      setTimeout(() => bloque(k + 1, t + 4 * largo), Math.max(200, (t + 4 * largo - ctx.currentTime - 1) * 1000));
+    }
+    bloque(0, ctx.currentTime + 0.1);
+    return 'ok';
+  };
+  window.pistas = PISTAS;
+
   // ---------- Motor de los coches ----------
   let motor = null;
   function rugir(velocidad) {
