@@ -69,6 +69,17 @@
     #pdEfectos{position:fixed;inset:0;z-index:13;pointer-events:none;overflow:hidden}
     .pd-destello{position:absolute;inset:0;opacity:0;animation:pdDestello .85s ease-out}
     .pd-aplauso{position:absolute;bottom:-60px;opacity:0;animation:pdSube 2.4s ease-out forwards}
+    .pd-titulo{position:absolute;left:0;right:0;bottom:36%;text-align:center;font-weight:900;color:#fff;animation:pdTitulo 4.6s ease-out forwards;text-shadow:0 3px 0 #000,0 0 18px var(--c)}
+    .pd-titulo small{display:block;font-size:clamp(.9rem,3.5vw,1.3rem)}
+    .pd-titulo b{display:block;font-size:clamp(2rem,9vw,4.4rem);line-height:1.1;color:var(--c);-webkit-text-stroke:1.5px #111}
+    .pd-cine{position:absolute;left:0;right:0;height:8vh;background:#000;animation:pdCine 4.6s ease forwards}
+    .pd-pum{position:absolute;left:50%;top:36%;font-size:clamp(3rem,15vw,7rem);font-weight:900;font-style:italic;color:#fde047;-webkit-text-stroke:3px #7c2d12;white-space:nowrap;animation:pdPum .9s ease-out forwards}
+    .pd-alerta{position:absolute;inset:0;box-shadow:inset 0 0 80px 28px #ef4444;animation:pdAlerta .4s ease-in-out 5 alternate both}
+    .pd-alerta::after{content:'☢ ¡NUKE EN CAMINO! ☢';position:absolute;left:50%;top:30%;transform:translateX(-50%);white-space:nowrap;background:#facc15;color:#111;font-weight:900;font-size:clamp(.9rem,4.5vw,1.6rem);padding:6px 14px;border:3px solid #111;border-radius:6px}
+    @keyframes pdTitulo{0%{transform:scale(3);opacity:0}10%{transform:scale(.92);opacity:1}16%,85%{transform:scale(1);opacity:1}100%{transform:translateY(-30px);opacity:0}}
+    @keyframes pdCine{0%,100%{transform:scaleY(0)}10%,88%{transform:scaleY(1)}}
+    @keyframes pdPum{0%{transform:translate(-50%,0) scale(.2) rotate(-12deg)}35%{transform:translate(-50%,0) scale(1.25) rotate(-7deg)}70%{opacity:1}100%{transform:translate(-50%,0) scale(1) rotate(-7deg);opacity:0}}
+    @keyframes pdAlerta{from{opacity:.25}to{opacity:1}}
     @keyframes pdDestello{15%{opacity:.75}100%{opacity:0}}
     @keyframes pdSube{15%{opacity:1}100%{transform:translateY(-65vh) rotate(20deg);opacity:0}}
     @keyframes pdEntra{from{transform:scale(.4);opacity:0}}
@@ -276,6 +287,95 @@
     }
   }
 
+  function enCapa(clase, html, ms) {
+    const d = document.createElement('div');
+    d.className = clase;
+    if (html) d.innerHTML = html;
+    capa.appendChild(d);
+    setTimeout(() => d.remove(), ms);
+    return d;
+  }
+  // letrero grande de cine: quién donó, a quién y cuánto (el número sube solo)
+  function titulo(d, color) {
+    capa.querySelectorAll('.pd-titulo,.pd-cine').forEach((x) => x.remove());
+    const arriba = enCapa('pd-cine', '', 4600), abajo = enCapa('pd-cine', '', 4600);
+    arriba.style.top = '0';
+    abajo.style.bottom = '0';
+    const t = enCapa('pd-titulo', '<small></small><b></b>', 4600);
+    t.style.setProperty('--c', color);
+    t.querySelector('small').textContent = d.de + ' ➜ ' + d.para;
+    const numero = t.querySelector('b'), inicio = performance.now();
+    const subir = () => {
+      const k = entre((performance.now() - inicio) / 1400);
+      numero.textContent = '💎 ' + conComas(Math.round(d.cantidad * (1 - Math.pow(1 - k, 3))));
+      if (k < 1 && t.isConnected) setTimeout(subir, 40);
+    };
+    subir();
+  }
+  const pum = (texto) => { enCapa('pd-pum', '', 950).textContent = texto; };
+
+  // fuente de monedas que saltan, giran y rebotan
+  function monedas(p, cuantas, espera) {
+    const g = new THREE.Group();
+    const oro = luz(0xfacc15), canto = new THREE.CylinderGeometry(0.55, 0.55, 0.14, 14);
+    const lista = [];
+    for (let i = 0; i < cuantas; i++) lista.push(pieza(g, canto, oro, p.x, -2, p.z));
+    let sono = false;
+    efecto(g, 3.4, espera, (t) => {
+      if (!sono) { sono = true; sonido('moneda'); onda(p, 0xfde047, 0); }
+      oro.opacity = entre((3.4 - t) / 0.6);
+      lista.forEach((m, i) => {
+        const u = t - (i % 12) * 0.07;
+        if (u < 0) return;
+        const a = i * 2.399, v = 2 + (i % 7), sube = 14 + (i % 5) * 2;
+        let y = 0.5 + sube * u - 14 * u * u;
+        if (y < 0.4) { const r = u - sube / 14; y = 0.4 + Math.max(0, 5 * r - 14 * r * r); }
+        m.position.set(p.x + Math.cos(a) * v * u, y, p.z + Math.sin(a) * v * u);
+        m.rotation.x = u * 9 + i;
+        m.rotation.z = u * 5;
+      });
+    });
+  }
+
+  // columna de luz que baja del cielo, con aros que suben
+  function columna(p, color, dur, espera) {
+    const g = new THREE.Group();
+    const fuera = luz(color, 0.28), dentro = luz(0xffffff, 0.6);
+    const a = pieza(g, new THREE.CylinderGeometry(4, 4, 60, 18), fuera, p.x, 30, p.z);
+    const b = pieza(g, new THREE.CylinderGeometry(1.3, 1.3, 60, 12), dentro, p.x, 30, p.z);
+    const aros = [0, 1, 2, 3].map(() => {
+      const aro = pieza(g, new THREE.TorusGeometry(4.6, 0.18, 8, 36), luz(color, 0.9), p.x, 0, p.z);
+      aro.rotation.x = Math.PI / 2;
+      return aro;
+    });
+    efecto(g, dur, espera, (t) => {
+      const k = entre(t / 0.25) * entre((dur - t) / 0.5);
+      const late = 1 + Math.sin(t * 14) * 0.08;
+      a.scale.set(k * late, 1, k * late);
+      b.scale.set(k, 1, k);
+      aros.forEach((aro, i) => {
+        const f = (t * 0.8 + i / 4) % 1;
+        aro.position.y = f * 22;
+        aro.material.opacity = k * (1 - f);
+      });
+    });
+  }
+
+  // chispas y brasas que salen disparadas
+  function chispas(p, color, cuantas, fuerza, espera) {
+    const g = new THREE.Group();
+    const m = luz(color), cubo = new THREE.BoxGeometry(0.3, 0.3, 0.3), lista = [];
+    for (let i = 0; i < cuantas; i++) lista.push(pieza(g, cubo, m, p.x, 0.5, p.z));
+    efecto(g, 2.2, espera, (t) => {
+      m.opacity = entre((2.2 - t) / 0.8);
+      lista.forEach((c, i) => {
+        const a = i * 2.399, v = fuerza * (0.35 + (i % 7) / 9), sube = fuerza * (0.6 + (i % 5) / 6);
+        c.position.set(p.x + Math.cos(a) * v * t, Math.max(0.2, 0.5 + sube * t - 14 * t * t), p.z + Math.sin(a) * v * t);
+        c.rotation.x = c.rotation.y = t * 8 + i;
+      });
+    });
+  }
+
   // punto delante de la cámara, para que la animación siempre se vea
   function delante() {
     let x = myData.x - camera.position.x, z = myData.z - camera.position.z;
@@ -315,10 +415,16 @@
     pieza(hongo, new THREE.SphereGeometry(3.4, 14, 10), fuego, 0, 2, 0);
     hongo.visible = false;
     g.add(hongo);
+    // nubes que ruedan alrededor del tallo y el aro de humo de arriba
+    const gris = luz(0x57534e, 0.9), nubes = [];
+    for (let i = 0; i < 14; i++) nubes.push(pieza(g, new THREE.SphereGeometry(2.2, 10, 8), gris, 0, -9, 0));
+    const aroHumo = pieza(g, new THREE.TorusGeometry(7, 1.1, 10, 30), humo, 0, -9, 0);
+    aroHumo.rotation.x = Math.PI / 2;
     g.position.set(p.x, 0, p.z);
     let cayendo = false, exploto = false;
     efecto(g, 5.5, espera, (t) => {
-      if (!cayendo) { cayendo = true; sonido('silbido'); }
+      if (!cayendo) { cayendo = true; sonido('silbido'); enCapa('pd-alerta', '', 2000); }
+      bomba.rotation.y = t * 6;
       if (t < 1.2) { bomba.position.y = 55 - 53 * (t / 1.2) * (t / 1.2); return; }
       if (!exploto) {
         exploto = true;
@@ -328,7 +434,24 @@
         destello('#fff7ed');
         sacudir(1.4);
         onda(p, 0xfdba74, 0);
+        onda(p, 0xffffff, 0.25);
+        onda(p, 0xef4444, 0.55);
+        chispas(p, 0xf97316, 40, 22, 0);
+        chispas(p, 0x44403c, 24, 16, 0.1);
+        pum('¡BOOOM!');
       }
+      if (t < 4.5) sacudir(0.25);
+      const u = t - 1.2;
+      nubes.forEach((n, i) => {
+        const a = i * Math.PI / 7, r = 4 + entre(u / 2) * (6 + (i % 3) * 2);
+        n.position.set(Math.cos(a) * r, 1.5 + Math.sin(u * 2 + i) * 0.7 + (i % 3), Math.sin(a) * r);
+        const q = entre(u / 0.5) * (1 + u * 0.15);
+        n.scale.set(q, q, q);
+      });
+      gris.opacity = 0.9 * entre((5.5 - t) / 1.5);
+      aroHumo.position.y = 6 + u * 3.2;
+      aroHumo.scale.set(0.3 + entre(u / 2.5), 0.3 + entre(u / 2.5), 1);
+      aroHumo.rotation.z = u;
       const k = entre((t - 1.2) / 1.6);
       const s = 0.2 + 0.8 * (1 - (1 - k) * (1 - k));
       hongo.scale.set(s, s, s);
@@ -379,11 +502,15 @@
       m.visible = false;
       grietas.push(m);
     }
-    const golpes = [1.7, 3.6];
-    let dados = 0;
+    const golpes = [1.7, 3.6, 5.2];
+    let dados = 0, bajo = false;
+    columna(p, 0xc084fc, 6.5, espera);
     efecto(g, 6.5, espera, (t) => {
       const s = escala * Math.max(0.01, entre(t / 0.6) * entre((6.5 - t) / 0.5));
       av.scale.set(s, s, s);
+      // llega cayendo del cielo
+      av.position.y = t < 0.6 ? 40 * (1 - t / 0.6) * (1 - t / 0.6) : 0;
+      if (!bajo && t >= 0.6) { bajo = true; sacudir(1.2); onda(p, 0xc084fc, 0); chispas(p, 0xa8a29e, 26, 14, 0); }
       // sube el martillo despacio y lo baja de golpe
       const siguiente = golpes.find((x) => t < x + 0.35);
       let giro = -0.5;
@@ -400,6 +527,9 @@
         sacudir(2);
         destello('#fef3c7');
         onda(golpe, 0xffffff, 0);
+        onda(golpe, 0xc084fc, 0.18);
+        chispas(golpe, 0xfde047, 34, 20, 0);
+        pum(['¡PUM!', '¡CRAAACK!', '¡KABOOM!'][dados - 1]);
         grietas.forEach((m) => (m.visible = true));
       }
       if (dados) {
@@ -470,18 +600,32 @@
     }
     [[-18, 8, 1.5], [18, -6, 3.5], [0, -18, 5.5]].forEach(([x, z, espera]) => nuke({ x: p.x + x, z: p.z + z }, espera));
     martillazo({ x: p.x, z: p.z }, d.de, d.look, 6.5, 5);
+    columna(p, 0xa3e635, 6.4, 0);
+    [0, 2.2, 4.4, 8].forEach((e) => monedas(p, 60, e));
+    chispas(p, 0xa3e635, 50, 24, 0.5);
     aplaudir();
     setTimeout(() => { if (activo) aplaudir(); }, 7000);
   }
 
   function animar(d) {
     const n = d.cantidad;
-    if (n < 100000) return;
+    if (n < 1000) return;
     const p = delante();
-    if (n >= 10000000) return locura(p, d);
+    if (n >= 10000000) {
+      locura(p, d);
+      titulo(d, '#a3e635');
+      return;
+    }
     if (efectos.length > 12) return; // muchas a la vez trabarían el juego
-    if (n >= 1000000) return martillazo(p, d.de, d.look, 0, 4);
+    // donaciones chicas: fuente de monedas
+    if (n < 100000) return monedas(p, n >= 10000 ? 50 : 22, 0);
+    titulo(d, '#d8b4fe');
+    if (n >= 1000000) {
+      monedas(p, 40, 1.7);
+      return martillazo(p, d.de, d.look, 0, 4);
+    }
     nuke(p, 0);
+    monedas(p, 30, 3);
     setTimeout(() => { if (activo) aplaudir(); }, 2200);
   }
 
