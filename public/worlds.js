@@ -107,34 +107,7 @@
     THEMES[k] = { k, of, d, sky, ground, wall, tree, clouds, cols, c1, c2, acc, accent: parseInt(acc.slice(1), 16), rock: wall };
   });
 
-  // ---------- experiencias nuevas: tipo de juego + tema + desafío ----------
-  // [clave, nombre, icono, explicación]
-  const MODS = [
-    ['tramp', 'Trampolines', '🦘', 'Pisa los trampolines rosados para salir volando.'],
-    ['turbo', 'Súper Turbo', '⚡', 'Las pistas amarillas te lanzan a toda velocidad.'],
-    ['giga', 'Edición Colosal', '🗿', 'Un mapa mucho más grande con cubos gigantes girando.'],
-    ['tesoro', 'Gran Tesoro', '💰', 'Busca los cofres repletos de monedas.'],
-    ['portal', 'Portales', '🌀', 'Entra en un portal para aparecer en su pareja.'],
-    ['lluvia', 'Lluvia de Monedas', '🌧️', 'Caen monedas del cielo cerca de ti.'],
-    ['lunar', 'Gravedad Lunar', '🌙', 'Saltas altísimo y caes despacio.']
-  ];
-  const NOMBRES = { city: 'Metrópolis', obby: 'Escalada', egg: 'Robo del Huevo', lava: 'Suelo Ardiente', arena: 'Reino de Torres', maze: 'Dédalo' };
-  const nuevas = [];
-  TYPES.forEach((T) => Object.keys(THEMES).forEach((k) => MODS.forEach(([m, nombre, icono, que]) => {
-    // en un laberinto los saltos altos harían trampa
-    if (T.k === 'maze' && (m === 'tramp' || m === 'lunar')) return;
-    const th = THEMES[k], id = 'n_' + T.k + '_' + k + '_' + m, seed = hash(id);
-    nuevas.push({
-      id, title: NOMBRES[T.k] + ' ' + th.of + ': ' + nombre, cat: T.cat, mode: T.mode, type: T.k, theme: k, mod: m, icono,
-      scale: m === 'giga' ? 1.6 : 1.3 + (seed % 3) * 0.07, gen: true, baseId: T.base, c1: th.c1, c2: th.c2, acc: th.acc,
-      sky: th.sky, ground: th.ground, seed, rating: 'NUEVO · ' + (88 + (seed % 11)) + '% · ' + T.cat,
-      desc: T.blurb + ' Ambientado en ' + th.d + '. ' + que
-    });
-  })));
-  nuevas.sort((a, b) => hash(a.title) - hash(b.title));
-  list.push(...nuevas.slice(0, 1238));
-  const MOD_TEXTO = {};
-  MODS.forEach(([m, nombre, icono, que]) => (MOD_TEXTO[m] = icono + ' ' + que));
+  window.mundos = { THEMES };
 
   GAMES_CATALOG.length = 0;
   list.forEach((g) => GAMES_CATALOG.push(g));
@@ -583,132 +556,6 @@
 
   const BUILDERS = { city: bCity, obby: bObby, egg: bEgg, lava: bLava, arena: bArena, maze: bMaze };
 
-  // ---------- desafíos de las experiencias nuevas ----------
-  const pads = [];   // { tipo, x, y, z, r, destino }
-  const efecto = { mod: null, turbo: 0, espera: 0, lluvia: 0, caidas: 0 };
-
-  // sitios donde poner cosas: encima de plataformas o en el suelo libre
-  function sitios(C, cuantos) {
-    const tipo = C.g.type, out = [];
-    if (tipo === 'obby' || tipo === 'lava') {
-      const moviles = new Set(movingPlatforms.map((m) => m.plat));
-      const firmes = platforms.filter((p) => {
-        const w = p.maxX - p.minX, h = p.maxY - p.minY;
-        return !p.isLava && !moviles.has(p) && h < 2.5 && w >= 5 && w <= 17 && p.maxY > 1.5;
-      });
-      const salto = Math.max(1, Math.floor(firmes.length / cuantos));
-      for (let i = 2; i < firmes.length && out.length < cuantos; i += salto) {
-        const p = firmes[i];
-        out.push({ x: (p.minX + p.maxX) / 2, y: p.maxY, z: (p.minZ + p.maxZ) / 2 });
-      }
-      return out;
-    }
-    if (tipo === 'maze') {
-      const N = 13 + Math.round((C.g.scale - 1) / 0.15) * 2;
-      for (let i = 0; out.length < cuantos && i < 60; i++) {
-        const x = Math.floor(C.R() * N) * 18, z = Math.floor(C.R() * N) * 18;
-        if (x + z > 20) out.push({ x, y: 0, z });
-      }
-      return out;
-    }
-    for (let i = 0; out.length < cuantos && i < 400; i++) {
-      const x = C.rnd(-120, 120), z = C.rnd(-120, 120);
-      if (Math.hypot(x, z) < 18 || !freeSpot(x, z, 5)) continue;
-      out.push({ x, y: 0, z });
-      occ.push({ x, z, r: 5 });
-    }
-    return out;
-  }
-
-  function disco(x, y, z, color, radio) {
-    const g = new THREE.Group();
-    g.add(bx(radio * 2, 0.3, radio * 2, 0x111827, 0, 0.15, 0), bx(radio * 1.6, 0.4, radio * 1.6, color, 0, 0.25, 0, dim(color)));
-    addProp(g, x, y, z, null);
-    return g;
-  }
-
-  function desafio(C) {
-    const m = C.g.mod;
-    efecto.mod = m;
-    efecto.turbo = efecto.espera = efecto.lluvia = efecto.caidas = 0;
-    if (m === 'tramp') {
-      sitios(C, 14).forEach((p) => { disco(p.x, p.y, p.z, 0xec4899, 2.2); pads.push({ tipo: 'tramp', x: p.x, y: p.y, z: p.z, r: 2.4 }); });
-    } else if (m === 'turbo') {
-      sitios(C, 16).forEach((p) => {
-        const g = disco(p.x, p.y, p.z, 0xfacc15, 2.2);
-        [-1, 0, 1].forEach((i) => g.add(bx(2.6, 0.1, 0.4, 0x111827, 0, 0.5, i * 1.1)));
-        pads.push({ tipo: 'turbo', x: p.x, y: p.y, z: p.z, r: 2.4 });
-      });
-    } else if (m === 'tesoro') {
-      sitios(C, 8).forEach((p) => {
-        const g = new THREE.Group();
-        g.add(bx(2.6, 1.4, 1.8, 0x92400e, 0, 0.7, 0), bx(2.8, 0.5, 2, 0xfacc15, 0, 1.6, 0, 0xb45309), bx(0.5, 0.6, 0.2, 0xfde047, 0, 1.1, 1));
-        addProp(g, p.x, p.y, p.z, null);
-        for (let k = 0; k < 6; k++) createCoin(p.x + Math.cos(k * 1.047) * 2.4, p.y + 1.5, p.z + Math.sin(k * 1.047) * 2.4);
-      });
-    } else if (m === 'portal') {
-      const s = sitios(C, 8);
-      for (let i = 0; i + 1 < s.length; i += 2) {
-        const color = [0x22d3ee, 0xf472b6, 0xa3e635, 0xfacc15][(i / 2) % 4];
-        [[s[i], s[i + 1]], [s[i + 1], s[i]]].forEach(([a, b]) => {
-          const aro = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.35, 8, 24), M(color, color));
-          aro.position.set(a.x, a.y + 2.4, a.z);
-          scene.add(aro); propsObjects.push(aro);
-          animated.push({ o: aro, type: 'spin', s: 0.04 });
-          pads.push({ tipo: 'portal', x: a.x, y: a.y, z: a.z, r: 1.8, destino: b });
-        });
-      }
-    } else if (m === 'giga') {
-      for (let i = 0; i < 18; i++) {
-        const t = C.rnd(6, 16), a = i * 0.7, r = C.rnd(60, 190);
-        const cubo = bx(t, t, t, C.pick(C.th.cols), Math.cos(a) * r, C.rnd(30, 75), Math.sin(a) * r);
-        scene.add(cubo); propsObjects.push(cubo);
-        animated.push({ o: cubo, type: 'spin', s: C.rnd(0.004, 0.02) });
-      }
-    }
-  }
-
-  let antesDesafio = performance.now();
-  (function mover() {
-    requestAnimationFrame(mover);
-    const ahora = performance.now();
-    const pasos = Math.min(4, (ahora - antesDesafio) / (1000 / 60));
-    antesDesafio = ahora;
-    if (!world.active || !inActiveGame || isPaused || activeCar || !efecto.mod) return;
-    if (efecto.mod === 'lunar' && !myData.onGround) myData.vy += 0.007 * pasos;
-    // sin pasar de esta velocidad de caída no se atraviesan las plataformas
-    if (myData.vy < -0.55) myData.vy = -0.55;
-    efecto.espera -= pasos;
-    for (const p of pads) {
-      if (Math.abs(myData.y - p.y) > 1.2 || Math.hypot(myData.x - p.x, myData.z - p.z) > p.r) continue;
-      if (p.tipo === 'tramp' && myData.vy <= 0.05) {
-        myData.vy = 0.7; myData.onGround = false;
-        if (window.sonar) window.sonar('salto');
-      } else if (p.tipo === 'turbo') {
-        if (efecto.turbo <= 0 && window.sonar) window.sonar('dash');
-        efecto.turbo = 75;
-      } else if (p.tipo === 'portal' && efecto.espera <= 0) {
-        efecto.espera = 120;
-        myData.x = p.destino.x + 2.2; myData.z = p.destino.z; myData.y = p.destino.y + 0.5; myData.vy = 0;
-        if (window.sonar) window.sonar('compra');
-        break;
-      }
-    }
-    if (efecto.turbo > 0) {
-      efecto.turbo -= pasos;
-      myData.x += Math.sin(myData.ry) * 0.28 * pasos;
-      myData.z += Math.cos(myData.ry) * 0.28 * pasos;
-    }
-    if (efecto.mod === 'lluvia') {
-      efecto.lluvia += pasos;
-      if (efecto.lluvia > 100 && efecto.caidas < 60) {
-        efecto.lluvia = 0;
-        efecto.caidas++;
-        createCoin(myData.x + Math.sin(efecto.caidas * 2.4) * 7, myData.y + 1.5, myData.z + Math.cos(efecto.caidas * 2.4) * 7);
-      }
-    }
-  })();
-
   // ---------- cargar una experiencia ----------
   const origLoad = window.loadGameMap;
   function loadBase(base) {
@@ -717,8 +564,6 @@
   }
   window.loadGameMap = function (id) {
     const g = GAMES_CATALOG.find((x) => x.id === id);
-    pads.length = 0;
-    efecto.mod = null;
     if (!g || !g.gen) return origLoad(id);
     const base = ORIGINALS.find((o) => o.id === g.baseId);
     loadBase(base);            // prepara HUD, misión, personaje, etc.
@@ -733,7 +578,6 @@
       fog.color = new THREE.Color(th.sky);
       fog.near = 180; fog.far = 820;
       BUILDERS[g.type](C);
-      if (g.mod) desafio(C);
       checkpointPos = { x: 0, y: 2, z: 0 };
       coinsCount = 0;
       respawnPlayer();
@@ -741,7 +585,7 @@
       camPitch = g.type === 'maze' ? 0.75 : 0.35;
       if (g.type === 'maze') camDistance = 10;
       document.getElementById('pauseGameTitle').textContent = g.title;
-      document.getElementById('hudMission').textContent = MISSION[g.type] + (g.mod ? ' · ' + MOD_TEXTO[g.mod] : '');
+      document.getElementById('hudMission').textContent = MISSION[g.type];
       updateHudStats();
       world.active = true;
     } catch (e) {
@@ -751,7 +595,7 @@
     }
   };
 
-  document.getElementById('leaveGameBtn').addEventListener('click', () => { world.active = false; efecto.mod = null; });
+  document.getElementById('leaveGameBtn').addEventListener('click', () => { world.active = false; });
 
   // ---------- colisiones: ya no se atraviesan paredes, casas ni árboles ----------
   function fixCollisions() {
@@ -827,17 +671,6 @@
       renderGamesList(document.getElementById('gameSearch').value, selectedCategory);
     };
     pills.appendChild(p);
-    const n = p.cloneNode();
-    n.dataset.cat = 'NUEVAS';
-    n.className = 'pill';
-    n.textContent = '✨ Nuevas';
-    n.onclick = () => {
-      document.querySelectorAll('#categoryPills .pill').forEach((x) => x.classList.remove('active'));
-      n.classList.add('active');
-      selectedCategory = 'NUEVAS';
-      renderGamesList(document.getElementById('gameSearch').value, selectedCategory);
-    };
-    pills.insertBefore(n, pills.children[1]);
   }
 
   // ---------- controles táctiles más grandes ----------
@@ -859,5 +692,5 @@
     }`;
   document.head.appendChild(st);
 
-  if (window.__WORLDS_TEST__) window.__WORLDS_TEST__.api = { extra, world, checkpoints, THEMES, pads };
+  if (window.__WORLDS_TEST__) window.__WORLDS_TEST__.api = { extra, world, checkpoints, THEMES };
 })();

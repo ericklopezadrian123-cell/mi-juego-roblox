@@ -109,7 +109,7 @@
   // la miniatura se dibuja la primera vez que se necesita (son más de mil juegos)
   GAMES_CATALOG.forEach((g) => {
     let hecha = null;
-    Object.defineProperty(g, 'cover', { configurable: true, enumerable: true, get: () => hecha || (hecha = makeCover(g)), set: (v) => (hecha = v) });
+    Object.defineProperty(g, 'cover', { configurable: true, enumerable: true, get: () => hecha || (hecha = g.portada ? g.portada() : makeCover(g)), set: (v) => (hecha = v) });
   });
 
   // ---------- Ventana de detalle ----------
@@ -170,7 +170,7 @@
     const f = filterText.trim().toLowerCase();
     const filtered = GAMES_CATALOG.filter((g) => {
       const okText = g.title.toLowerCase().includes(f) || g.cat.toLowerCase().includes(f);
-      const okCat = category === 'TODOS' || (category === 'NUEVAS' ? !!g.mod : g.cat === category);
+      const okCat = category === 'TODOS' || (category === 'NUEVAS' ? !!g.estilo : g.cat === category);
       return okText && okCat;
     });
 
