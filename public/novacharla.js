@@ -155,7 +155,6 @@
     if (/^(repite|repitelo|que dijiste|como dijiste|no te entendi|otra vez lo ultimo)\b/.test(t) && ctx.ult) return ctx.ult;
     if (/^y tu\b|^y a ti\b|^tu que\b/.test(t)) return /como estas|que haces/.test(ctx.prev || '') ? 'Yo muy bien, listo para ayudarte. 😄' : 'Yo soy una IA: me gusta ayudar, aprender cosas nuevas y jugar contigo. 💚';
     if (/^(por que|porque|y por que|pq)$/.test(t)) return 'Así me programaron. 😅 Si quieres más detalle, pídeme: "nova busca ..." y lo investigo.';
-    if (/^(si|sii|claro|dale|ok dale|bueno|vale)$/.test(t) && /\?/.test(ctx.ult || '')) return R(['¡Genial! Dime qué quieres: "nova chiste", "nova adivinanza" o "nova cuento". 😄', 'Perfecto. 🎮 Pídeme algo: un dato, un juego, un cuento…']);
 
     // juegos
     if (/\badivinanza\b|\bacertijo\b/.test(t)) { ctx.cat = 'adivinanza'; const a = R(ADIV); pend = { resp: a[1], mostrar: a[2] }; return '🧩 ' + a[0] + ' (di "paso" para rendirte)'; }
@@ -192,7 +191,7 @@
 
     // datos del jugador
     const gus = t.match(/^(?:a mi )?me gusta(?:n)? (?:mucho |demasiado )?(?:el |la |los |las |jugar |ver )?(.{2,30})$/);
-    if (gus) { u.gustos = (u.gustos || []).filter((x) => x !== gus[1]).concat(gus[1]).slice(-15); store.set(u); return R(['¡Genial! Recordaré que te gusta ', 'Qué bueno, anoto que te gusta ']) + gus[1] + '. 😊'; }
+    if (gus) { gus[1] = gus[1].split(/ (?:con|porque|pero|y|cuando) /)[0]; u.gustos = (u.gustos || []).filter((x) => x !== gus[1]).concat(gus[1]).slice(-15); store.set(u); return R(['¡Genial! Recordaré que te gusta ', 'Qué bueno, anoto que te gusta ']) + gus[1] + '. 😊'; }
     const fav = t.match(/^mi (\w{3,15}) favorit[oa] es (?:el |la |los |las )?(.{2,30})$/);
     if (fav) { u.fav = u.fav || {}; u.fav[fav[1]] = fav[2]; store.set(u); return '¡Anotado! Tu ' + fav[1] + ' favorito es ' + fav[2] + '. ⭐'; }
     const ed = t.match(/^(?:yo )?tengo (\d{1,2}) anos$/);

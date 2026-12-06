@@ -53,7 +53,7 @@
   };
 
   // ---------- ¿Qué buscar? ----------
-  const PREG = /^(que|quien|quienes|cual|cuales|cuanto|cuantos|cuantas|como|cuando|donde|por que|porque|para que|dime|cuentame|hablame|explicame|informacion|sabes|conoces|existe|existen|busca|buscame|investiga|averigua|wikipedia|googlea|definicion|significado)\b/;
+  const PREG = /^(que|quien|quienes|cual|cuales|cuanto|cuantos|cuantas|como|cuando|donde|por que|para que|dime|cuentame|hablame|explicame|informacion|sabes|conoces|existe|existen|busca|buscame|investiga|averigua|wikipedia|googlea|definicion|significado)\b/;
   const STOP = new Set(('que quien quienes cual cuales cuanto cuantos cuantas como cuando donde por porque para es son fue fueron era eran significa significan se llama llaman el la los las un una unos unas de del al en y a me mi te dime decir explica explicame cuentame hablame sobre acerca informacion sabes sabe conoces puedes puede quiero saber nova novaia ia lo le les su sus tiene tienen hay ser estar esta estan hizo hace hacen hacer dame ver mostrar muestrame pregunta entonces pues bueno ok oye favor busca buscame busque investiga averigua wikipedia googlea internet web definicion significado existe existen mas').split(' '));
   window.novaConsulta = function (t, original) {
     if (!(PREG.test(t) || /\?/.test(original || ''))) return '';

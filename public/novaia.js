@@ -293,10 +293,12 @@
     });
   }
 
-  const ctx = { ult: '', prev: '', cat: null, nombre: '', pensar: null };
+  const ctx = { hist: [], espera: null, esperaPrev: null, tema: null, ult: '', prev: '', cat: null, nombre: '', pensar: null };
   function pensar(texto) {
+    ctx.esperaPrev = ctx.espera; ctx.espera = null;
     const r = pensarBase(texto);
     ctx.prev = limpio(texto); ctx.ult = r;
+    ctx.hist.push(ctx.prev); if (ctx.hist.length > 12) ctx.hist.shift();
     return r;
   }
   function pensarBase(texto) {
@@ -324,6 +326,7 @@
     for (const m of memoria) if ((t.includes(m.p) || t0.includes(m.p)) && !malo(m.r)) return m.r;
     // charla con contexto, juegos, conversiones, fechas y datos del jugador
     if (window.novaCharla) { ctx.nombre = nombreUsuario || ''; ctx.pensar = pensarBase; const ch = window.novaCharla(t0, texto, ctx); if (ch) return ch; }
+    if (window.novaConversar) { const cv = window.novaConversar(t0, texto, ctx, 'temprano'); if (cv) return cv; }
     // seguir con el tema anterior
     if (/^(dime mas|mas|sigue|continua|y que mas|cuentame mas|sigue contando|algo mas)\b/.test(t0) && tema) { pend = { mas: true }; return 'Aún no he buscado nada. Pregúntame algo primero.'; }
     // buscar en Wikipedia a propósito
@@ -357,7 +360,9 @@
     const mejor = temaSaber(t);
     if (mejor) return mejor.r();
     if (window.novaMas) { const m = window.novaMas(t); if (m) return m; }
-    { const q = window.novaConsulta ? window.novaConsulta(t0, texto) : ''; if (q) pend = { q }; }
+    if (window.novaConversar) { const cv = window.novaConversar(t0, texto, ctx, 'tema'); if (cv) return cv; }
+    { const q = window.novaConsulta ? window.novaConsulta(t0, texto) : ''; if (q) { pend = { q }; return azar(['No encontré eso ahora mismo. Puedes enseñarme: "nova aprende: pregunta = respuesta".', 'Eso aún no lo sé. Puedes enseñarme: "nova aprende: pregunta = respuesta".']); } }
+    if (window.novaConversar) return window.novaConversar(t0, texto, ctx);
     return azar(['No entendí del todo 🤔. Escribe "nova ayuda" para ver lo que sé hacer.', 'Eso aún no lo sé. Puedes enseñarme: "nova aprende: pregunta = respuesta".', 'Hmm, no tengo respuesta para eso. Prueba con "nova ayuda".']);
   }
 
