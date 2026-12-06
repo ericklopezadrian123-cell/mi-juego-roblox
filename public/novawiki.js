@@ -54,9 +54,10 @@
 
   // ---------- ¿Qué buscar? ----------
   const PREG = /^(que|quien|quienes|cual|cuales|cuanto|cuantos|cuantas|como|cuando|donde|por que|para que|dime|cuentame|hablame|explicame|informacion|sabes|conoces|existe|existen|busca|buscame|investiga|averigua|wikipedia|googlea|definicion|significado)\b/;
-  const STOP = new Set(('que quien quienes cual cuales cuanto cuantos cuantas como cuando donde por porque para es son fue fueron era eran significa significan se llama llaman el la los las un una unos unas de del al en y a me mi te dime decir explica explicame cuentame hablame sobre acerca informacion sabes sabe conoces puedes puede quiero saber nova novaia ia lo le les su sus tiene tienen hay ser estar esta estan hizo hace hacen hacer dame ver mostrar muestrame pregunta entonces pues bueno ok oye favor busca buscame busque investiga averigua wikipedia googlea internet web definicion significado existe existen mas').split(' '));
+  const STOP = new Set(('que quien quienes cual cuales cuanto cuantos cuantas como cuando donde por porque para es son fue fueron era eran significa significan se llama llaman el la los las un una unos unas de del al en y a me mi te dime decir explica explicame cuentame hablame sobre acerca informacion sabes sabe conoces puedes puede quiero saber nova novaia ia lo le les su sus tiene tienen hay ser estar esta estan hizo hace hacen hacer dame ver mostrar muestrame pregunta entonces pues bueno ok oye favor busca buscame busque investiga averigua wikipedia googlea internet web definicion significado existe existen mas estas estan has sientes').split(' '));
   window.novaConsulta = function (t, original) {
     if (!(PREG.test(t) || /\?/.test(original || ''))) return '';
+    if (/\b(te|tu|tus|ti|contigo|vos|usted|me|mi)\b/.test(t)) return '';   // preguntas personales: charla, no Wikipedia
     const q = t.split(' ').filter((w) => w && !STOP.has(w)).join(' ').trim();
     return q.length >= 4 && q.length <= 60 ? q : '';
   };
@@ -108,7 +109,7 @@
   // ---------- Charla y más conocimiento sin internet ----------
   const R = (l) => l[Math.floor(Math.random() * l.length)];
   const MAS = [
-    [/\bcomo estas\b|\bcomo andas\b|\bcomo te va\b|\bque tal estas\b/, () => R(['¡Muy bien, gracias por preguntar! 😄 ¿Y tú?', 'Funcionando al 100% 🤖💚 ¿Cómo estás tú?', 'De lo mejor, con ganas de ayudarte. ¿Y tú?'])],
+    [/\bcomo (estas|esta|estan|andas|te va|te sientes|te encuentras|has estado|la pasas|te fue|amanecio|vas|te trata)\b|\bque tal estas\b|\bcomo estas\b/, () => R(['¡Muy bien, gracias por preguntar! 😄 ¿Y tú?', 'Funcionando al 100% 🤖💚 ¿Cómo estás tú?', 'De lo mejor, con ganas de ayudarte. ¿Y tú?'])],
     [/\bque haces\b|\bque estas haciendo\b/, () => 'Estoy aquí contigo en Nova Blox, listo para ayudarte. 🤖'],
     [/\bcuantos anos tienes\b|\bque edad tienes\b|\bcuando naciste\b/, () => 'No tengo edad como las personas, ¡nací cuando me compraste! 🎂'],
     [/\beres (un )?(hombre|chico|chica|mujer|nino|nina)\b|\beres (chico|chica)\b/, () => 'Soy una inteligencia artificial, no soy ni chico ni chica. 🤖'],

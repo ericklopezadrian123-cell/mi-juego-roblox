@@ -85,6 +85,8 @@
     const ks = claves(t);
     const esPregunta = /\?/.test(texto) || /^(que|quien|cual|cuando|donde|como|por que|porque|cuanto|sabes|puedes|crees|piensas|opinas)\b/.test(t);
     ctx.espera = 'libre';
+    if (esPregunta && /\b(te|tu|tus|ti|contigo|vos|usted)\b/.test(t))
+      return variar(['Soy una IA, así que lo mío es ayudar y charlar. 😊 ¿Y tú, cómo estás?', 'Buena pregunta sobre mí. 🤖 Soy Nova IA y estoy aquí para ti. ¿Tú qué cuentas?', 'Hmm, de eso no sé mucho, ¡pero cuéntame de ti! 💚']);
     if (esPregunta) {
       const tema = ks.length ? ks.slice(0, 2).join(' ') : '';
       return variar([
