@@ -293,7 +293,13 @@
     });
   }
 
+  const ctx = { ult: '', prev: '', cat: null, nombre: '', pensar: null };
   function pensar(texto) {
+    const r = pensarBase(texto);
+    ctx.prev = limpio(texto); ctx.ult = r;
+    return r;
+  }
+  function pensarBase(texto) {
     const t0 = window.novaEntender ? window.novaEntender(limpio(texto)) : limpio(texto);
     const t = window.novaCorregir ? window.novaCorregir(t0, vocabulario()) : t0;
     if (!t0) return /[a-z]/i.test(texto) ? '😄 ¡Jajaja! Cuéntame, ¿en qué te ayudo?' : '¿Sí? Dime en qué te ayudo.';
@@ -316,6 +322,8 @@
     if (/\bcomo me llamo\b|\bcual es mi nombre\b/.test(t)) return nombreUsuario ? 'Te llamas ' + nombreUsuario + '.' : 'Eres ' + (playerProfile && playerProfile.name || 'Jugador') + ' en el juego.';
     // lo aprendido
     for (const m of memoria) if ((t.includes(m.p) || t0.includes(m.p)) && !malo(m.r)) return m.r;
+    // charla con contexto, juegos, conversiones, fechas y datos del jugador
+    if (window.novaCharla) { ctx.nombre = nombreUsuario || ''; ctx.pensar = pensarBase; const ch = window.novaCharla(t0, texto, ctx); if (ch) return ch; }
     // seguir con el tema anterior
     if (/^(dime mas|mas|sigue|continua|y que mas|cuentame mas|sigue contando|algo mas)\b/.test(t0) && tema) { pend = { mas: true }; return 'Aún no he buscado nada. Pregúntame algo primero.'; }
     // buscar en Wikipedia a propósito
@@ -329,8 +337,8 @@
     // hora y fecha
     if (/\bque hora\b|\bla hora\b/.test(t)) return '🕒 Son las ' + new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) + '.';
     if (/\bque dia\b|\bfecha\b|\bque fecha\b/.test(t)) return '📅 Hoy es ' + new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '.';
-    if (/\bchiste\b|\bhazme reir\b|\bbroma\b/.test(t)) return '😄 ' + azar(CHISTES);
-    if (/\bdato\b|\bcuriosidad\b|\bsabias que\b/.test(t)) return '💡 ' + azar(DATOS);
+    if (/\bchiste\b|\bhazme reir\b|\bbroma\b/.test(t)) { ctx.cat = 'chiste'; return '😄 ' + azar(CHISTES); }
+    if (/\bdato\b|\bcuriosidad\b|\bsabias que\b/.test(t)) { ctx.cat = 'dato'; return '💡 ' + azar(DATOS); }
     if (/\bcuanto(s)? (rotbux|dinero|plata)\b|\bmi saldo\b/.test(t)) return 'Tienes 💎 ' + num(robuxCount) + ' Rotbux.';
     if (/\b(recomienda|recomiendame|sugiere|sugiereme)\b.*\b(juego|experiencia)|\bque juego\b|\baburrido\b/.test(t)) {
       const g = azar(GAMES_CATALOG);

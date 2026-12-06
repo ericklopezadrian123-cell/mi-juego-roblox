@@ -10,7 +10,7 @@
     dnd: 'donde', dnde: 'donde', ond: 'donde', kual: 'cual', cual: 'cual', cuantos: 'cuantos', cuanto: 'cuanto', kuanto: 'cuanto', kuantos: 'cuantos',
     sbs: 'sabes', sabs: 'sabes', cntame: 'cuentame', cuentame: 'cuentame', explicame: 'explicame', xd: '', jaja: '', jajaja: '', jeje: '', lol: '',
     nose: 'no se', tqm: 'te quiero', grax: 'gracias', gracias: 'gracias', gracs: 'gracias', thx: 'gracias', bye: 'adios', chao: 'adios', chau: 'adios',
-    wikipedia: 'wikipedia', wiki: 'wikipedia', bn: 'bien', bno: 'bueno', msj: 'mensaje', info: 'informacion', pa: 'para', pq: 'porque', mrd: '', ora: 'hora', ora: 'hora'
+    wikipedia: 'wikipedia', wiki: 'wikipedia', bn: 'bien', bno: 'bueno', msj: 'mensaje', info: 'informacion', pa: 'para', pq: 'porque', mrd: '', stas: 'estas', tas: 'estas', toy: 'estoy', ora: 'hora', ora: 'hora'
   };
   const RELLENO = /\b(por favor|oye|oyee|bro|brother|hermano|hermana|amigo|amiga|mano|disculpa|una pregunta|quisiera saber|quiero saber|me puedes decir|puedes decirme|podrias decirme|me podrias decir|me dices|dime si sabes)\b/g;
 
@@ -58,7 +58,7 @@
   window.novaConsulta = function (t, original) {
     if (!(PREG.test(t) || /\?/.test(original || ''))) return '';
     const q = t.split(' ').filter((w) => w && !STOP.has(w)).join(' ').trim();
-    return q.length >= 3 && q.length <= 60 ? q : '';
+    return q.length >= 4 && q.length <= 60 ? q : '';
   };
 
   // ---------- Wikipedia ----------
