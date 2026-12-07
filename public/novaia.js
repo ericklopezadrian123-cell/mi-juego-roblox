@@ -225,7 +225,7 @@
   // ---------- Cerebro ----------
   function accion(tipo, seg) { estado.accion = tipo; estado.hasta = performance.now() / 1000 + seg; estado.oculta = false; }
   function obedecer(t) {
-    const hay = (...p) => p.some((x) => new RegExp('\\b' + x + '\\b').test(t));
+    const hay = (...p) => p.some((x) => new RegExp('\b' + x + '\b').test(t));
     if (piloto && hay('cancela', 'cancelar', 'para', 'detente', 'basta', 'stop', 'alto', 'quedate', 'suelta me', 'sueltame')) { piloto = null; return 'Piloto automático apagado. Tú tienes el control. 🎮'; }
     // música y baile
     if (/\b(para|apaga|quita|deten|detener|calla|corta|cancela)\b.*\b(musica|cancion|fiesta|rola|baile)\b|^(silencio|sin musica)\b/.test(t)) { if (window.pararCancion) window.pararCancion(); if (estado.accion === 'baila') estado.hasta = 0; return 'Música apagada. 🔇'; }
@@ -320,7 +320,7 @@
       salida('Listo. Reinicié el contexto de esta conversación. Lo que me enseñaste sigue guardado. 🧹');
       return;
     }
-    const pideImagen = /\\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena|quiero|necesito|puedes|podrias)\\b/.test(t) && /\\b(imagen|imagenes|foto|fotos|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\\b/.test(t);
+    const pideImagen = /\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena|quiero|necesito|puedes|podrias)\b/.test(t) && /\b(imagen|imagenes|foto|fotos|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\b/.test(t);
     if (pideImagen) {
       salida('Puedo ayudarte a diseñar la idea y escribir un prompt detallado, pero la generación de imágenes está desactivada en esta versión porque ahora funciono sin una API externa. 🎨');
       return;
