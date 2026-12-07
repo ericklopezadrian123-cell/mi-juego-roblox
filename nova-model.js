@@ -31,7 +31,8 @@ module.exports = function registerNovaModel(app, cuentas) {
     const endpoint = process.env.NOVA_AI_BASE_URL || 'https://api.openai.com/v1/chat/completions';
     if (!apiKey || !model) return res.status(503).json({ error: 'El modelo de NOVA aún no está configurado en el servidor.' });
 
-    const message = req.body && typeof req.body.message === 'string' ? req.body.message.trim() : '';\n    if (!cuentas || typeof cuentas.novaActiva !== 'function' || !(await cuentas.novaActiva(req.body && req.body.token))) return res.status(403).json({ error: 'Necesitas una suscripción activa de NOVA IA.' });
+    const message = req.body && typeof req.body.message === 'string' ? req.body.message.trim() : '';
+    if (!cuentas || typeof cuentas.novaActiva !== 'function' || !(await cuentas.novaActiva(req.body && req.body.token))) return res.status(403).json({ error: 'Necesitas una suscripción activa de NOVA IA.' });
     if (!message || message.length > 5000) return res.status(400).json({ error: 'El mensaje está vacío o es demasiado largo (máximo 5,000 caracteres).' });
     const incoming = Array.isArray(req.body.history) ? req.body.history.slice(-10) : [];
     const history = incoming.filter(x =>
