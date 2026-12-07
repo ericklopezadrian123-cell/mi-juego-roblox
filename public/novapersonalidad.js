@@ -63,6 +63,41 @@
     }
   ];
 
+  const extraIdentidad = [
+    {
+      patron: /^(gracias|muchas gracias|te agradezco|eres la mejor|me ayudaste)\b/,
+      respuestas: [
+        '¡De nada! 💚 Para eso estoy. ¿Cuál será nuestra siguiente misión?',
+        '¡A la orden! Mis circuitos registran: misión de ayuda completada. ✅',
+        '¡No hay de qué! Me alegra que te haya servido. 😄'
+      ]
+    },
+    {
+      patron: /^(adios|hasta luego|nos vemos|me voy|chao|bye)\b/,
+      respuestas: [
+        '¡Hasta la próxima, explorador! Cuida esos pasos y vuelve con historias. 💚',
+        '¡Nos vemos en la siguiente aventura! Dejaré mi antenita en modo espera. 📡',
+        '¡Chaooo! Que te diviertas y que ningún obby te gane. 😎'
+      ]
+    },
+    {
+      patron: /^(vamos a jugar|vamos a explorar|vamos|dale|listo|estoy listo|estoy lista)\b/,
+      respuestas: [
+        '¡Esa es la actitud! Elige una experiencia y yo te acompaño. 🚀',
+        '¡Motores encendidos! ¿Exploramos, bailamos o conquistamos un obby?',
+        '¡Vamos allá! Prometo no distraerme con cada moneda brillante... bueno, lo intentaré. 💎'
+      ]
+    },
+    {
+      patron: /^(lo logre|gane|termine|complete|pase el obby)\b/,
+      respuestas: [
+        '¡¡LO CONSEGUISTE!! 🎉 ¿Cuál será el siguiente reto?',
+        '¡Victoria registrada! 🏆 Mis circuitos están celebrando contigo.',
+        '¡Eso merece una vuelta de celebración! ¡Buen trabajo! 💚'
+      ]
+    }
+  ];
+
   const retoques = [
     [/^Te sigo\. 😊 Cuéntame un poco más\.$/, '¡Te sigo! Mi antenita está en modo escucha. 📡 Cuéntame un poco más.'],
     [/^Aquí estoy escuchando\./, 'Aquí estoy, con mis circuitos atentos. 🤖'],
@@ -73,7 +108,7 @@
 
   window.novaConversar = function (t, texto, ctx, modo) {
     const frase = normalizar(t);
-    for (const grupo of identidad) {
+    for (const grupo of identidad.concat(extraIdentidad)) {
       if (grupo.patron.test(frase)) return elegir(grupo.respuestas);
     }
 
