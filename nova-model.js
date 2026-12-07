@@ -47,13 +47,14 @@ module.exports = function registerNovaModel(app, cuentas) {
 
   app.post('/api/nova/chat', json, async (req, res) => {
     const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
-    if (!allowRequest(chatBuckets, ip, 60000, 12)) {
-      return res.status(429).json({ error: 'Demasiadas consultas. Espera un minuto.' });
-    }
-
     const body = req.body || {};
     if (!await authorized(body.token)) {
       return res.status(403).json({ error: 'Necesitas una suscripción activa de NOVA IA.' });
+    }
+    const account = cuentas && typeof cuentas.quien === 'function' ? await cuentas.quien(body.token) : null;
+    const accountKey = account && account.id ? String(account.id) : ip;
+    if (!allowRequest(chatBuckets, ip, 60000, 12) || !allowRequest(chatBuckets, 'account:' + accountKey, 60000, 12)) {
+      return res.status(429).json({ error: 'Demasiadas consultas. Espera un minuto.' });
     }
 
     const message = typeof body.message === 'string' ? body.message.trim() : '';
@@ -67,8 +68,13 @@ module.exports = function registerNovaModel(app, cuentas) {
       return res.status(503).json({ error: 'El servicio inteligente de NOVA aún no está configurado en el servidor.' });
     }
 
-    const incoming = Array.isArray(body.history) ? body.history.slice(-10) : [];
-    const history = incoming.filter(item =>
+    let history = [];
+    try {
+      if (typeof cuentas.novaContexto === 'function') history = await cuentas.novaContexto(body.token);
+    } catch (err) {
+      console.error('NOVA context read failed:', err.name || 'Error');
+    }
+    history = (Array.isArray(history) ? history : []).slice(-20).filter(item =>
       item && (item.role === 'user' || item.role === 'assistant') &&
       typeof item.content === 'string' && item.content.length <= 5000
     ).map(item => ({ role: item.role, content: item.content }));
@@ -79,7 +85,7 @@ module.exports = function registerNovaModel(app, cuentas) {
       instructions: SYSTEM,
       input: [...history, { role: 'user', content: message }],
       tools: [{ type: 'web_search' }],
-      max_output_tokens: 1600
+      max_output_tokens: 1800
     };
 
     const request = timeoutSignal(45000);
@@ -111,7 +117,15 @@ module.exports = function registerNovaModel(app, cuentas) {
       if (!reply.trim()) {
         return res.status(502).json({ error: 'El modelo devolvió una respuesta vacía.' });
       }
-      return res.json({ reply: reply.trim().slice(0, 6000) });
+      const finalReply = reply.trim().slice(0, 6000);
+      try {
+        if (typeof cuentas.guardarNovaContexto === 'function') {
+          await cuentas.guardarNovaContexto(body.token, [...history, { role: 'user', content: message }, { role: 'assistant', content: finalReply }]);
+        }
+      } catch (err) {
+        console.error('NOVA context save failed:', err.name || 'Error');
+      }
+      return res.json({ reply: finalReply });
     } catch (err) {
       console.error('NOVA Responses request failed:', err.name || 'Error');
       return res.status(502).json({ error: 'No se pudo conectar con el servicio de NOVA.' });
@@ -120,16 +134,29 @@ module.exports = function registerNovaModel(app, cuentas) {
     }
   });
 
+  app.post('/api/nova/reset', json, async (req, res) => {
+    const body = req.body || {};
+    if (!await authorized(body.token)) return res.status(403).json({ error: 'Necesitas una suscripción activa de NOVA IA.' });
+    try {
+      const ok = typeof cuentas.borrarNovaContexto === 'function' && await cuentas.borrarNovaContexto(body.token);
+      return res.json({ ok: !!ok });
+    } catch (err) {
+      console.error('NOVA context reset failed:', err.name || 'Error');
+      return res.status(503).json({ error: 'No se pudo borrar el contexto ahora mismo.' });
+    }
+  });
+
   // Generación de imágenes independiente, con límites propios.
   app.post('/api/nova/image', json, async (req, res) => {
     const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
-    if (!allowRequest(imageBuckets, ip, 600000, 3)) {
-      return res.status(429).json({ error: 'Has generado varias imágenes. Espera unos minutos.' });
-    }
-
     const body = req.body || {};
     if (!await authorized(body.token)) {
       return res.status(403).json({ error: 'Necesitas una suscripción activa de NOVA IA.' });
+    }
+    const account = cuentas && typeof cuentas.quien === 'function' ? await cuentas.quien(body.token) : null;
+    const accountKey = account && account.id ? String(account.id) : ip;
+    if (!allowRequest(imageBuckets, ip, 600000, 3) || !allowRequest(imageBuckets, 'account:' + accountKey, 600000, 3)) {
+      return res.status(429).json({ error: 'Has generado varias imágenes. Espera unos minutos.' });
     }
 
     const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
@@ -151,7 +178,7 @@ module.exports = function registerNovaModel(app, cuentas) {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: process.env.NOVA_IMAGE_MODEL || 'gpt-image-2.5-flare',
+          model: process.env.NOVA_IMAGE_MODEL || 'gpt-image-2.6-flare',
           prompt,
           n: 1,
           size: '1024x1024',
