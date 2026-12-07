@@ -356,6 +356,27 @@
     const me = t.match(/\b(?:me llamo|mi nombre es|soy) ([a-z0-9_]{2,15})\b/);
     if (me && !/ia$/.test(me[1]) && !malo(me[1])) { nombreUsuario = me[1]; return '¡Mucho gusto, ' + nombreUsuario + '! Lo recordaré mientras juegues. 😊'; }
     if (/\bcomo me llamo\b|\bcual es mi nombre\b/.test(t)) return nombreUsuario ? 'Te llamas ' + nombreUsuario + '.' : 'Eres ' + (playerProfile && playerProfile.name || 'Jugador') + ' en el juego.';
+    // Opiniones y valoraciones: responder directamente, sin activar Wikipedia.
+    // Una opinión no necesita una búsqueda externa; debe ser breve, clara y razonada.
+    const pideNota = /\b(del|de) 1 al 10\b|\b(califica|puntua|ponle una nota|que nota le das)\b/.test(t);
+    const temaChatGPT = /\b(chat ?gpt|gpt ?[3456]|openai|inteligencia artificial)\b/.test(t);
+    const pideOpinion = /\b(que opinas|que piensas|cual es tu opinion|como ves|te parece|que te parece|te gusta|crees que)\b/.test(t);
+    if (pideNota && temaChatGPT) {
+      return 'A ChatGPT le doy un 9/10. 🤖 Es muy capaz para explicar, razonar y ayudar con muchas tareas. No le doy un 10 porque ninguna IA es perfecta: puede equivocarse y conviene comprobar la información importante. Esa es mi valoración, ¡sin consultar Wikipedia! 😄';
+    }
+    if (pideNota && /\bnova( blox| ia)?\b/.test(t)) {
+      return 'A NOVA BLOX le doy una nota provisional según lo que conozco: tiene ideas y funciones muy interesantes, pero todavía necesita mejorar su comprensión y conversación. ¡La nota real la decidirán las pruebas! 🚀';
+    }
+    if (pideNota) {
+      const temaNota = t.replace(/\b(del|de) 1 al 10\b|\b(califica|puntua|ponle una nota|que nota le das)\b/g, '').trim();
+      if (temaNota.length >= 2) return 'Puedo darte mi valoración, aunque no tengo experiencia personal directa. ¿Quieres que lo califique por utilidad, calidad o creatividad?';
+      return '¡Claro! Dime qué quieres que califique del 1 al 10 y te daré una nota con una razón.';
+    }
+    if (pideOpinion) {
+      if (temaChatGPT) return 'Me parece una IA muy capaz y útil para explicar ideas, ayudar a programar y conversar. También puede equivocarse, así que es bueno verificar los datos importantes. 🤖';
+      if (/\bnova( blox| ia)?\b/.test(t)) return 'NOVA BLOX tiene una propuesta genial: combinar experiencias, avatares y una asistente dentro del juego. Lo que más debe mejorar ahora es entender mejor la intención de cada mensaje y responder de forma natural. 🚀';
+      return 'Puedo darte mi opinión. No tengo gustos ni experiencias personales como una persona, pero sí puedo analizar ventajas, desventajas y darte una valoración razonada. ¿Sobre qué aspecto quieres mi opinión?';
+    }
     // lo aprendido
     for (const m of memoria) if ((t.includes(m.p) || t0.includes(m.p)) && !malo(m.r)) return m.r;
     // charla con contexto, juegos, conversiones, fechas y datos del jugador
