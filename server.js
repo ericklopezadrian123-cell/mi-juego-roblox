@@ -45,7 +45,6 @@ const cuentas = require('./cuentas')(app, express, undefined, { // cuentas, prog
     socketsDe(d.paraId).forEach((s) => s.emit('regalado', { cantidad: d.cantidad }));
   }
 });
-require('./nova-model')(app, cuentas); // Cerebro conversacional opcional de NOVA (API configurada en el servidor)
 app.get('/sitemap.xml', (req, res) => {
   res.type('application/xml');
   res.send(`<?xml version="1.0" encoding="UTF-8"?>
