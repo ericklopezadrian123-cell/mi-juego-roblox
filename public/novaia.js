@@ -307,7 +307,7 @@
   }
 
   // El modelo se ocupa del lenguaje natural; las órdenes del avatar siguen siendo locales.
-  const historialModelo = [];
+  const historialModelo = []; // El historial real se conserva de forma privada en Redis por cuenta.
   function responder(texto, salida) {
     const t = limpio(texto);
     const pideImagen = /\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena)\b/.test(t) && /\b(imagen|imagenes|foto|fotos|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\b/.test(t);
@@ -325,7 +325,7 @@
       }).catch((err) => salida('⚠️ ' + (err.message || 'No se pudo crear la imagen.')));
       return;
     }
-    const ordenLocal = /^(sigueme|quedate|espera|alto|parate|detente|baila|bailar|bailame|salta|brinca|gira|saluda|escondete|desaparece|invisible|ocultate|aparece|muestrate|visible|completa|completame|termina|terminame|pasa|pasame|gana|ganame|resuelve|supera|ayudame a (ganar|pasar|terminar|completar|salir)|junta|juntame|recoge|recogeme|agarra|coge|ponte|color rojo|color azul|color verde|nova aprende|aprende|olvida|busca|investiga|wikipedia|dime mas|mas|sigue|continua|repite|pon|ponme|musica|cancion|canciones|para la musica|deten la musica|rotbux|saldo|adivinanza|acertijo|trivia|quiz|cuento|historia|poema|poesia|conversion|cuanto|cuantos|que hora|que dia|dato|chiste|cara o cruz|dado|recomienda|ayuda)\b/.test(t);
+    const ordenLocal = /^(sigueme|quedate|espera|alto|parate|detente|baila|bailar|bailame|salta|brinca|gira|saluda|escondete|desaparece|invisible|ocultate|aparece|muestrate|visible|completa|completame|termina|terminame|pasa|pasame|gana|ganame|resuelve|supera|ayudame a (ganar|pasar|terminar|completar|salir)|junta|juntame|recoge|recogeme|agarra|coge|ponte|color rojo|color azul|color verde|nova aprende|aprende|olvida|dime mas|mas|sigue|continua|repite|pon|ponme|musica|cancion|canciones|para la musica|deten la musica|rotbux|saldo|adivinanza|acertijo|trivia|quiz|cuento|historia|poema|poesia|conversion|cuanto|cuantos|que hora|que dia|dato|chiste|cara o cruz|dado|recomienda|ayuda)\b/.test(t);
     if (ordenLocal || malo(texto) || !navigator.onLine) {
       responderLocal(texto, salida);
       return;
@@ -333,7 +333,7 @@
     fetch('/api/nova/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: texto, history: historialModelo.slice(-10), token: window.cuenta && window.cuenta.token ? window.cuenta.token() : '' })
+      body: JSON.stringify({ message: texto, token: window.cuenta && window.cuenta.token ? window.cuenta.token() : '' })
     }).then(async (r) => {
       const data = await r.json().catch(() => ({}));
       if (!r.ok || typeof data.reply !== 'string' || !data.reply.trim()) throw new Error(data.error || 'Modelo no disponible');
