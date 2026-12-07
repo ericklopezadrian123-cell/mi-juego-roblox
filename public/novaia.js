@@ -371,7 +371,7 @@
       return 'Puedo ayudarte a decidir. Dime cuáles son las opciones y qué quieres conseguir; compararé ventajas, desventajas y límites antes de recomendar una.';
     }
     if (pideOpinion) {
-      if (/\b(chat ?gpt|gpt ?[3456]|openai|inteligencia artificial|nova( blox| ia)? )\b/.test(t)) {
+      if (/\b(chat ?gpt|gpt ?[3456]|openai|inteligencia artificial|nova( blox| ia)?\b)\b/.test(t)) {
         return 'Puedo analizarlo sin favorecerlo, pero una opinión útil necesita criterios y pruebas. ¿Quieres que compare su precisión, conversación, creatividad, programación o facilidad de uso? También señalaré sus puntos débiles.';
       }
       if (temaEvaluado.length > 2) return 'Quiero darte una respuesta razonada, no una frase automática. ¿Qué aspecto de "' + temaEvaluado + '" quieres que evalúe y qué es lo más importante para ti?';
