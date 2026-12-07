@@ -306,48 +306,26 @@
     }).catch(() => salida(p.vacio || r));
   }
 
-  // El modelo se ocupa del lenguaje natural; las órdenes del avatar siguen siendo locales.
-  const historialModelo = []; // El historial real se conserva de forma privada en Redis por cuenta.
+  // ---------- Conversación local: sin servicios ni claves de IA externas ----------
   function responder(texto, salida) {
     const t = limpio(texto);
     if (/^(olvida (el )?(contexto|historial|chat)|reinicia (el )?chat)$/.test(t)) {
-      fetch('/api/nova/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: window.cuenta && window.cuenta.token ? window.cuenta.token() : '' }) })
-        .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok) throw new Error(d.error || 'No se pudo borrar el contexto.'); historialModelo.length = 0; salida('Listo. He borrado el contexto de nuestra conversación. 🧹'); })
-        .catch((e) => salida('⚠️ ' + (e.message || 'No se pudo borrar el contexto.')));
+      ctx.hist = [];
+      ctx.espera = null;
+      ctx.esperaPrev = null;
+      ctx.tema = null;
+      ctx.ult = '';
+      ctx.prev = '';
+      tema = null;
+      salida('Listo. Reinicié el contexto de esta conversación. Lo que me enseñaste sigue guardado. 🧹');
       return;
     }
-    const pideImagen = /\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena|quiero|necesito|puedes|podrias)\b/.test(t) && /\b(imagen|imagenes|foto|fotos|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\b/.test(t);
+    const pideImagen = /\\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena|quiero|necesito|puedes|podrias)\\b/.test(t) && /\\b(imagen|imagenes|foto|fotos|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\\b/.test(t);
     if (pideImagen) {
-      const prompt = texto.replace(/^\s*(por favor\s*)?(crea|crear|genera|generar|dibuja|dibujar|hazme|haz|diseña|disena)\s+(una\s+)?(imagen|ilustracion|ilustración|foto|dibujo|logo|poster|portada)\s*(de|sobre|que diga)?\s*/i, '').trim() || texto;
-      salida('🎨 Estoy creando tu imagen. Puede tardar un poco…');
-      fetch('/api/nova/image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: prompt.slice(0, 1200), token: window.cuenta && window.cuenta.token ? window.cuenta.token() : '' })
-      }).then(async (r) => {
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok || typeof data.image !== 'string') throw new Error(data.error || 'No se pudo crear la imagen.');
-        salida('¡Imagen lista! 🎉', data.image);
-      }).catch((err) => salida('⚠️ ' + (err.message || 'No se pudo crear la imagen.')));
+      salida('Puedo ayudarte a diseñar la idea y escribir un prompt detallado, pero la generación de imágenes está desactivada en esta versión porque ahora funciono sin una API externa. 🎨');
       return;
     }
-    const ordenLocal = /^(sigueme|quedate|espera|alto|parate|detente|baila|bailar|bailame|salta|brinca|gira|saluda|escondete|desaparece|invisible|ocultate|aparece|muestrate|visible|completa|completame|termina|terminame|pasa|pasame|gana|ganame|resuelve|supera|ayudame a (ganar|pasar|terminar|completar|salir)|junta|juntame|recoge|recogeme|agarra|coge|ponte|color rojo|color azul|color verde|nova aprende|aprende|olvida|dime mas|mas|sigue|continua|repite|pon|ponme|musica|cancion|canciones|para la musica|deten la musica|rotbux|saldo|adivinanza|acertijo|trivia|quiz|cuento|historia|poema|poesia|conversion|cuanto|cuantos|que hora|que dia|dato|chiste|cara o cruz|dado|recomienda|ayuda)\b/.test(t);
-    if (ordenLocal || malo(texto) || !navigator.onLine) {
-      responderLocal(texto, salida);
-      return;
-    }
-    fetch('/api/nova/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: texto, token: window.cuenta && window.cuenta.token ? window.cuenta.token() : '' })
-    }).then(async (r) => {
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok || typeof data.reply !== 'string' || !data.reply.trim()) throw new Error(data.error || 'Modelo no disponible');
-      historialModelo.push({ role: 'user', content: texto.slice(0, 5000) });
-      historialModelo.push({ role: 'assistant', content: data.reply.slice(0, 5000) });
-      if (historialModelo.length > 20) historialModelo.splice(0, historialModelo.length - 20);
-      salida(data.reply.trim());
-    }).catch((err) => salida('⚠️ No pude conectar con mi servicio inteligente. ' + (err && err.message ? err.message : 'Inténtalo de nuevo en un momento.')));
+    responderLocal(texto, salida);
   }
   const ctx = { hist: [], espera: null, esperaPrev: null, tema: null, ult: '', prev: '', cat: null, nombre: '', pensar: null };
   function pensar(texto) {
@@ -494,18 +472,18 @@
   panel.innerHTML = `<h2 class="section-title">🤖 Nova IA</h2>
     <div id="iaCaja">
       <div id="iaCuerpo"><i class="ant"></i><i class="pun"></i><i class="cab"></i><i class="ojo" style="left:35px"></i><i class="ojo" style="left:61px"></i><i class="tro"></i><i class="bra" style="left:8px"></i><i class="bra" style="left:88px"></i></div>
-      <p>Una asistente de NOVA con conversación inteligente, memoria del hilo y un avatar dentro de las experiencias. Cuesta 1,800 Rotbux por semana.</p>
+      <p>Una asistente de NOVA con personalidad propia, conversación local, memoria de lo que le enseñas y un avatar dentro de las experiencias. Cuesta 1,800 Rotbux por semana.</p>
       <ul>
-        <li>💬 Conversa con NOVA escribiendo en el chat: <b>nova hola</b></li>\n        <li>🧠 Comprende preguntas y mensajes largos mediante su modelo de lenguaje (cuando la API está configurada).</li>
+        <li>💬 Conversa con NOVA escribiendo en el chat: <b>nova hola</b></li>\n        <li>🧠 Interpreta frases, abreviaciones y errores de escritura con su motor local.</li>
         <li>🧮 Calcula, cuenta chistes, da datos y te recomienda juegos</li>
         <li>🎮 Conoce el juego: Rotbux, Nova Plus, emotes, controles, donaciones…</li>
-        <li>📚 Explica temas, ayuda a redactar, estudiar y programar, y entiende errores de escritura.</li>
-        <li>🎨 Crea imágenes: escribe <b>nova crea una imagen de un castillo futurista</b>.</li>
+        <li>📚 Explica temas de su biblioteca, conversa, ayuda a estudiar y amplía sus respuestas con lo que le enseñes.</li>
+        <li>🎨 Te ayuda a idear imágenes y redactar descripciones para crearlas.</li>
         <li>🫡 Obedece: sígueme, quédate, baila, salta, gira, escóndete, ponte color rojo</li>
         <li>🚀 <b>nova completa este obby</b>, <b>nova ve a la meta</b>, <b>nova junta las monedas</b>: te lleva ella (la partida queda asistida, sin recompensas)</li>
         <li>🧠 Aprende: <b>nova aprende: pregunta = respuesta</b></li>
       </ul>
-      <p style="font-size:.8rem;opacity:.8">La conversación y la creación de imágenes requieren configurar la clave privada NOVA_AI_API_KEY en Render. Si falta la configuración, NOVA conserva sus respuestas locales.</p>
+      <p style="font-size:.8rem;opacity:.8">NOVA funciona con su motor local y no necesita claves API ni servicios externos de inteligencia artificial. La búsqueda en Wikipedia requiere conexión a internet.</p>
       <div id="iaAcciones"></div>
       <div id="iaAviso"></div>
       <div id="iaPrueba" style="display:none"><b>Probar aquí</b>
