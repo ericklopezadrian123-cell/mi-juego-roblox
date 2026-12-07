@@ -96,8 +96,10 @@ module.exports = function registerNovaModel(app, cuentas) {
     }
 
     let history = [];
-    if (typeof cuentas.novaContexto === 'function') {
-      history = await cuentas.novaContexto(token);
+    try {
+      if (typeof cuentas.novaContexto === 'function') history = await cuentas.novaContexto(token);
+    } catch (err) {
+      console.error('NOVA context read failed:', err && err.name ? err.name : 'Error');
     }
     history = (Array.isArray(history) ? history : []).slice(-20).filter(item =>
       item && (item.role === 'user' || item.role === 'assistant') &&
@@ -131,12 +133,16 @@ module.exports = function registerNovaModel(app, cuentas) {
       if (!reply) return res.status(502).json({ error: 'El modelo devolvió una respuesta vacía.' });
 
       const finalReply = reply.slice(0, 6000);
-      if (typeof cuentas.guardarNovaContexto === 'function') {
-        await cuentas.guardarNovaContexto(token, [
-          ...history,
-          { role: 'user', content: message },
-          { role: 'assistant', content: finalReply }
-        ]);
+      try {
+        if (typeof cuentas.guardarNovaContexto === 'function') {
+          await cuentas.guardarNovaContexto(token, [
+            ...history,
+            { role: 'user', content: message },
+            { role: 'assistant', content: finalReply }
+          ]);
+        }
+      } catch (err) {
+        console.error('NOVA context save failed:', err && err.name ? err.name : 'Error');
       }
       return res.json({ reply: finalReply });
     } finally {
