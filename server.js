@@ -14,7 +14,7 @@ const io = new Server(server, {
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
-require('./nova-model')(app); // Cerebro conversacional opcional de NOVA (API configurada en el servidor)
+require('./nova-model')(app, cuentas); // Cerebro conversacional opcional de NOVA (API configurada en el servidor)
 const socketsDe = (id) => [...(io.sockets && io.sockets.sockets ? io.sockets.sockets.values() : [])]
   .filter((s) => s.data.cuenta && s.data.cuenta.id === id);
 const cuentas = require('./cuentas')(app, express, undefined, { // cuentas, progreso y amistades
