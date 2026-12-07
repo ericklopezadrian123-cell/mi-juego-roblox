@@ -356,26 +356,26 @@
     const me = t.match(/\b(?:me llamo|mi nombre es|soy) ([a-z0-9_]{2,15})\b/);
     if (me && !/ia$/.test(me[1]) && !malo(me[1])) { nombreUsuario = me[1]; return '¡Mucho gusto, ' + nombreUsuario + '! Lo recordaré mientras juegues. 😊'; }
     if (/\bcomo me llamo\b|\bcual es mi nombre\b/.test(t)) return nombreUsuario ? 'Te llamas ' + nombreUsuario + '.' : 'Eres ' + (playerProfile && playerProfile.name || 'Jugador') + ' en el juego.';
-    // Opiniones y valoraciones: responder directamente, sin activar Wikipedia.
-    // Una opinión no necesita una búsqueda externa; debe ser breve, clara y razonada.
+    // Decisiones y opiniones: no inventar puntuaciones ni fingir experiencias.
+    // El motor local debe pedir criterios cuando no tiene datos suficientes para decidir.
     const pideNota = /\b(del|de) 1 al 10\b|\b(califica|puntua|ponle una nota|que nota le das)\b/.test(t);
-    const temaChatGPT = /\b(chat ?gpt|gpt ?[3456]|openai|inteligencia artificial)\b/.test(t);
     const pideOpinion = /\b(que opinas|que piensas|cual es tu opinion|como ves|te parece|que te parece|te gusta|crees que)\b/.test(t);
-    if (pideNota && temaChatGPT) {
-      return 'A ChatGPT le doy un 9/10. 🤖 Es muy capaz para explicar, razonar y ayudar con muchas tareas. No le doy un 10 porque ninguna IA es perfecta: puede equivocarse y conviene comprobar la información importante. Esa es mi valoración, ¡sin consultar Wikipedia! 😄';
-    }
-    if (pideNota && /\bnova( blox| ia)?\b/.test(t)) {
-      return 'A NOVA BLOX le doy una nota provisional según lo que conozco: tiene ideas y funciones muy interesantes, pero todavía necesita mejorar su comprensión y conversación. ¡La nota real la decidirán las pruebas! 🚀';
-    }
+    const pideDecision = /\b(elige|escoge|decide|cual prefieres|que es mejor|que me conviene|compara)\b/.test(t);
+    const temaEvaluado = t.replace(/\b(del|de) 1 al 10\b|\b(califica|puntua|ponle una nota|que nota le das|que opinas|que piensas|cual es tu opinion|como ves|te parece|que te parece)\b/g, '').trim();
     if (pideNota) {
-      const temaNota = t.replace(/\b(del|de) 1 al 10\b|\b(califica|puntua|ponle una nota|que nota le das)\b/g, '').trim();
-      if (temaNota.length >= 2) return 'Puedo darte mi valoración, aunque no tengo experiencia personal directa. ¿Quieres que lo califique por utilidad, calidad o creatividad?';
-      return '¡Claro! Dime qué quieres que califique del 1 al 10 y te daré una nota con una razón.';
+      return 'No voy a inventar una nota para quedar bien. Para evaluarlo con honestidad necesito un criterio: ¿precisión, utilidad, creatividad, facilidad de uso o calidad general? Si no tengo datos suficientes, te lo diré en vez de fingir seguridad.';
+    }
+    if (pideDecision) {
+      const partes = t.match(/(?:entre|elige|escoge)\s+(.+?)\s+(?:o|u|y)\s+(.+?)(?:\s+(?:para|porque|segun)\b|$)/);
+      if (partes) return 'Puedo comparar "' + partes[1].trim() + '" y "' + partes[2].trim() + '". ¿Qué importa más para esta decisión: precio, calidad, rapidez, facilidad o tu objetivo? No elegiré al azar si falta ese dato.';
+      return 'Puedo ayudarte a decidir. Dime cuáles son las opciones y qué quieres conseguir; compararé ventajas, desventajas y límites antes de recomendar una.';
     }
     if (pideOpinion) {
-      if (temaChatGPT) return 'Me parece una IA muy capaz y útil para explicar ideas, ayudar a programar y conversar. También puede equivocarse, así que es bueno verificar los datos importantes. 🤖';
-      if (/\bnova( blox| ia)?\b/.test(t)) return 'NOVA BLOX tiene una propuesta genial: combinar experiencias, avatares y una asistente dentro del juego. Lo que más debe mejorar ahora es entender mejor la intención de cada mensaje y responder de forma natural. 🚀';
-      return 'Puedo darte mi opinión. No tengo gustos ni experiencias personales como una persona, pero sí puedo analizar ventajas, desventajas y darte una valoración razonada. ¿Sobre qué aspecto quieres mi opinión?';
+      if (/\b(chat ?gpt|gpt ?[3456]|openai|inteligencia artificial|nova( blox| ia)? )\b/.test(t)) {
+        return 'Puedo analizarlo sin favorecerlo, pero una opinión útil necesita criterios y pruebas. ¿Quieres que compare su precisión, conversación, creatividad, programación o facilidad de uso? También señalaré sus puntos débiles.';
+      }
+      if (temaEvaluado.length > 2) return 'Quiero darte una respuesta razonada, no una frase automática. ¿Qué aspecto de "' + temaEvaluado + '" quieres que evalúe y qué es lo más importante para ti?';
+      return 'Dime sobre qué tema quieres mi opinión. Analizaré razones a favor y en contra, y reconoceré cuando no tenga información suficiente.';
     }
     // lo aprendido
     for (const m of memoria) if ((t.includes(m.p) || t0.includes(m.p)) && !malo(m.r)) return m.r;
