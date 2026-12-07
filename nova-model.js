@@ -2,7 +2,6 @@
 // Las credenciales se leen exclusivamente desde variables de entorno del servidor.
 module.exports = function registerNovaModel(app, cuentas) {
   const express = require('express');
-  const crypto = require('crypto');
   const chatBuckets = new Map();
   const imageBuckets = new Map();
   const json = express.json({ limit: '24kb' });
