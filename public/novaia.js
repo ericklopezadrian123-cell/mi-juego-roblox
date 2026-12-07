@@ -1,9 +1,9 @@
 // novaia.js: Nova IA. Asistente hecho desde cero para este juego: no usa ningún servicio externo ni modelo de internet.
 // Entiende frases con palabras clave y reglas, conoce el juego, calcula, cuenta chistes, aprende lo que le enseñes y
-// obedece órdenes con su cuerpo 3D. Se compra en su pestaña por 1,000,000 de Rotbux.
+// obedece órdenes con su cuerpo 3D. Es una suscripción: 1,800 Rotbux por semana.
 (function () {
   'use strict';
-  const ID = 'nova_ia', PRECIO = 1000000;
+  const ID = 'nova_ia', PRECIO = 1800;   // Rotbux por semana
   const $ = (id) => document.getElementById(id);
   const tiene = () => ownedItemIds.includes(ID);
   let activa = true;
@@ -45,7 +45,7 @@
     { k: ['quien eres', 'que eres', 'como te llamas', 'tu nombre', 'quien te creo', 'quien te hizo', 'eres una ia'], r: () => 'Soy Nova IA, un asistente hecho desde cero para Nova Blox. No soy una IA de empresa: me programaron desde cero, pienso con reglas y sé buscar en Wikipedia. 🤖' },
     { k: ['que puedes hacer', 'ayuda', 'ayudame', 'comandos', 'que sabes', 'para que sirves'], r: () => 'Puedo: 💬 responder dudas del juego, 🧮 calcular (ej: "nova cuanto es 12 por 7"), 🕒 decir la hora, 😄 contar chistes, 🎮 recomendarte un juego, 🎶 poner música ("nova bailemos", "nova pon reggaeton"), 🔎 buscar en Wikipedia ("nova busca Messi" o cualquier pregunta; luego "nova dime más"), 📚 aprender (di: "nova aprende: pregunta = respuesta") y obedecer: sígueme, quédate, baila, salta, gira, escóndete, aparece, ponte color rojo, y hasta "completa este obby", "ve a la meta" o "junta las monedas" (te lleva ella; esa partida no da recompensas). Empieza tus mensajes con "nova".' },
     { k: ['rotbux', 'monedas', 'dinero', 'ganar plata', 'conseguir rotbux', 'como gano'], r: () => 'Ganas Rotbux 💎 completando la misión de cada juego, con los premios de ganar los minijuegos y recibiendo donaciones en Pls Donate. Los Rotbux solo sirven dentro del juego.' },
-    { k: ['nova plus', 'plus', 'insignia', 'estrella'], r: () => 'Nova Plus ⭐ cuesta 500,000 Rotbux (o un código). Da 5 accesorios exclusivos, insignia ⭐ y 25% de descuento en pases. En su pestaña hay "Obtener código" para ganártelo cumpliendo requisitos.' },
+    { k: ['nova plus', 'plus', 'insignia', 'estrella'], r: () => 'Nova Plus ⭐ cuesta 1,500 Rotbux por semana (o un código de 7 días). Da 5 accesorios exclusivos, insignia ⭐ y 25% de descuento en pases. En su pestaña hay "Obtener código" para ganártelo cumpliendo requisitos.' },
     { k: ['codigo', 'canjear', 'obtener codigo'], r: () => 'Para ganar un código de Nova Plus: 50,000 puntos en un mismo juego, 5 misiones, demostrar que no eres robot, tener un amigo y que la cuenta tenga 1 día. El código dura 24 horas y se usa una vez.' },
     { k: ['emote', 'emotes', 'bailar', 'baile', 'animacion', 'animaciones', 'pack'], r: () => 'En Catálogo Avatar → "Animaciones y emotes" hay 600 packs y 600 emotes. Los emotes cuestan 500 y los packs 1,500 Rotbux. Dentro del juego usa el botón 😄 o la tecla B; el pack se pone o quita en Personalizar.' },
     { k: ['chat', 'ocultar chat', 'quitar chat', 'esconder chat'], r: () => 'El botón 💬 junto al menú (arriba a la izquierda) muestra u oculta el chat. Para hablar conmigo empieza con "nova".' },
@@ -59,7 +59,7 @@
     { k: ['glitch', 'evento', 'verde'], r: () => 'El evento GLITCH 1x1x1x1 convirtió el menú en un mundo verde corrupto. Es solo decoración, ¡pero se ve genial!' },
     { k: ['experiencias', 'cuantos juegos', 'cuantas experiencias', 'juegos hay'], r: () => 'Hay ' + GAMES_CATALOG.length + ' experiencias. Prueba el filtro "✨ Nuevas" o "🎲 Minijuegos".' },
     { k: ['cambiar ropa', 'ropa', 'accesorio', 'sombrero', 'zapatos', 'vestir', 'personalizar'], r: () => 'Ve a Catálogo Avatar: ahí compras accesorios y en "Personalizar" te los pones. El muñeco de la derecha es tu vista previa.' },
-    { k: ['precio', 'cuanto cuesta', 'cuesta'], r: () => 'Precios: emote 500, pack de animación 1,500, Nova Plus 500,000, Nova IA 1,000,000 y los accesorios de lujo van de 10 a 30 millones.' },
+    { k: ['precio', 'cuanto cuesta', 'cuesta'], r: () => 'Precios: emote 500, pack de animación 1,500, Nova Plus 1,500 por semana, Nova IA 1,800 por semana y los accesorios de lujo van de 10 a 30 millones.' },
     { k: ['grafico', 'graficos', 'lag', 'trabado', 'se traba', 'lento'], r: () => 'Si se traba, ve a Ajustes → Gráficos y elige "Bajos". También ayuda quitar la niebla ambiental.' },
     { k: ['sonido', 'musica', 'silencio', 'volumen'], r: () => 'En Ajustes puedes activar o quitar los sonidos. Todo el audio lo genera el propio juego.' },
     { k: ['gracias', 'te quiero', 'eres genial', 'buen trabajo'], r: () => azar(['¡De nada! 😊', 'Para eso estoy. 💚', '¡Un gusto ayudarte!']) },
@@ -444,7 +444,7 @@
   panel.innerHTML = `<h2 class="section-title">🤖 Nova IA</h2>
     <div id="iaCaja">
       <div id="iaCuerpo"><i class="ant"></i><i class="pun"></i><i class="cab"></i><i class="ojo" style="left:35px"></i><i class="ojo" style="left:61px"></i><i class="tro"></i><i class="bra" style="left:8px"></i><i class="bra" style="left:88px"></i></div>
-      <p>Una IA hecha desde cero para este juego: sin servicios externos y sin costos. Tiene cuerpo, te sigue dentro de las experiencias y habla en tu chat en verde.</p>
+      <p>Una IA hecha desde cero para este juego, sin servicios externos. Cuesta 1,800 Rotbux por semana. Tiene cuerpo, te sigue dentro de las experiencias y habla en tu chat en verde.</p>
       <ul>
         <li>💬 Respóndele escribiendo en el chat: <b>nova hola</b></li>
         <li>🧮 Calcula, cuenta chistes, da datos y te recomienda juegos</li>
@@ -471,10 +471,18 @@
     const b = document.createElement('button');
     b.type = 'button';
     if (!tiene()) {
-      b.textContent = '💎 Comprar por ' + num(PRECIO) + ' Rotbux';
+      b.textContent = '💎 Pagar 1 semana: ' + num(PRECIO) + ' Rotbux';
       b.onclick = comprar;
       a.appendChild(b);
     } else {
+      const r = document.createElement('button');
+      r.type = 'button'; r.textContent = '🔁 Renovar 1 semana (' + num(PRECIO) + ')'; r.onclick = comprar;
+      const v = window.suscripciones && window.suscripciones.ia;
+      const info = document.createElement('div');
+      info.style.cssText = 'margin:6px 0;font-weight:800';
+      info.textContent = v === -1 ? '✅ Pagada para siempre' : v ? '✅ Pagada hasta el ' + new Date(v).toLocaleDateString('es', { day: 'numeric', month: 'long' }) + ' (' + Math.max(1, Math.ceil((v - Date.now()) / 864e5)) + ' días)' : '';
+      a.appendChild(info);
+      a.appendChild(r);
       b.textContent = activa ? '✅ Activada (tocar para apagar)' : '⛔ Apagada (tocar para encender)';
       b.className = activa ? '' : 'gris';
       b.onclick = () => { activa = !activa; guardar('sb_novaia', activa ? 'si' : 'no'); pintar(); };
@@ -502,16 +510,40 @@
     linea(playerProfile ? playerProfile.name : 'Tú', v, false);
     responder(v.replace(/^@?nova\s?ia\b[\s,:]*|^@?nova\b[\s,:]*/i, ''), (x) => linea('NovaIA', x, true));
   };
-  function comprar() {
-    if (tiene()) return;
+  let pagando = false;
+  async function comprar() {
+    if (pagando || !window.cuenta) return;
     if (robuxCount < PRECIO) { $('iaAviso').textContent = 'Te faltan 💎 ' + num(PRECIO - robuxCount) + ' Rotbux.'; return; }
-    robuxCount -= PRECIO;
-    ownedItemIds.push(ID);
-    updateHudStats();
-    if (window.sonar) window.sonar('compra');
-    $('iaAviso').textContent = '¡Nova IA es tuya! Entra a una experiencia y escribe "nova hola" en el chat. 🎉';
+    pagando = true;
+    $('iaAviso').textContent = 'Pagando...';
+    try {
+      const r = await fetch('/api/suscribir', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: window.cuenta.token(), que: 'ia', progreso: window.cuenta.foto() })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'No se pudo conectar con el servidor');
+      robuxCount -= d.cobrado;
+      if (!ownedItemIds.includes(ID)) ownedItemIds.push(ID);
+      if (window.suscripciones && d.vence !== undefined) window.suscripciones.ia = d.vence;
+      updateHudStats();
+      if (window.sonar) window.sonar('compra');
+      $('iaAviso').textContent = '¡Semana pagada! Entra a una experiencia y escribe "nova hola" en el chat. 🎉';
+    } catch (e) {
+      $('iaAviso').textContent = '⚠️ ' + e.message;
+    }
+    pagando = false;
     pintar();
   }
+  // cuando se acaba la semana pagada, Nova IA se va hasta que la renueves
+  setInterval(() => {
+    if (tiene() && window.subViva && !window.subViva('ia')) {
+      ownedItemIds = ownedItemIds.filter((id) => id !== ID);
+      quitarCuerpo();
+      $('iaAviso').textContent = '⌛ Se acabó tu semana de Nova IA. Renueva para que vuelva.';
+      pintar();
+    }
+  }, 1500);
 
   const mostrarAntes = window.showHubTab, activarAntes = window.setActiveNav;
   window.showHubTab = function (t) { panel.style.display = t === 'ia' ? 'block' : 'none'; mostrarAntes(t); };

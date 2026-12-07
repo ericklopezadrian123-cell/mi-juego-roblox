@@ -12,6 +12,20 @@
     SHOP_ITEMS.push({ id, type, catLabel, name: name + ' ⭐', price: 0, color, icon, style, plus: true });
   });
   const soy = () => ownedItemIds.includes('pase_plus');
+  const PRECIO = 1500;                       // Rotbux por semana
+  const venceTexto = (v) => (v === -1 ? 'para siempre' : 'hasta el ' + new Date(v).toLocaleDateString('es', { day: 'numeric', month: 'long' }) + ' (' + Math.max(1, Math.ceil((v - Date.now()) / 864e5)) + ' días)');
+  window.subViva = (que) => { const s = window.suscripciones; return !s || s[que] === -1 || s[que] > Date.now(); };
+  // cuando se acaba la semana pagada, se pierde lo exclusivo hasta renovar
+  function caducar() {
+    if (!soy() || window.subViva('plus')) return;
+    const ids = EXCLUSIVOS.map((e) => e[0]).concat('pase_plus');
+    ownedItemIds = ownedItemIds.filter((id) => !ids.includes(id));
+    const base = { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_none', GEAR: 'gear_none' };
+    Object.keys(base).forEach((k) => { if (ids.includes(equippedItems[k])) equippedItems[k] = base[k]; });
+    renderShopCatalog(); renderCustomizeControls(); applyAvatarCustomization();
+    if (typeof updateHudStats === 'function') updateHudStats();
+    aviso.textContent = '⌛ Tu semana de Nova Plus se acabó. Renueva para recuperar tus accesorios.';
+  }
 
   // ---------- Formas de los accesorios exclusivos ----------
   const armarAntes = window.buildCosmeticMeshes;
@@ -103,15 +117,16 @@
         <li>5 accesorios exclusivos: ${EXCLUSIVOS.map((e) => e[4] + ' ' + e[3]).join(', ')}</li>
         <li>Insignia ⭐ al lado de tu nombre, en el menú y dentro de los juegos</li>
         <li>25% de descuento en los pases</li>
+        <li>💎 Cuesta <b>1,500 Rotbux por semana</b>. Si no la renuevas, se acaba y pierdes los beneficios hasta pagarla otra vez.</li>
       </ul>
       <div id="plusFormas">
-        <div class="plus-lado">
-          <b>🎟️ Canjear código</b>
+        <div class="plus-lado" id="plusLadoCodigo">
+          <b>🎟️ Canjear código (7 días gratis)</b>
           <form id="plusForm"><input id="codigoPlus" placeholder="Código" maxlength="20" autocomplete="off"><button>Canjear</button></form>
         </div>
         <div class="plus-lado">
-          <b>💎 Comprar con Rotbux</b>
-          <button type="button" id="comprarPlus">Comprar</button>
+          <b>💎 Pagar con Rotbux</b>
+          <button type="button" id="comprarPlus">Pagar 1 semana</button>
         </div>
       </div>
       <p id="plusAviso"></p>
@@ -148,6 +163,7 @@
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'No se pudo conectar con el servidor');
+      if (window.suscripciones && d.vence !== undefined) window.suscripciones.plus = d.vence;
       activar(d.items);
     } catch (e) {
       aviso.textContent = '⚠️ ' + e.message;
@@ -163,12 +179,11 @@
   }
 
   // ---------- Comprar con Rotbux ----------
-  const PRECIO = 500000;
   const miles = (n) => n.toLocaleString('en-US');
   const confirmar = document.createElement('div');
   confirmar.id = 'plusConfirmar';
-  confirmar.innerHTML = `<div><b>⭐ Nova Plus</b><p>Vale <b>💎 ${miles(PRECIO)} Rotbux</b></p><p id="plusFalta"></p>
-    <button type="button" id="plusNo">Cancelar</button> <button type="button" id="plusSi">Comprar</button></div>`;
+  confirmar.innerHTML = `<div><b>⭐ Nova Plus</b><p>Vale <b>💎 ${miles(PRECIO)} Rotbux por 7 días</b></p><p id="plusFalta"></p>
+    <button type="button" id="plusNo">Cancelar</button> <button type="button" id="plusSi">Pagar</button></div>`;
   document.body.appendChild(confirmar);
   const falta = confirmar.querySelector('#plusFalta');
   const si = confirmar.querySelector('#plusSi');
@@ -183,14 +198,15 @@
     if (robuxCount < PRECIO) { falta.textContent = 'Te faltan ' + miles(PRECIO - robuxCount) + ' Rotbux'; return; }
     si.disabled = true;
     try {
-      const r = await fetch('/api/comprarplus', {
+      const r = await fetch('/api/suscribir', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: window.cuenta.token(), progreso: window.cuenta.foto() })
+        body: JSON.stringify({ token: window.cuenta.token(), que: 'plus', progreso: window.cuenta.foto() })
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'No se pudo conectar con el servidor');
       robuxCount -= d.cobrado;
+      if (window.suscripciones && d.vence !== undefined) window.suscripciones.plus = d.vence;
       updateHudStats();
       confirmar.style.display = 'none';
       activar(d.items);
@@ -229,8 +245,10 @@
   function pintar() {
     const si = soy();
     estrellaHub.style.display = si ? '' : 'none';
-    panel.querySelector('#plusFormas').style.display = si ? 'none' : 'flex';
-    if (si) aviso.textContent = '✅ Ya tienes Nova Plus. Tus accesorios están en el Catálogo Avatar.';
+    panel.querySelector('#plusLadoCodigo').style.display = si ? 'none' : '';
+    panel.querySelector('#comprarPlus').textContent = si ? 'Renovar 1 semana' : 'Pagar 1 semana';
+    const v = window.suscripciones && window.suscripciones.plus;
+    if (si) aviso.textContent = '✅ Nova Plus activo ' + (v ? venceTexto(v) : '') + '. Tus accesorios están en el Catálogo Avatar.';
     else if (aviso.textContent.startsWith('✅')) aviso.textContent = '';
   }
 
@@ -247,6 +265,7 @@
   };
 
   setInterval(() => {
+    caducar();
     pintar();
     if (typeof myAvatar !== 'undefined' && myAvatar && soy() && !myAvatar.userData.insignia) {
       ponerInsignia(myAvatar, playerProfile.name);

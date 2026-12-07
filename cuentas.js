@@ -4,7 +4,7 @@
 const crypto = require('crypto');
 const PRECIOS = require('./precios');
 // los emotes y packs de animación se generan solos: su precio va por el tipo
-const precioDe = (id) => PRECIOS[id] || (id === 'nova_ia' ? 1000000 : 0) || (/^emo_\d+_\d+$/.test(id) && !/^emo_[0-2]_0$/.test(id) ? 500
+const precioDe = (id) => PRECIOS[id] || 0 || (/^emo_\d+_\d+$/.test(id) && !/^emo_[0-2]_0$/.test(id) ? 500
   : /^anim_\d+_\d+_\d+$/.test(id) ? 1500 : 0);
 const DUENO = 'jordin'; // nunca se banea solo y es quien puede quitar baneos
 const BOLSA_INICIAL = 100, BOLSA_MAXIMA = 600, BOLSA_POR_MINUTO = 12; // Rotbux que se pueden ganar jugando
@@ -41,7 +41,11 @@ const PLUS_ITEMS = ['pase_plus', 'hat_plus_corona', 'hat_plus_halo', 'shirt_plus
 const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 // Solo hay un código. Aquí va su huella (no el código), para que no se pueda leer en GitHub
 const HUELLA_PLUS = '6e01732a030ea7fc9a9cc07cca55480257e8443b27ad36b36d293a88a645b0a23af56fa7c28d9c90896288566d4877b9d3e6c84bfdae0db23c57392a3f0bd282';
-const PRECIO_PLUS = 500000; // en Rotbux
+// Nova Plus y Nova IA son suscripciones: se pagan cada semana con Rotbux
+const PRECIO_PLUS = 1500, PRECIO_IA = 1800;   // por semana
+const DIAS_SUB = 7, MAX_SEMANAS = 4;          // lo máximo que se puede dejar pagado por adelantado
+const SIEMPRE = 8.64e15;                      // el código maestro no vence
+const SUB_ITEMS = [...PLUS_ITEMS, 'nova_ia']; // solo el servidor los da, mientras la suscripción esté al día
 // Códigos personales: se ganan cumpliendo requisitos, sirven una vez, solo para esa cuenta, y vencen
 const REQ = { puntos: 50000, misiones: 5, amigos: 1, dias: 1 };
 const HORAS_CODIGO = 24;
@@ -55,7 +59,7 @@ function limpiarProgreso(p) {
   return {
     rotbux: num(p.rotbux, 1e9),
     puntos: num(p.puntos, 1e9),
-    items: Array.isArray(p.items) ? [...new Set(p.items.filter((i) => idOk(i) && !PLUS_ITEMS.includes(i)))].slice(0, 3000) : [],
+    items: Array.isArray(p.items) ? [...new Set(p.items.filter((i) => idOk(i) && !SUB_ITEMS.includes(i)))].slice(0, 3000) : [],
     eq: {
       HAT: idOk(eq.HAT) ? eq.HAT : 'hat_none',
       SHIRT: idOk(eq.SHIRT) ? eq.SHIRT : 'shirt_basic',
@@ -186,10 +190,36 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
     return guardado ? { clave: usuario, cuenta: JSON.parse(guardado) } : null;
   }
 
-  const esPlus = async (id) => !!(await db('GET', 'plus:' + id));
+  // ---------- Suscripciones (Nova Plus y Nova IA) ----------
+  const claveSub = (id, que) => (que === 'plus' ? 'plus:' : 'ia:') + id;
+  async function venceSub(id, que) {
+    const v = await db('GET', claveSub(id, que));
+    if (!v) return 0;
+    if (v === 'siempre') return SIEMPRE;
+    if (v === '1') { // cuentas de antes de las suscripciones: una semana de regalo
+      const e = Date.now() + DIAS_SUB * 864e5;
+      await db('SET', claveSub(id, que), String(e));
+      return e;
+    }
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  }
+  const esPlus = async (id) => (await venceSub(id, 'plus')) > Date.now();
+  async function activarSub(id, que, siempre) {
+    if (siempre) { await db('SET', claveSub(id, que), 'siempre'); return SIEMPRE; }
+    const actual = await venceSub(id, que);
+    if (actual >= SIEMPRE) return actual;
+    const nuevo = Math.max(Date.now(), actual) + DIAS_SUB * 864e5;
+    await db('SET', claveSub(id, que), String(nuevo));
+    return nuevo;
+  }
+  const paraCliente = (e) => (e >= SIEMPRE ? -1 : e > Date.now() ? e : 0);
   async function conPlus(id, progreso) {
-    if (!(await esPlus(id))) return progreso;
-    return Object.assign({}, progreso, { items: [...new Set([...progreso.items, ...PLUS_ITEMS])] });
+    const [p, i] = await Promise.all([venceSub(id, 'plus'), venceSub(id, 'ia')]);
+    const items = new Set(progreso.items.filter((x) => !SUB_ITEMS.includes(x)));
+    if (p > Date.now()) PLUS_ITEMS.forEach((x) => items.add(x));
+    if (i > Date.now()) items.add('nova_ia');
+    return Object.assign({}, progreso, { items: [...items], susc: { plus: paraCliente(p), ia: paraCliente(i) } });
   }
 
   function datos(b, error) {
@@ -310,33 +340,42 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
       if (!c) return error(400, 'Ese código no es válido o ya venció');
       if (c.id !== s.clave) return error(400, 'Ese código es de otra cuenta');
       if (Date.now() > c.vence) return error(400, 'Ese código ya venció. Crea otro');
-      await db('SET', 'plus:' + s.clave, '1');
+      const vence = await activarSub(s.clave, 'plus');
       await db('DEL', 'codigo:' + codigo);
       await db('DEL', 'micodigo:' + s.clave);
-      return res.json({ ok: true, items: PLUS_ITEMS });
+      return res.json({ ok: true, items: PLUS_ITEMS, vence: paraCliente(vence) });
     }
     const prueba = codigo.length === 8 ? (await scrypt(codigo, 'nova-plus')).toString('hex') : '';
     if (prueba !== HUELLA_PLUS) return error(400, 'Ese código no es válido');
-    await db('SET', 'plus:' + s.clave, '1');
-    res.json({ ok: true, items: PLUS_ITEMS });
+    const vence = await activarSub(s.clave, 'plus', true);
+    res.json({ ok: true, items: PLUS_ITEMS, vence: paraCliente(vence) });
   });
 
-  ruta('comprarplus', async (b, req, res, error) => {
+  async function cobrarSub(que, b, res, error) {
     const s = await sesion(b.token);
     if (!s) return error(401, 'Tu sesión venció. Inicia sesión otra vez');
-    if (await esPlus(s.clave)) return res.json({ ok: true, items: PLUS_ITEMS, cobrado: 0 });
+    const precio = que === 'plus' ? PRECIO_PLUS : PRECIO_IA;
+    const items = que === 'plus' ? PLUS_ITEMS : ['nova_ia'];
     await enFila(async () => {
+      const actual = await venceSub(s.clave, que);
+      if (actual >= SIEMPRE) return res.json({ ok: true, items, cobrado: 0, vence: -1 });
+      if (actual - Date.now() >= (MAX_SEMANAS - 1) * DIAS_SUB * 864e5) return error(400, 'Ya tienes pagadas ' + MAX_SEMANAS + ' semanas');
       const cuenta = JSON.parse(await db('GET', 'usuario:' + s.clave));
       const l = await libro(s.clave, cuenta);
       const progreso = (await revisar(s.clave, b.progreso, l)).p;
-      if (progreso.rotbux < PRECIO_PLUS) return error(400, 'No te alcanzan los Rotbux');
-      progreso.rotbux -= PRECIO_PLUS;
-      l.tope -= PRECIO_PLUS;
+      if (progreso.rotbux < precio) return error(400, 'No te alcanzan los Rotbux');
+      progreso.rotbux -= precio;
+      l.tope -= precio;
       await anotar(s.clave, l);
       await db('SET', 'usuario:' + s.clave, JSON.stringify(Object.assign(cuenta, { progreso })));
-      await db('SET', 'plus:' + s.clave, '1');
-      res.json({ ok: true, items: PLUS_ITEMS, cobrado: PRECIO_PLUS });
+      const vence = await activarSub(s.clave, que);
+      res.json({ ok: true, items, cobrado: precio, vence: paraCliente(vence) });
     });
+  }
+  ruta('comprarplus', (b, req, res, error) => cobrarSub('plus', b, res, error));
+  ruta('suscribir', (b, req, res, error) => {
+    if (b.que !== 'plus' && b.que !== 'ia') return error(400, 'Suscripción desconocida');
+    return cobrarSub(b.que, b, res, error);
   });
 
   // ---------- Crear códigos de Nova Plus ----------
