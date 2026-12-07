@@ -310,7 +310,13 @@
   const historialModelo = []; // El historial real se conserva de forma privada en Redis por cuenta.
   function responder(texto, salida) {
     const t = limpio(texto);
-    const pideImagen = /\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena)\b/.test(t) && /\b(imagen|imagenes|foto|fotos|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\b/.test(t);
+    if (/^(olvida (el )?(contexto|historial|chat)|reinicia (el )?chat)$/.test(t)) {
+      fetch('/api/nova/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: window.cuenta && window.cuenta.token ? window.cuenta.token() : '' }) })
+        .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok) throw new Error(d.error || 'No se pudo borrar el contexto.'); historialModelo.length = 0; salida('Listo. He borrado el contexto de nuestra conversación. 🧹'); })
+        .catch((e) => salida('⚠️ ' + (e.message || 'No se pudo borrar el contexto.')));
+      return;
+    }
+    const pideImagen = /\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena|quiero|necesito|puedes|podrias)\b/.test(t) && /\b(imagen|imagenes|foto|fotos|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\b/.test(t);
     if (pideImagen) {
       const prompt = texto.replace(/^\s*(por favor\s*)?(crea|crear|genera|generar|dibuja|dibujar|hazme|haz|diseña|disena)\s+(una\s+)?(imagen|ilustracion|ilustración|foto|dibujo|logo|poster|portada)\s*(de|sobre|que diga)?\s*/i, '').trim() || texto;
       salida('🎨 Estoy creando tu imagen. Puede tardar un poco…');
