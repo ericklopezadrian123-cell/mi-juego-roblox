@@ -11,7 +11,7 @@ En Render → servicio web → Environment, configura:
 - `NOVA_AI_API_KEY`: clave privada de API.
 - `NOVA_AI_MODEL` (opcional): modelo de texto habilitado en tu cuenta. Si se omite, el servidor usa `gpt-6.2-sol`.
 
-La conversación utiliza la **Responses API** (`/v1/responses`). El historial enviado por el navegador se limita a los últimos 10 mensajes y cada mensaje a 5.000 caracteres.
+La conversación utiliza la **Responses API** (`/v1/responses`) y tiene habilitada la herramienta de búsqueda web. El historial enviado por el navegador se limita a los últimos 10 mensajes y cada mensaje a 5.000 caracteres.
 
 ### Generación de imágenes
 
