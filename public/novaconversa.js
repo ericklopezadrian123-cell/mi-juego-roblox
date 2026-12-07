@@ -96,7 +96,7 @@
       ]);
     }
     if (largo >= 6 || ks.length >= 3) {
-      const r = refleja(t.replace(/^(es que|pues|bueno|oye|mira|sabes que)\s+/, '')).split(' ').slice(0, 12).join(' ');
+      const r = refleja(t.replace(/^(es que|pues|bueno|oye|mira|sabes que)\s+/, '')).split(' ').slice(0, 32).join(' ').slice(0, 260);
       return variar([
         'Entiendo, dices que ' + r + '. ¿Y cómo te hace sentir eso?',
         'Interesante... ' + r + '. ¿Quieres contarme más? 👂',
