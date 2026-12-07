@@ -282,7 +282,7 @@
     return { texto: out.slice(0, 380), sig: i };
   }
   // pensar() devuelve la respuesta rápida; si hay que buscar en Wikipedia, responder() sigue después
-  function responder(texto, salida) {
+  function responderLocal(texto, salida) {
     pend = null;
     const r = pensar(texto);
     const p = pend; pend = null;
@@ -303,9 +303,31 @@
       else if (w.estado === 'bloqueado') salida('Ese tema no lo puedo mostrar aquí. 🙏');
       else if (w.estado === 'espera') salida('Voy muy rápido, espera un segundito y pregúntame otra vez. ⏳');
       else salida(p.vacio || 'No encontré eso en Wikipedia. Puedes enseñarme: "nova aprende: pregunta = respuesta".');
-    });
+    }).catch(() => salida(p.vacio || r));
   }
 
+  // El modelo se ocupa del lenguaje natural; las órdenes del avatar siguen siendo locales.
+  const historialModelo = [];
+  function responder(texto, salida) {
+    const t = limpio(texto);
+    const ordenLocal = /^(sigueme|quedate|espera|alto|parate|detente|baila|bailar|bailame|salta|brinca|gira|saluda|escondete|desaparece|invisible|ocultate|aparece|muestrate|visible|completa|completame|termina|terminame|pasa|pasame|gana|ganame|resuelve|supera|ayudame a (ganar|pasar|terminar|completar|salir)|junta|juntame|recoge|recogeme|agarra|coge|ponte|color rojo|color azul|color verde|nova aprende|aprende|olvida|busca|investiga|wikipedia|dime mas|mas|sigue|continua|repite)\\b/.test(t);
+    if (ordenLocal || malo(texto) || !navigator.onLine) {
+      responderLocal(texto, salida);
+      return;
+    }
+    fetch('/api/nova/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: texto, history: historialModelo.slice(-10) })
+    }).then(async (r) => {
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || typeof data.reply !== 'string' || !data.reply.trim()) throw new Error(data.error || 'Modelo no disponible');
+      historialModelo.push({ role: 'user', content: texto.slice(0, 5000) });
+      historialModelo.push({ role: 'assistant', content: data.reply.slice(0, 5000) });
+      if (historialModelo.length > 20) historialModelo.splice(0, historialModelo.length - 20);
+      salida(data.reply.trim());
+    }).catch(() => responderLocal(texto, salida));
+  }
   const ctx = { hist: [], espera: null, esperaPrev: null, tema: null, ult: '', prev: '', cat: null, nombre: '', pensar: null };
   function pensar(texto) {
     ctx.esperaPrev = ctx.espera; ctx.espera = null;
@@ -444,17 +466,17 @@
   panel.innerHTML = `<h2 class="section-title">🤖 Nova IA</h2>
     <div id="iaCaja">
       <div id="iaCuerpo"><i class="ant"></i><i class="pun"></i><i class="cab"></i><i class="ojo" style="left:35px"></i><i class="ojo" style="left:61px"></i><i class="tro"></i><i class="bra" style="left:8px"></i><i class="bra" style="left:88px"></i></div>
-      <p>Una IA hecha desde cero para este juego, sin servicios externos. Cuesta 1,800 Rotbux por semana. Tiene cuerpo, te sigue dentro de las experiencias y habla en tu chat en verde.</p>
+      <p>Una asistente de NOVA con conversación inteligente, memoria del hilo y un avatar dentro de las experiencias. Cuesta 1,800 Rotbux por semana.</p>
       <ul>
-        <li>💬 Respóndele escribiendo en el chat: <b>nova hola</b></li>
+        <li>💬 Conversa con NOVA escribiendo en el chat: <b>nova hola</b></li>\n        <li>🧠 Comprende preguntas y mensajes largos mediante su modelo de lenguaje (cuando la API está configurada).</li>
         <li>🧮 Calcula, cuenta chistes, da datos y te recomienda juegos</li>
         <li>🎮 Conoce el juego: Rotbux, Nova Plus, emotes, controles, donaciones…</li>
-        <li>📚 Cultura general básica: capitales, planetas, ciencia, historia, porcentajes, raíces, inglés sencillo</li>
+        <li>📚 Explica temas, ayuda a redactar, estudiar y programar, y entiende errores de escritura.</li>
         <li>🫡 Obedece: sígueme, quédate, baila, salta, gira, escóndete, ponte color rojo</li>
         <li>🚀 <b>nova completa este obby</b>, <b>nova ve a la meta</b>, <b>nova junta las monedas</b>: te lleva ella (la partida queda asistida, sin recompensas)</li>
         <li>🧠 Aprende: <b>nova aprende: pregunta = respuesta</b></li>
       </ul>
-      <p style="font-size:.8rem;opacity:.8">Nota: es un asistente de reglas (no un modelo gigante). Solo tú ves sus respuestas y su cuerpo.</p>
+      <p style="font-size:.8rem;opacity:.8">Las conversaciones inteligentes requieren configurar NOVA_AI_API_KEY y NOVA_AI_MODEL en el servidor. Si no están configuradas, NOVA conserva sus respuestas locales.</p>
       <div id="iaAcciones"></div>
       <div id="iaAviso"></div>
       <div id="iaPrueba" style="display:none"><b>Probar aquí</b>
