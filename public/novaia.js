@@ -310,7 +310,7 @@
   const historialModelo = [];
   function responder(texto, salida) {
     const t = limpio(texto);
-    const ordenLocal = /^(sigueme|quedate|espera|alto|parate|detente|baila|bailar|bailame|salta|brinca|gira|saluda|escondete|desaparece|invisible|ocultate|aparece|muestrate|visible|completa|completame|termina|terminame|pasa|pasame|gana|ganame|resuelve|supera|ayudame a (ganar|pasar|terminar|completar|salir)|junta|juntame|recoge|recogeme|agarra|coge|ponte|color rojo|color azul|color verde|nova aprende|aprende|olvida|busca|investiga|wikipedia|dime mas|mas|sigue|continua|repite)\\b/.test(t);
+    const ordenLocal = /^(sigueme|quedate|espera|alto|parate|detente|baila|bailar|bailame|salta|brinca|gira|saluda|escondete|desaparece|invisible|ocultate|aparece|muestrate|visible|completa|completame|termina|terminame|pasa|pasame|gana|ganame|resuelve|supera|ayudame a (ganar|pasar|terminar|completar|salir)|junta|juntame|recoge|recogeme|agarra|coge|ponte|color rojo|color azul|color verde|nova aprende|aprende|olvida|busca|investiga|wikipedia|dime mas|mas|sigue|continua|repite|pon|ponme|musica|cancion|canciones|para la musica|deten la musica|rotbux|saldo|adivinanza|acertijo|trivia|quiz|cuento|historia|poema|poesia|conversion|cuanto|cuantos|que hora|que dia|dato|chiste|cara o cruz|dado|recomienda|ayuda)\b/.test(t);
     if (ordenLocal || malo(texto) || !navigator.onLine) {
       responderLocal(texto, salida);
       return;
@@ -318,7 +318,7 @@
     fetch('/api/nova/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: texto, history: historialModelo.slice(-10) })
+      body: JSON.stringify({ message: texto, history: historialModelo.slice(-10), token: window.cuenta && window.cuenta.token ? window.cuenta.token() : '' })
     }).then(async (r) => {
       const data = await r.json().catch(() => ({}));
       if (!r.ok || typeof data.reply !== 'string' || !data.reply.trim()) throw new Error(data.error || 'Modelo no disponible');
@@ -419,7 +419,7 @@
     cont.scrollTop = cont.scrollHeight;
     if (window.sonar) window.sonar('chat');
   }
-  const forma = $('chatForm'), entrada = $('chatInput');
+  const forma = $('chatForm'), entrada = $('chatInput');\n  entrada.maxLength = 5000;
   const antes = forma.onsubmit;
   forma.onsubmit = function (e) {
     const txt = entrada.value.trim();
@@ -481,7 +481,7 @@
       <div id="iaAviso"></div>
       <div id="iaPrueba" style="display:none"><b>Probar aquí</b>
         <div id="iaLog"></div>
-        <form id="iaForm"><input id="iaTexto" placeholder="Escríbele a Nova IA…" maxlength="120" autocomplete="off"><button>Enviar</button></form>
+        <form id="iaForm"><input id="iaTexto" placeholder="Escríbele a Nova IA…" maxlength="5000" autocomplete="off"><button>Enviar</button></form>
       </div>
     </div>`;
   $('settingsPanel').after(panel);
