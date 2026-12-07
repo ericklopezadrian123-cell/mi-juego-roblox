@@ -11,7 +11,8 @@ En Render → servicio web → Environment, configura las variables:
 ## Generación de imágenes
 
 - `NOVA_IMAGE_MODEL` (opcional): modelo de imágenes. Si se omite, NOVA usa `gpt-image-2.6-flare`.
-- La generación de imágenes usa la misma `NOVA_AI_API_KEY` y el endpoint oficial `/v1/images/generations`.
+- `NOVA_IMAGE_API_KEY` (opcional): clave privada de OpenAI para imágenes. Si se omite, NOVA intenta usar `NOVA_AI_API_KEY`.
+- La generación de imágenes usa el endpoint oficial `/v1/images/generations`.
 
 ## Cómo usarlo
 
