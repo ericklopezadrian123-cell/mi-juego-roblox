@@ -692,6 +692,34 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
       const s = db && (await sesion(token));
       if (!s || (await db('GET', 'ban:' + s.clave))) return false;
       return (await venceSub(s.clave, 'ia')) > Date.now();
+    },
+    async novaContexto(token) {
+      const s = db && (await sesion(token));
+      if (!s || (await db('GET', 'ban:' + s.clave)) || (await venceSub(s.clave, 'ia')) <= Date.now()) return [];
+      const raw = await db('GET', 'nova:contexto:' + s.clave);
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(m => m && (m.role === 'user' || m.role === 'assistant') &&
+          typeof m.content === 'string' && m.content.length <= 5000).slice(-20);
+      } catch (_) { return []; }
+    },
+    async guardarNovaContexto(token, history) {
+      const s = db && (await sesion(token));
+      if (!s || (await db('GET', 'ban:' + s.clave)) || (await venceSub(s.clave, 'ia')) <= Date.now()) return false;
+      const safe = (Array.isArray(history) ? history : []).filter(m =>
+        m && (m.role === 'user' || m.role === 'assistant') &&
+        typeof m.content === 'string' && m.content.trim() && m.content.length <= 5000
+      ).slice(-20).map(m => ({ role: m.role, content: m.content.trim() }));
+      await db('SET', 'nova:contexto:' + s.clave, JSON.stringify(safe), 'EX', 604800);
+      return true;
+    },
+    async borrarNovaContexto(token) {
+      const s = db && (await sesion(token));
+      if (!s || (await db('GET', 'ban:' + s.clave))) return false;
+      await db('DEL', 'nova:contexto:' + s.clave);
+      return true;
     }
   };
 };
