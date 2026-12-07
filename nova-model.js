@@ -72,4 +72,58 @@ module.exports = function registerNovaModel(app, cuentas) {
       return res.status(502).json({ error: 'No se pudo conectar con el servicio de NOVA.' });
     }
   });
+
+  // Generación de imágenes: endpoint separado del chat y con límites propios.
+  const imageBuckets = new Map();
+  app.post('/api/nova/image', json, async (req, res) => {
+    const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
+    const now = Date.now();
+    let b = imageBuckets.get(ip);
+    if (!b || now - b.start > 600000) b = { start: now, count: 0 };
+    b.count++;
+    imageBuckets.set(ip, b);
+    if (b.count > 3) return res.status(429).json({ error: 'Has generado varias imágenes. Espera unos minutos.' });
+
+    const apiKey = process.env.NOVA_AI_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: 'La API de imágenes aún no está configurada.' });
+    const body = req.body || {};
+    const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+    if (!cuentas || typeof cuentas.novaActiva !== 'function' || !(await cuentas.novaActiva(body.token))) {
+      return res.status(403).json({ error: 'Necesitas una suscripción activa de NOVA IA.' });
+    }
+    if (!prompt || prompt.length > 1200) return res.status(400).json({ error: 'Describe la imagen (máximo 1,200 caracteres).' });
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 90000);
+      let upstream;
+      try {
+        upstream = await fetch('https://api.openai.com/v1/images/generations', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: process.env.NOVA_IMAGE_MODEL || 'gpt-image-2.6-flare',
+            prompt,
+            n: 1,
+            size: '1024x1024',
+            output_format: 'png'
+          }),
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        console.error('NOVA image provider error:', upstream.status);
+        return res.status(502).json({ error: 'El generador de imágenes no respondió correctamente.' });
+      }
+      const encoded = data && data.data && data.data[0] && data.data[0].b64_json;
+      if (typeof encoded !== 'string' || !encoded) return res.status(502).json({ error: 'El generador no devolvió una imagen.' });
+      return res.json({ image: 'data:image/png;base64,' + encoded });
+    } catch (err) {
+      console.error('NOVA image request failed:', err.name || 'Error');
+      return res.status(502).json({ error: 'No se pudo conectar con el generador de imágenes.' });
+    }
+  });
 };
