@@ -84,7 +84,7 @@ module.exports = function registerNovaModel(app, cuentas) {
     imageBuckets.set(ip, b);
     if (b.count > 3) return res.status(429).json({ error: 'Has generado varias imágenes. Espera unos minutos.' });
 
-    const apiKey = process.env.NOVA_AI_API_KEY;
+    const apiKey = process.env.NOVA_IMAGE_API_KEY || process.env.NOVA_AI_API_KEY;
     if (!apiKey) return res.status(503).json({ error: 'La API de imágenes aún no está configurada.' });
     const body = req.body || {};
     const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
