@@ -27,7 +27,6 @@ La generación utiliza `/v1/images/generations`, devuelve PNG de 1024 × 1024 y 
 
 ## Seguridad, límites y costos
 
-- Chat: máximo 12 solicitudes por IP cada minuto.
 - Imágenes: máximo 3 solicitudes por IP y por cuenta cada 10 minutos.
 - Chat: máximo 12 solicitudes por IP y por cuenta cada minuto.
 - Para borrar el contexto de conversación, escribe `nova olvida contexto`.
