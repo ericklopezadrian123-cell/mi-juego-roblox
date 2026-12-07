@@ -1,6 +1,6 @@
 // NOVA: endpoint privado para un modelo de lenguaje compatible con Chat Completions.
 // La clave permanece en el servidor: nunca se envía al navegador.
-module.exports = function registerNovaModel(app) {
+module.exports = function registerNovaModel(app, cuentas) {
   const express = require('express');
   const buckets = new Map();
   const SYSTEM = [
@@ -18,7 +18,7 @@ module.exports = function registerNovaModel(app) {
   const json = express.json({ limit: '24kb' });
 
   app.post('/api/nova/chat', json, async (req, res) => {
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+    const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
     const now = Date.now();
     let b = buckets.get(ip);
     if (!b || now - b.start > 60000) b = { start: now, count: 0 };
@@ -31,7 +31,7 @@ module.exports = function registerNovaModel(app) {
     const endpoint = process.env.NOVA_AI_BASE_URL || 'https://api.openai.com/v1/chat/completions';
     if (!apiKey || !model) return res.status(503).json({ error: 'El modelo de NOVA aún no está configurado en el servidor.' });
 
-    const message = req.body && typeof req.body.message === 'string' ? req.body.message.trim() : '';
+    const message = req.body && typeof req.body.message === 'string' ? req.body.message.trim() : '';\n    if (!cuentas || typeof cuentas.novaActiva !== 'function' || !(await cuentas.novaActiva(req.body && req.body.token))) return res.status(403).json({ error: 'Necesitas una suscripción activa de NOVA IA.' });
     if (!message || message.length > 5000) return res.status(400).json({ error: 'El mensaje está vacío o es demasiado largo (máximo 5,000 caracteres).' });
     const incoming = Array.isArray(req.body.history) ? req.body.history.slice(-10) : [];
     const history = incoming.filter(x =>
