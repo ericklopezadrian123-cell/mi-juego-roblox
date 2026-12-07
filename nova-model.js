@@ -11,7 +11,7 @@ module.exports = function registerNovaModel(app, cuentas) {
     'Responde en el idioma del usuario; normalmente español claro, natural y amable.',
     'Comprende errores ortográficos, abreviaciones, expresiones informales y mensajes extensos.',
     'Lee el mensaje completo y conserva el contexto de los últimos turnos. Responde directamente y pregunta solo si falta un dato esencial.',
-    'Puedes explicar, resumir, razonar, ayudar con escritura, matemáticas y programación. Si no sabes algo, dilo con honestidad.',
+    'Puedes explicar, resumir, razonar, ayudar con escritura, matemáticas y programación. Usa la búsqueda web cuando necesites información actual. Si no sabes algo, dilo con honestidad.',
     'No inventes funciones del juego, datos, búsquedas ni acciones que no hayas realizado.',
     'No afirmes tener sentimientos, conciencia o experiencias humanas. Eres una IA.',
     'El avatar y las órdenes del juego se controlan localmente; no afirmes que has movido el avatar ni ejecutado acciones.',
@@ -78,7 +78,8 @@ module.exports = function registerNovaModel(app, cuentas) {
       model,
       instructions: SYSTEM,
       input: [...history, { role: 'user', content: message }],
-      max_output_tokens: 1200
+      tools: [{ type: 'web_search' }],
+      max_output_tokens: 1600
     };
 
     const request = timeoutSignal(45000);
