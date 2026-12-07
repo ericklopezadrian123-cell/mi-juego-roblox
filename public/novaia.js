@@ -494,11 +494,12 @@
         <li>🧮 Calcula, cuenta chistes, da datos y te recomienda juegos</li>
         <li>🎮 Conoce el juego: Rotbux, Nova Plus, emotes, controles, donaciones…</li>
         <li>📚 Explica temas, ayuda a redactar, estudiar y programar, y entiende errores de escritura.</li>
+        <li>🎨 Crea imágenes: escribe <b>nova crea una imagen de un castillo futurista</b>.</li>
         <li>🫡 Obedece: sígueme, quédate, baila, salta, gira, escóndete, ponte color rojo</li>
         <li>🚀 <b>nova completa este obby</b>, <b>nova ve a la meta</b>, <b>nova junta las monedas</b>: te lleva ella (la partida queda asistida, sin recompensas)</li>
         <li>🧠 Aprende: <b>nova aprende: pregunta = respuesta</b></li>
       </ul>
-      <p style="font-size:.8rem;opacity:.8">Las conversaciones inteligentes requieren configurar NOVA_AI_API_KEY y NOVA_AI_MODEL en el servidor. Si no están configuradas, NOVA conserva sus respuestas locales.</p>
+      <p style="font-size:.8rem;opacity:.8">La conversación y la creación de imágenes requieren configurar la clave privada NOVA_AI_API_KEY en Render. Si falta la configuración, NOVA conserva sus respuestas locales.</p>
       <div id="iaAcciones"></div>
       <div id="iaAviso"></div>
       <div id="iaPrueba" style="display:none"><b>Probar aquí</b>
