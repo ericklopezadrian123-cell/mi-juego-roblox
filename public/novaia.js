@@ -310,7 +310,7 @@
   const historialModelo = [];
   function responder(texto, salida) {
     const t = limpio(texto);
-    const pideImagen = /\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena)\b/.test(t) && /\b(imagen|imagenes|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\b/.test(t);
+    const pideImagen = /\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena)\b/.test(t) && /\b(imagen|imagenes|foto|fotos|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\b/.test(t);
     if (pideImagen) {
       const prompt = texto.replace(/^\s*(por favor\s*)?(crea|crear|genera|generar|dibuja|dibujar|hazme|haz|diseña|disena)\s+(una\s+)?(imagen|ilustracion|ilustración|foto|dibujo|logo|poster|portada)\s*(de|sobre|que diga)?\s*/i, '').trim() || texto;
       salida('🎨 Estoy creando tu imagen. Puede tardar un poco…');
