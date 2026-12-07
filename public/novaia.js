@@ -338,12 +338,12 @@
     // lo aprendido
     for (const m of memoria) if ((t.includes(m.p) || t0.includes(m.p)) && !malo(m.r)) return m.r;
     // charla con contexto, juegos, conversiones, fechas y datos del jugador
-    if (window.novaCharla) { ctx.nombre = nombreUsuario || ''; ctx.pensar = pensarBase; const ch = window.novaCharla(t0, texto, ctx); if (ch) return ch; }
-    if (window.novaConversar) { const cv = window.novaConversar(t0, texto, ctx, 'temprano'); if (cv) return cv; }
+    if (window.novaCharla) { ctx.nombre = nombreUsuario || ''; ctx.pensar = pensarBase; const ch = window.novaCharla(t, texto, ctx); if (ch) return ch; }
+    if (window.novaConversar) { const cv = window.novaConversar(t, texto, ctx, 'temprano'); if (cv) return cv; }
     // seguir con el tema anterior
     if (/^(dime mas|mas|sigue|continua|y que mas|cuentame mas|sigue contando|algo mas)\b/.test(t0) && tema) { pend = { mas: true }; return 'Aún no he buscado nada. Pregúntame algo primero.'; }
     // buscar en Wikipedia a propósito
-    const bus = t0.match(/^(?:busca(?:me)?|investiga|averigua|wikipedia|googlea|define|definicion de|significado de|informacion (?:de|sobre)|cuentame (?:de|sobre|algo de|algo sobre)|hablame (?:de|sobre)|explicame (?:que es )?(?:de |sobre )?)\s*(?:en wikipedia |en internet |en la wiki |en la web )?(?:sobre |acerca de |de |del |la |el |los |las |un |una )?(.{2,60})$/);
+    const bus = t.match(/^(?:busca(?:me)?|investiga|averigua|wikipedia|googlea|define|definicion de|significado de|informacion (?:de|sobre)|cuentame (?:de|sobre|algo de|algo sobre)|hablame (?:de|sobre)|explicame (?:que es )?(?:de |sobre )?)\s*(?:en wikipedia |en internet |en la wiki |en la web )?(?:sobre |acerca de |de |del |la |el |los |las |un |una )?(.{2,60})$/);
     if (bus) { pend = { q: bus[1].trim() }; return 'No pude buscar eso ahora. Revisa tu internet. 🌐'; }
     // órdenes al cuerpo
     const o = obedecer(t);
@@ -373,9 +373,9 @@
     const mejor = temaSaber(t);
     if (mejor) return mejor.r();
     if (window.novaMas) { const m = window.novaMas(t); if (m) return m; }
-    if (window.novaConversar) { const cv = window.novaConversar(t0, texto, ctx, 'tema'); if (cv) return cv; }
+    if (window.novaConversar) { const cv = window.novaConversar(t, texto, ctx, 'tema'); if (cv) return cv; }
     { const q = window.novaConsulta ? window.novaConsulta(t0, texto) : ''; if (q) { pend = { q }; return azar(['No encontré eso ahora mismo. Puedes enseñarme: "nova aprende: pregunta = respuesta".', 'Eso aún no lo sé. Puedes enseñarme: "nova aprende: pregunta = respuesta".']); } }
-    if (window.novaConversar) return window.novaConversar(t0, texto, ctx);
+    if (window.novaConversar) return window.novaConversar(t, texto, ctx);
     return azar(['No entendí del todo 🤔. Escribe "nova ayuda" para ver lo que sé hacer.', 'Eso aún no lo sé. Puedes enseñarme: "nova aprende: pregunta = respuesta".', 'Hmm, no tengo respuesta para eso. Prueba con "nova ayuda".']);
   }
 
@@ -459,7 +459,7 @@
       <div id="iaAviso"></div>
       <div id="iaPrueba" style="display:none"><b>Probar aquí</b>
         <div id="iaLog"></div>
-        <form id="iaForm"><input id="iaTexto" placeholder="Escríbele a Nova IA…" maxlength="120" autocomplete="off"><button>Enviar</button></form>
+        <form id="iaForm"><input id="iaTexto" placeholder="Escríbele a Nova IA…" maxlength="1200" autocomplete="off"><button>Enviar</button></form>
       </div>
     </div>`;
   $('settingsPanel').after(panel);
