@@ -96,7 +96,7 @@
     [['cuantos', 'jugadores', 'baloncesto'], 'En baloncesto juegan 5 jugadores por equipo en la cancha. 🏀'],
     [['cuantos', 'estados', 'unidos'], 'Estados Unidos tiene 50 estados.'],
     [['cuantos', 'paises', 'mundo'], 'Hay 195 países reconocidos (193 en la ONU más 2 observadores).'],
-    [['quien', 'eres', 'tu', 'creador'], 'Me hizo Claude, una IA de Anthropic, junto con el creador de Nova Blox. 🤖']
+    [['quien', 'eres', 'tu', 'creador'], 'Me construyó el creador de Nova Blox con código y herramientas de programación. 🤖']
   ];
   const INGLES = { hola: 'hello', adios: 'goodbye', gracias: 'thank you', 'por favor': 'please', casa: 'house', perro: 'dog', gato: 'cat', agua: 'water', comida: 'food', amigo: 'friend', escuela: 'school', libro: 'book', rojo: 'red', azul: 'blue', verde: 'green', amarillo: 'yellow', uno: 'one', dos: 'two', tres: 'three', manzana: 'apple', sol: 'sun', luna: 'moon', jugar: 'to play', correr: 'to run', saltar: 'to jump', ganar: 'to win', moneda: 'coin', juego: 'game', 'buenos dias': 'good morning', 'buenas noches': 'good night', 'como estas': 'how are you', 'te quiero': 'i love you' };
 
