@@ -1,39 +1,25 @@
-# NOVA IA — modo local
+# NOVA IA — modo generativo conectado
 
-NOVA funciona con código propio dentro del navegador. No necesita una API de OpenAI, una clave API ni saldo de proveedor externo.
+NOVA conserva sus funciones del juego y su cerebro local como respaldo. También puede usar un modelo generativo compatible con la API de chat para crear respuestas originales y mantener el contexto de la conversación.
 
-## Componentes
+## Configuración privada en Render
 
-- `public/novaia.js`: coordina la conversación, la memoria que el jugador enseña y las acciones del avatar.
-- `public/novawiki.js`: normaliza abreviaciones y errores frecuentes; permite consultar Wikipedia cuando hay conexión.
-- `public/novasaber.js`: biblioteca local de conocimientos, cálculos, traducciones y datos.
-- `public/novacharla.js` y `public/novaconversa.js`: conversación, seguimiento de temas y respuestas sociales.
-- `public/novapersonalidad.js`: identidad y estilo de NOVA.
+En el servicio web de NOVA BLOX, agrega estas variables de entorno (no las escribas en archivos públicos ni en el chat):
 
-## Enseñarle cosas
+- `NOVA_AI_URL`: dirección de chat completions del proveedor compatible. Para Groq: `https://api.groq.com/openai/v1/chat/completions`.
+- `NOVA_AI_KEY`: clave privada del proveedor.
+- `NOVA_AI_MODEL`: modelo habilitado en la cuenta del proveedor. Valor inicial sugerido: `openai/gpt-oss-20b`.
 
-En el chat escribe:
+La clave se usa únicamente en `server.js`; nunca se envía al navegador. No publiques la clave ni la guardes en GitHub. Pide ayuda a tu madre, padre o tutor para cualquier cuenta de proveedor que requiera registro o aceptación de condiciones.
 
-`nova aprende: pregunta = respuesta`
+## Funcionamiento
 
-NOVA guarda hasta 60 pares de aprendizaje en el almacenamiento local del navegador de ese dispositivo. No es entrenamiento automático de un modelo: son respuestas que el jugador le enseña.
+- `POST /api/nova/chat` recibe el historial reciente y consulta el modelo configurado.
+- El servidor añade las instrucciones de personalidad y limita el tamaño y la frecuencia de solicitudes.
+- `public/novaia.js` conserva hasta 10 mensajes recientes en memoria temporal de la pestaña para dar contexto.
+- Si el servicio no está configurado o falla, NOVA vuelve a su cerebro local.
+- El modelo genera texto; las acciones del avatar siguen controladas por el código del juego.
 
-Para reiniciar el contexto de la charla:
+## Límites
 
-`nova olvida contexto`
-
-Para borrar lo que le enseñaron:
-
-`nova olvida todo`
-
-## Límites del modo local
-
-- Responde con reglas, conocimientos escritos y lo que el jugador le enseñe; no tiene razonamiento general ilimitado.
-- Wikipedia necesita internet.
-- La generación de imágenes no está activa sin conectar un servicio específico de imágenes.
-- La memoria de aprendizaje queda en el navegador/dispositivo y no se sincroniza automáticamente entre dispositivos.
-- Las acciones del avatar y del juego siguen funcionando localmente.
-
-## Seguridad
-
-No guardes contraseñas, claves API, datos bancarios ni información privada en la memoria de NOVA.
+El servicio externo puede tener límites gratuitos, colas o errores 429. No es ilimitado ni funciona sin internet. El modelo tampoco puede ejecutar por sí solo acciones del juego ni conocer datos privados del jugador.
