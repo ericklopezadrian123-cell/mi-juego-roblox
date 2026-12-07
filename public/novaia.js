@@ -310,6 +310,21 @@
   const historialModelo = [];
   function responder(texto, salida) {
     const t = limpio(texto);
+    const pideImagen = /\b(crea|crear|genera|generar|dibuja|dibujar|haz|hazme|diseña|disena)\b/.test(t) && /\b(imagen|imagenes|dibujo|dibujos|ilustracion|ilustraciones|poster|portada|logo)\b/.test(t);
+    if (pideImagen) {
+      const prompt = texto.replace(/^\s*(por favor\s*)?(crea|crear|genera|generar|dibuja|dibujar|hazme|haz|diseña|disena)\s+(una\s+)?(imagen|ilustracion|ilustración|foto|dibujo|logo|poster|portada)\s*(de|sobre|que diga)?\s*/i, '').trim() || texto;
+      salida('🎨 Estoy creando tu imagen. Puede tardar un poco…');
+      fetch('/api/nova/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: prompt.slice(0, 1200), token: window.cuenta && window.cuenta.token ? window.cuenta.token() : '' })
+      }).then(async (r) => {
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || typeof data.image !== 'string') throw new Error(data.error || 'No se pudo crear la imagen.');
+        salida('¡Imagen lista! 🎉', data.image);
+      }).catch((err) => salida('⚠️ ' + (err.message || 'No se pudo crear la imagen.')));
+      return;
+    }
     const ordenLocal = /^(sigueme|quedate|espera|alto|parate|detente|baila|bailar|bailame|salta|brinca|gira|saluda|escondete|desaparece|invisible|ocultate|aparece|muestrate|visible|completa|completame|termina|terminame|pasa|pasame|gana|ganame|resuelve|supera|ayudame a (ganar|pasar|terminar|completar|salir)|junta|juntame|recoge|recogeme|agarra|coge|ponte|color rojo|color azul|color verde|nova aprende|aprende|olvida|busca|investiga|wikipedia|dime mas|mas|sigue|continua|repite|pon|ponme|musica|cancion|canciones|para la musica|deten la musica|rotbux|saldo|adivinanza|acertijo|trivia|quiz|cuento|historia|poema|poesia|conversion|cuanto|cuantos|que hora|que dia|dato|chiste|cara o cruz|dado|recomienda|ayuda)\b/.test(t);
     if (ordenLocal || malo(texto) || !navigator.onLine) {
       responderLocal(texto, salida);
@@ -402,7 +417,7 @@
   }
 
   // ---------- Chat del juego ----------
-  function decir(texto) {
+  function decir(texto, imagenUrl) {
     const cont = $('messages');
     if (!cont) return;
     if (malo(texto)) texto = 'Prefiero no decir eso. 🙏';
@@ -415,6 +430,12 @@
     t.textContent = texto;
     l.append(s, t);
     cont.appendChild(l);
+    if (imagenUrl) {
+      const img = document.createElement('img');
+      img.src = imagenUrl; img.alt = 'Imagen creada por NOVA';
+      img.style.cssText = 'display:block;max-width:min(100%,420px);height:auto;border-radius:12px;margin:8px 0;border:1px solid #22ff66';
+      cont.appendChild(img);
+    }
     while (cont.children.length > 60) cont.removeChild(cont.firstChild);
     cont.scrollTop = cont.scrollHeight;
     if (window.sonar) window.sonar('chat');
@@ -514,7 +535,7 @@
     $('iaPrueba').style.display = tiene() ? 'block' : 'none';
     if (tiene() && !$('iaLog').children.length) linea('NovaIA', 'Hola, ¿en qué te puedo ayudar?', true);
   }
-  function linea(quien, texto, ia) {
+  function linea(quien, texto, ia, imagenUrl) {
     const d = document.createElement('div');
     const s = document.createElement('strong');
     s.textContent = quien + ': ';
@@ -523,6 +544,12 @@
     t.textContent = texto;
     d.append(s, t);
     $('iaLog').appendChild(d);
+    if (imagenUrl) {
+      const img = document.createElement('img');
+      img.src = imagenUrl; img.alt = 'Imagen creada por NOVA';
+      img.style.cssText = 'display:block;max-width:100%;height:auto;border-radius:12px;margin:8px 0;border:1px solid #22ff66';
+      $('iaLog').appendChild(img);
+    }
     $('iaLog').scrollTop = 1e6;
   }
   $('iaForm').onsubmit = (e) => {
@@ -531,7 +558,7 @@
     if (!v || !tiene()) return;
     $('iaTexto').value = '';
     linea(playerProfile ? playerProfile.name : 'Tú', v, false);
-    responder(v.replace(/^@?nova\s?ia\b[\s,:]*|^@?nova\b[\s,:]*/i, ''), (x) => linea('NovaIA', x, true));
+    responder(v.replace(/^@?nova\s?ia\b[\s,:]*|^@?nova\b[\s,:]*/i, ''), (x, img) => linea('NovaIA', x, true, img));
   };
   let pagando = false;
   async function comprar() {
