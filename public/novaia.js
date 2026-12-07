@@ -1,4 +1,4 @@
-// novaia.js: Nova IA. Asistente hecho desde cero para este juego: no usa ningún servicio externo ni modelo de internet.
+// novaia.js: NOVA combina las funciones locales del juego con el servicio de IA privado del servidor.
 // Entiende frases con palabras clave y reglas, conoce el juego, calcula, cuenta chistes, aprende lo que le enseñes y
 // obedece órdenes con su cuerpo 3D. Es una suscripción: 1,800 Rotbux por semana.
 (function () {
@@ -341,7 +341,7 @@
       historialModelo.push({ role: 'assistant', content: data.reply.slice(0, 5000) });
       if (historialModelo.length > 20) historialModelo.splice(0, historialModelo.length - 20);
       salida(data.reply.trim());
-    }).catch(() => responderLocal(texto, salida));
+    }).catch((err) => salida('⚠️ No pude conectar con mi servicio inteligente. ' + (err && err.message ? err.message : 'Inténtalo de nuevo en un momento.')));
   }
   const ctx = { hist: [], espera: null, esperaPrev: null, tema: null, ult: '', prev: '', cat: null, nombre: '', pensar: null };
   function pensar(texto) {
