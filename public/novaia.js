@@ -325,8 +325,35 @@
       salida('Puedo ayudarte a diseñar la idea y escribir un prompt detallado, pero la generación de imágenes está desactivada en esta versión porque ahora funciono sin una API externa. 🎨');
       return;
     }
+    responderGenerativo(texto, salida);
+  }
+
+  // Historial temporal: solo se conserva mientras esta pestaña siga abierta.
+  const historialGenerativo = [];
+  async function responderGenerativo(texto, salida) {
+    const mensajes = [...historialGenerativo, { role: 'user', content: texto }].slice(-10);
+    try {
+      const r = await fetch('/api/nova/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: mensajes })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.enabled && typeof d.answer === 'string' && d.answer.trim()) {
+        historialGenerativo.push({ role: 'user', content: texto }, { role: 'assistant', content: d.answer });
+        while (historialGenerativo.length > 10) historialGenerativo.shift();
+        salida(d.answer);
+        return;
+      }
+      if (d.error && r.status !== 503) {
+        salida('⚠️ ' + d.error + ' Por ahora intentaré responder con mi modo local.');
+      }
+    } catch (e) {
+      // Si el modelo no está configurado o no hay conexión, NOVA conserva su modo local.
+    }
     responderLocal(texto, salida);
   }
+
   const ctx = { hist: [], espera: null, esperaPrev: null, tema: null, ult: '', prev: '', cat: null, nombre: '', pensar: null };
   function pensar(texto) {
     ctx.esperaPrev = ctx.espera; ctx.espera = null;
