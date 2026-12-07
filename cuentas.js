@@ -687,6 +687,11 @@ module.exports = function montarCuentas(app, express, db = crearBase(), presenci
       const s = db && (await sesion(token));
       if (!s || (await db('GET', 'ban:' + s.clave))) return null;
       return Object.assign({ id: s.clave, usuario: s.cuenta.usuario, plus: await esPlus(s.clave) }, await estadisticas(s.clave));
+    },
+    async novaActiva(token) {
+      const s = db && (await sesion(token));
+      if (!s || (await db('GET', 'ban:' + s.clave))) return false;
+      return (await venceSub(s.clave, 'ia')) > Date.now();
     }
   };
 };
