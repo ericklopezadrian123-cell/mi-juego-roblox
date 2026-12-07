@@ -14,7 +14,6 @@ const io = new Server(server, {
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
-require('./nova-model')(app, cuentas); // Cerebro conversacional opcional de NOVA (API configurada en el servidor)
 const socketsDe = (id) => [...(io.sockets && io.sockets.sockets ? io.sockets.sockets.values() : [])]
   .filter((s) => s.data.cuenta && s.data.cuenta.id === id);
 const cuentas = require('./cuentas')(app, express, undefined, { // cuentas, progreso y amistades
@@ -46,6 +45,7 @@ const cuentas = require('./cuentas')(app, express, undefined, { // cuentas, prog
     socketsDe(d.paraId).forEach((s) => s.emit('regalado', { cantidad: d.cantidad }));
   }
 });
+require('./nova-model')(app, cuentas); // Cerebro conversacional opcional de NOVA (API configurada en el servidor)
 app.get('/sitemap.xml', (req, res) => {
   res.type('application/xml');
   res.send(`<?xml version="1.0" encoding="UTF-8"?>
