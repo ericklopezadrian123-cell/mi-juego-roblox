@@ -419,7 +419,8 @@
     cont.scrollTop = cont.scrollHeight;
     if (window.sonar) window.sonar('chat');
   }
-  const forma = $('chatForm'), entrada = $('chatInput');\n  entrada.maxLength = 5000;
+  const forma = $('chatForm'), entrada = $('chatInput');
+  entrada.maxLength = 5000;
   const antes = forma.onsubmit;
   forma.onsubmit = function (e) {
     const txt = entrada.value.trim();
