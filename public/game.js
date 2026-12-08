@@ -1043,43 +1043,113 @@ function createFaceTexture() {
 
 function createAvatar(colorHex, name) {
   const group = new THREE.Group();
+  const mat = (color, roughness = 0.78) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
+  const torsoMat = mat(colorHex, 0.72);
+  const skinMat = mat(customColors.skin, 0.82);
+  const legsMat = mat(customColors.legs, 0.78);
 
-  const torsoMat = new THREE.MeshStandardMaterial({ color: colorHex });
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 0.65), torsoMat);
-  torso.position.y = 1.45;
+  // Cuerpo humanoide articulado: las piezas giran desde hombros, codos, caderas y rodillas.
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), torsoMat);
+  torso.scale.set(0.62, 0.76, 0.36);
+  torso.position.set(0, 1.45, 0);
   torso.castShadow = true;
   group.add(torso);
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: customColors.skin });
-  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 0.5), skinMat);
-  leftArm.position.set(-0.86, 1.45, 0);
-  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 0.5), skinMat);
-  rightArm.position.set(0.86, 1.45, 0);
-  group.add(leftArm, rightArm);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), torsoMat);
+  chest.scale.set(0.52, 0.48, 0.12);
+  chest.position.set(0, 1.62, 0.29);
+  group.add(chest);
 
-  const faceMat = new THREE.MeshStandardMaterial({ map: createFaceTexture() });
-  const head = new THREE.Mesh(
-    new THREE.BoxGeometry(0.85, 0.85, 0.85),
-    [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat]
-  );
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.3, 12), skinMat);
+  neck.position.y = 2.16;
+  group.add(neck);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), skinMat);
+  head.scale.set(0.43, 0.47, 0.4);
   head.position.y = 2.62;
+  head.castShadow = true;
   group.add(head);
 
-  const legsMat = new THREE.MeshStandardMaterial({ color: customColors.legs });
-  const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.85, 0.55), legsMat);
-  leftLeg.position.set(-0.32, 0.42, 0);
-  const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.85, 0.55), legsMat);
-  rightLeg.position.set(0.32, 0.42, 0);
-  group.add(leftLeg, rightLeg);
+  // Cara expresiva sencilla, ligera y visible desde la cámara.
+  const eyeMat = mat(0x111827, 0.3);
+  const shineMat = mat(0xffffff, 0.25);
+  [-0.16, 0.16].forEach((x) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+    eye.scale.set(1, 1.25, 0.45);
+    eye.position.set(x, 2.68, 0.375);
+    group.add(eye);
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), shineMat);
+    shine.position.set(x - 0.01, 2.695, 0.397);
+    group.add(shine);
+  });
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), mat(0x713f3f, 0.8));
+  mouth.scale.set(0.085, 0.022, 0.018);
+  mouth.position.set(0, 2.47, 0.39);
+  group.add(mouth);
+
+  function crearBrazo(x) {
+    const brazo = new THREE.Group();
+    brazo.position.set(x, 2.0, 0);
+    const hombro = new THREE.Mesh(new THREE.SphereGeometry(0.245, 12, 10), skinMat);
+    hombro.position.y = -0.04;
+    brazo.add(hombro);
+    const superior = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.205, 0.58, 12), skinMat);
+    superior.position.y = -0.31;
+    brazo.add(superior);
+    const codo = new THREE.Group();
+    codo.position.y = -0.59;
+    const union = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), skinMat);
+    codo.add(union);
+    const antebrazo = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.55, 12), skinMat);
+    antebrazo.position.y = -0.29;
+    codo.add(antebrazo);
+    const mano = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), skinMat);
+    mano.scale.set(0.9, 1.05, 0.85);
+    mano.position.set(0, -0.59, 0.015);
+    codo.add(mano);
+    brazo.add(codo);
+    group.add(brazo);
+    return { brazo, codo };
+  }
+  const L = crearBrazo(-0.68);
+  const R = crearBrazo(0.68);
+
+  function crearPierna(x) {
+    const pierna = new THREE.Group();
+    pierna.position.set(x, 0.86, 0);
+    const muslo = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.22, 0.43, 12), legsMat);
+    muslo.position.y = -0.21;
+    pierna.add(muslo);
+    const rodilla = new THREE.Group();
+    rodilla.position.y = -0.42;
+    const union = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), legsMat);
+    rodilla.add(union);
+    const pantorrilla = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.42, 12), legsMat);
+    pantorrilla.position.y = -0.21;
+    rodilla.add(pantorrilla);
+    const zapato = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), mat(0x263449, 0.55));
+    zapato.scale.set(0.24, 0.13, 0.38);
+    zapato.position.set(0, -0.43, 0.13);
+    rodilla.add(zapato);
+    const suela = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.62), mat(0xe5e7eb, 0.65));
+    suela.position.set(0, -0.51, 0.14);
+    rodilla.add(suela);
+    pierna.add(rodilla);
+    group.add(pierna);
+    return { pierna, rodilla };
+  }
+  const PL = crearPierna(-0.31);
+  const PR = crearPierna(0.31);
 
   if (activeBodyType === 'bacon') {
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x7a3e1d, roughness: 0.88 });
-    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.38, 0.9), hairMat);
-    hairBack.position.set(0, 3.02, -0.12);
+    const hairMat = mat(0x7a3e1d, 0.9);
+    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), hairMat);
+    hairBack.scale.set(0.46, 0.2, 0.43);
+    hairBack.position.set(0, 2.99, -0.12);
     group.add(hairBack);
     for (let i = 0; i < 7; i++) {
-      const strand = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.58 + (i % 3) * 0.08, 5), hairMat);
-      strand.position.set(-0.38 + i * 0.125, 3.15 + (i % 2) * 0.05, 0.02);
+      const strand = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.48 + (i % 3) * 0.07, 6), hairMat);
+      strand.position.set(-0.34 + i * 0.112, 3.12 + (i % 2) * 0.045, 0.02);
       strand.rotation.z = (i - 3) * -0.13;
       strand.rotation.x = -0.2;
       group.add(strand);
@@ -1095,20 +1165,28 @@ function createAvatar(colorHex, name) {
   ctx.font = 'bold 28px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(name, 128, 42);
-
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas) }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }));
   sprite.position.y = 3.85;
   sprite.scale.set(3, 0.75, 1);
   group.add(sprite);
 
-  group.userData = { leftArm, rightArm, leftLeg, rightLeg, torsoMat, skinMat, legsMat, cosmeticsGroup: null, walkPhase: 0 };
-  if (activeBodyType === 'compact') group.scale.set(0.88, 0.88, 0.88);
-  if (activeBodyType === 'tall') group.scale.set(0.94, 1.12, 0.94);
+  group.userData = {
+    leftArm: L.brazo, rightArm: R.brazo, leftElbow: L.codo, rightElbow: R.codo,
+    leftLeg: PL.pierna, rightLeg: PR.pierna, leftKnee: PL.rodilla, rightKnee: PR.rodilla,
+    head, torso, torsoMat, skinMat, legsMat, cosmeticsGroup: null, walkPhase: 0, jointedRig: true
+  };
+  if (activeBodyType === 'compact') group.scale.set(0.9, 0.9, 0.9);
+  if (activeBodyType === 'tall') group.scale.set(0.96, 1.1, 0.96);
   buildCosmeticMeshes(group);
+  group.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+    materials.forEach((m) => { if (m && m.isMeshStandardMaterial) { m.roughness = Math.max(0.48, m.roughness || 0.7); } });
+    obj.castShadow = true;
+  });
   scene.add(group);
   return group;
 }
-
 function respawnPlayer() {
   activeCar = null;
   myData.x = checkpointPos.x;
