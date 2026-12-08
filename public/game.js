@@ -1047,112 +1047,84 @@ function createAvatar(colorHex, name) {
   const torsoMat = mat(colorHex, 0.72);
   const skinMat = mat(customColors.skin, 0.82);
   const legsMat = mat(customColors.legs, 0.78);
+  const shoeMat = mat(0x263449, 0.58);
+  const detailMat = mat(0x172033, 0.65);
 
-  // Cuerpo humanoide articulado: las piezas giran desde hombros, codos, caderas y rodillas.
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), torsoMat);
-  torso.scale.set(0.62, 0.76, 0.36);
-  torso.position.set(0, 1.45, 0);
-  torso.castShadow = true;
+  // Rig Nova R15: piezas rectangulares con pivotes en hombros, codos,
+  // caderas y rodillas. Las proporciones siguen el lenguaje visual blocky.
+  const box = (parent, w, h, d, material, x=0, y=0, z=0) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+    mesh.position.set(x,y,z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  const torso = new THREE.Group();
+  torso.position.set(0, 1.48, 0);
   group.add(torso);
+  box(torso, 1.12, 1.08, 0.56, torsoMat);
+  // Panel frontal sutil para que la camiseta tenga volumen sin redondear el cuerpo.
+  box(torso, 0.78, 0.72, 0.025, mat(colorHex,0.82), 0, -0.02, 0.294);
 
-  const chest = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), torsoMat);
-  chest.scale.set(0.52, 0.48, 0.12);
-  chest.position.set(0, 1.62, 0.29);
-  group.add(chest);
-
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.3, 12), skinMat);
-  neck.position.y = 2.16;
-  group.add(neck);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), skinMat);
-  head.scale.set(0.43, 0.47, 0.4);
-  head.position.y = 2.62;
-  head.castShadow = true;
+  const neck = box(group, 0.28, 0.22, 0.28, skinMat, 0, 2.08, 0);
+  const head = new THREE.Group();
+  head.position.set(0, 2.62, 0);
   group.add(head);
+  box(head, 0.88, 0.88, 0.82, skinMat);
 
-  // Cara expresiva sencilla, ligera y visible desde la cámara.
-  const eyeMat = mat(0x111827, 0.3);
-  const shineMat = mat(0xffffff, 0.25);
-  [-0.16, 0.16].forEach((x) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
-    eye.scale.set(1, 1.25, 0.45);
-    eye.position.set(x, 2.68, 0.375);
-    group.add(eye);
-    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), shineMat);
-    shine.position.set(x - 0.01, 2.695, 0.397);
-    group.add(shine);
+  // Rostro frontal: ojos, brillo y sonrisa pequeños, colocados sobre la cara cúbica.
+  const eyeMat = mat(0x111827,0.3);
+  const shineMat = mat(0xffffff,0.25);
+  [-0.19,0.19].forEach((x) => {
+    box(head,0.075,0.105,0.025,eyeMat,x,0.08,0.423);
+    box(head,0.025,0.03,0.012,shineMat,x-0.012,0.105,0.44);
   });
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), mat(0x713f3f, 0.8));
-  mouth.scale.set(0.085, 0.022, 0.018);
-  mouth.position.set(0, 2.47, 0.39);
-  group.add(mouth);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.035,0.025),mat(0x713f3f,0.8));
+  mouth.position.set(0,-0.17,0.425);
+  head.add(mouth);
 
   function crearBrazo(x) {
     const brazo = new THREE.Group();
-    brazo.position.set(x, 2.0, 0);
-    const hombro = new THREE.Mesh(new THREE.SphereGeometry(0.245, 12, 10), skinMat);
-    hombro.position.y = -0.04;
-    brazo.add(hombro);
-    const superior = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.205, 0.58, 12), skinMat);
-    superior.position.y = -0.31;
-    brazo.add(superior);
+    brazo.position.set(x,2.0,0);
+    box(brazo,0.42,0.62,0.46,skinMat,0,-0.31,0);
     const codo = new THREE.Group();
-    codo.position.y = -0.59;
-    const union = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), skinMat);
-    codo.add(union);
-    const antebrazo = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.55, 12), skinMat);
-    antebrazo.position.y = -0.29;
-    codo.add(antebrazo);
-    const mano = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), skinMat);
-    mano.scale.set(0.9, 1.05, 0.85);
-    mano.position.set(0, -0.59, 0.015);
-    codo.add(mano);
+    codo.position.y = -0.62;
+    box(codo,0.38,0.58,0.42,skinMat,0,-0.29,0);
+    box(codo,0.34,0.24,0.36,skinMat,0,-0.68,0.015);
     brazo.add(codo);
     group.add(brazo);
-    return { brazo, codo };
+    return { brazo,codo };
   }
-  const L = crearBrazo(-0.68);
-  const R = crearBrazo(0.68);
+  const L = crearBrazo(-0.69);
+  const R = crearBrazo(0.69);
 
   function crearPierna(x) {
     const pierna = new THREE.Group();
-    pierna.position.set(x, 0.86, 0);
-    const muslo = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.22, 0.43, 12), legsMat);
-    muslo.position.y = -0.21;
-    pierna.add(muslo);
+    pierna.position.set(x,1.12,0);
+    box(pierna,0.48,0.48,0.5,legsMat,0,-0.24,0);
     const rodilla = new THREE.Group();
-    rodilla.position.y = -0.42;
-    const union = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), legsMat);
-    rodilla.add(union);
-    const pantorrilla = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.42, 12), legsMat);
-    pantorrilla.position.y = -0.21;
-    rodilla.add(pantorrilla);
-    const zapato = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), mat(0x263449, 0.55));
-    zapato.scale.set(0.24, 0.13, 0.38);
-    zapato.position.set(0, -0.43, 0.13);
-    rodilla.add(zapato);
-    const suela = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.62), mat(0xe5e7eb, 0.65));
-    suela.position.set(0, -0.51, 0.14);
-    rodilla.add(suela);
+    rodilla.position.y = -0.48;
+    box(rodilla,0.44,0.48,0.46,legsMat,0,-0.24,0);
+    // Pie orientado hacia delante, con suela rectangular alineada con el suelo.
+    box(rodilla,0.48,0.20,0.68,shoeMat,0,-0.50,0.105);
+    box(rodilla,0.49,0.065,0.69,mat(0xe5e7eb,0.7),0,-0.60,0.105);
     pierna.add(rodilla);
     group.add(pierna);
-    return { pierna, rodilla };
+    return { pierna,rodilla };
   }
-  const PL = crearPierna(-0.31);
-  const PR = crearPierna(0.31);
+  const PL = crearPierna(-0.29);
+  const PR = crearPierna(0.29);
 
   if (activeBodyType === 'bacon') {
-    const hairMat = mat(0x7a3e1d, 0.9);
-    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), hairMat);
-    hairBack.scale.set(0.46, 0.2, 0.43);
-    hairBack.position.set(0, 2.99, -0.12);
-    group.add(hairBack);
-    for (let i = 0; i < 7; i++) {
-      const strand = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.48 + (i % 3) * 0.07, 6), hairMat);
-      strand.position.set(-0.34 + i * 0.112, 3.12 + (i % 2) * 0.045, 0.02);
-      strand.rotation.z = (i - 3) * -0.13;
-      strand.rotation.x = -0.2;
-      group.add(strand);
+    const hairMat = mat(0x7a3e1d,0.9);
+    box(head,0.82,0.18,0.76,hairMat,0,0.49,-0.035);
+    for (let i=0;i<7;i++) {
+      const strand = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.38,0.19),hairMat);
+      strand.position.set(-0.36+i*0.12,0.62+(i%2)*0.035,0.12);
+      strand.rotation.z=(i-3)*-0.13;
+      head.add(strand);
     }
   }
 
@@ -1160,29 +1132,35 @@ function createAvatar(colorHex, name) {
   canvas.width = 256; canvas.height = 64;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(0, 10, 256, 44);
+  ctx.fillRect(0,10,256,44);
   ctx.fillStyle = 'white';
   ctx.font = 'bold 28px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(name, 128, 42);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }));
+  ctx.fillText(name,128,42);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true}));
   sprite.position.y = 3.85;
-  sprite.scale.set(3, 0.75, 1);
+  sprite.scale.set(3,0.75,1);
   group.add(sprite);
 
   group.userData = {
-    leftArm: L.brazo, rightArm: R.brazo, leftElbow: L.codo, rightElbow: R.codo,
-    leftLeg: PL.pierna, rightLeg: PR.pierna, leftKnee: PL.rodilla, rightKnee: PR.rodilla,
-    head, torso, torsoMat, skinMat, legsMat, cosmeticsGroup: null, walkPhase: 0, jointedRig: true
+    leftArm:L.brazo,rightArm:R.brazo,leftElbow:L.codo,rightElbow:R.codo,
+    leftLeg:PL.pierna,rightLeg:PR.pierna,leftKnee:PL.rodilla,rightKnee:PR.rodilla,
+    head,torso,torsoMat,skinMat,legsMat,cosmeticsGroup:null,walkPhase:0,jointedRig:true,
+    rigType:'NOVA_R15_BLOCK'
   };
-  if (activeBodyType === 'compact') group.scale.set(0.9, 0.9, 0.9);
-  if (activeBodyType === 'tall') group.scale.set(0.96, 1.1, 0.96);
+  if (activeBodyType === 'compact') group.scale.set(0.9,0.9,0.9);
+  if (activeBodyType === 'tall') group.scale.set(0.96,1.1,0.96);
   buildCosmeticMeshes(group);
   group.traverse((obj) => {
     if (!obj.isMesh || !obj.material) return;
     const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
-    materials.forEach((m) => { if (m && m.isMeshStandardMaterial) { m.roughness = Math.max(0.48, m.roughness || 0.7); } });
+    materials.forEach((m) => {
+      if (m && m.isMeshStandardMaterial) {
+        m.roughness = Math.max(0.48,m.roughness == null ? 0.7 : m.roughness);
+      }
+    });
     obj.castShadow = true;
+    obj.receiveShadow = true;
   });
   scene.add(group);
   return group;
