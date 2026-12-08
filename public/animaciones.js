@@ -37,7 +37,15 @@
     ['Rey del Break', '🔥', (t) => ({ gz: PI * 0.5 * Math.min(1, t * 2), gy: t * 9, pi: 0.9, pd: -0.9, y: 0.7 })],
     ['Péndulo', '⏰', (t) => ({ gz: S(t * 5) * 0.45, bix: -0.3, bdx: 0.3, pi: S(t * 5) * 0.2, pd: S(t * 5) * 0.2 })],
     ['Cabeceo', '🎧', (t) => ({ gx: A(S(t * 8)) * 0.3, bi: 0.5 + S(t * 8) * 0.3, bd: 0.5 - S(t * 8) * 0.3, y: A(S(t * 8)) * 0.05 })],
-    ['Campeón', '💪', (t) => ({ bix: -1.7, bdx: 1.7, bi: 0.4 + S(t * 6) * 0.4, bd: 0.4 + S(t * 6) * 0.4, gy: S(t * 3) * 0.7 })]
+    ['Campeón', '💪', (t) => ({ bix: -1.7, bdx: 1.7, bi: 0.4 + S(t * 6) * 0.4, bd: 0.4 + S(t * 6) * 0.4, gy: S(t * 3) * 0.7 })],
+    ['Baile Disco', '🪩', (t) => ({ bi: 1.1 + S(t * 5) * 0.35, bd: 2.2, bix: -1.1, bdx: 1.2 + S(t * 7) * 0.4, pi: S(t * 6) * 0.55, pd: -S(t * 6) * 0.55, ki: 0.18 + A(S(t * 6)) * 0.2, kd: 0.12, gy: S(t * 3) * 0.55 })],
+    ['Baile Groove', '🎶', (t) => ({ bi: 1.4 + S(t * 8) * 0.35, bd: 1.4 - S(t * 8) * 0.35, bix: -0.8, bdx: 0.8, pi: S(t * 4) * 0.6, pd: -S(t * 4) * 0.6, gx: S(t * 4) * 0.08, gz: S(t * 2) * 0.12 })],
+    ['Dab', '😎', (t) => ({ bi: 2.8, bd: 0.2, bix: -2.5, bdx: 0.25, gx: -0.22, gy: S(t * 2) * 0.06, ki: 0.18 })],
+    ['Dormir', '😴', (t) => ({ bi: 1.1, bd: 1.1, bix: 0.45, bdx: -0.45, gx: 0.42 + S(t * 1.8) * 0.035, y: -0.12 + S(t * 1.8) * 0.035 })],
+    ['Desfile', '🚶', (t) => ({ bi: -0.25, bd: -0.25, pi: S(t * 5) * 0.72, pd: -S(t * 5) * 0.72, ki: Math.max(0, S(t * 5)) * 0.32, kd: Math.max(0, -S(t * 5)) * 0.32, gy: S(t * 2.5) * 0.08 })],
+    ['Manos Arriba', '🙌', (t) => ({ bix: -2.7, bdx: 2.7, bi: 0.15, bd: 0.15, y: A(S(t * 4)) * 0.18 })],
+    ['Corazón', '🫶', (t) => ({ bi: 1.7, bd: 1.7, bix: 0.4, bdx: -0.4, gx: 0.08 + S(t * 2) * 0.025, y: A(S(t * 3)) * 0.06 })],
+    ['Paso Lateral', '👟', (t) => ({ pi: S(t * 6) * 0.45, pd: -S(t * 6) * 0.45, ki: A(S(t * 6)) * 0.22, kd: A(S(t * 6 + Math.PI)) * 0.22, bix: -0.9, bdx: 0.9, x: S(t * 3) * 0.16 })]
   ];
   // 20 estilos para cada movimiento: [nombre, velocidad, fuerza, extra(postura, t)]
   const ESTILOS = [
@@ -73,7 +81,7 @@
     return p;
   }
 
-  // Packs = una forma de estar quieto + una de caminar + una de saltar (10 × 10 × 6 = 600)
+  // Packs = una forma de estar quieto + una de caminar + una de saltar (12 × 10 × 6 = 720)
   const CAMINAR = [
     ['Ninja', (f) => ({ gx: 0.45, bi: -1.2, bd: -1.2, pi: S(f) * 0.9, pd: -S(f) * 0.9 })],
     ['Robot', (f) => { const k = Math.sign(S(f)) * 0.55; return { bi: k, bd: -k, pi: -k, pd: k }; }],
@@ -84,7 +92,9 @@
     ['Pingüino', (f) => ({ gz: S(f) * 0.25, bix: -0.5, bdx: 0.5, pi: S(f) * 0.2, pd: -S(f) * 0.2 })],
     ['Atleta', (f) => ({ gx: 0.25, bi: S(f) * 1.5, bd: -S(f) * 1.5, pi: -S(f) * 1.1, pd: S(f) * 1.1, y: A(S(f)) * 0.25 })],
     ['Avión', (f) => ({ bix: -1.55, bdx: 1.55, gz: S(f * 0.3) * 0.2, pi: -S(f) * 0.7, pd: S(f) * 0.7 })],
-    ['Fantasma', (f) => ({ y: 0.55 + S(f * 0.4) * 0.2, bi: 1.1 + S(f * 0.4) * 0.3, bd: 1.1 - S(f * 0.4) * 0.3, gx: 0.2 })]
+    ['Fantasma', (f) => ({ y: 0.55 + S(f * 0.4) * 0.2, bi: 1.1 + S(f * 0.4) * 0.3, bd: 1.1 - S(f * 0.4) * 0.3, gx: 0.2 })],
+    ['Corredor', (f) => ({ bi: -S(f) * 1.25, bd: S(f) * 1.25, pi: S(f) * 1.05, pd: -S(f) * 1.05, ei: 0.28 + Math.max(0, S(f)) * 0.3, ed: 0.28 + Math.max(0, -S(f)) * 0.3, ki: Math.max(0, -S(f)) * 0.5, kd: Math.max(0, S(f)) * 0.5, y: A(S(f * 2)) * 0.08 })],
+    ['Caminata Suave', (f) => ({ bi: -S(f) * 0.42, bd: S(f) * 0.42, pi: S(f) * 0.58, pd: -S(f) * 0.58, ei: 0.12, ed: 0.12, gy: S(f) * 0.035, gz: S(f * 0.5) * 0.025 })]
   ];
   const QUIETO = [
     ['Zen', (t) => ({ y: 0.25 + S(t * 2) * 0.12, bix: -0.5, bdx: 0.5 })],
@@ -122,12 +132,15 @@
     u.rightArm.rotation.x = -(p.bd || 0);
     u.leftArm.rotation.z = p.bix || 0;
     u.rightArm.rotation.z = p.bdx || 0;
+    if (u.leftElbow) u.leftElbow.rotation.x = p.ei || 0;
+    if (u.rightElbow) u.rightElbow.rotation.x = p.ed || 0;
+    if (u.leftKnee) u.leftKnee.rotation.x = p.ki || 0;
+    if (u.rightKnee) u.rightKnee.rotation.x = p.kd || 0;
+    if (u.head) { u.head.rotation.x = p.hx || 0; u.head.rotation.y = p.hy || 0; }
     // los brazos levantados se separan para que no se metan en el cuerpo
-    u.leftArm.position.x = -0.86 - A(S((p.bix || 0) / 2)) * 0.3;
-    u.rightArm.position.x = 0.86 + A(S((p.bdx || 0) / 2)) * 0.3;
-    u.leftArm.position.y = u.rightArm.position.y = 1.45;
-    if (A(p.bi || 0) > 2 || A(p.bix || 0) > 2) u.leftArm.position.y = 1.95;
-    if (A(p.bd || 0) > 2 || A(p.bdx || 0) > 2) u.rightArm.position.y = 1.95;
+    u.leftArm.position.x = -0.68 - A(S((p.bix || 0) / 2)) * 0.12;
+    u.rightArm.position.x = 0.68 + A(S((p.bdx || 0) / 2)) * 0.12;
+    u.leftArm.position.y = u.rightArm.position.y = 2.0;
     u.leftLeg.rotation.x = -(p.pi || 0);
     u.rightLeg.rotation.x = -(p.pd || 0);
     const gx = p.gx || 0, gz = p.gz || 0;
@@ -140,7 +153,9 @@
     const u = av.userData;
     if (!u || !u.leftArm) return;
     u.posando = false;
-    [['leftArm', -0.86], ['rightArm', 0.86]].forEach(([n, x]) => { u[n].rotation.z = 0; u[n].position.x = x; u[n].position.y = 1.45; });
+    [['leftArm', -0.68], ['rightArm', 0.68]].forEach(([n, x]) => { u[n].rotation.set(0, 0, 0); u[n].position.x = x; u[n].position.y = 2.0; });
+    ['leftElbow','rightElbow','leftKnee','rightKnee'].forEach((n) => { if (u[n]) u[n].rotation.set(0,0,0); });
+    if (u.head) u.head.rotation.set(0,0,0);
     av.rotation.set(0, ry, 0);
   }
 
@@ -315,8 +330,8 @@
   const seccion = el('div');
   seccion.id = 'seccionAnim';
   const tabs = el('div', 'an-tabs');
-  const tabPacks = el('button', 'activa', '🚶 Animación pack (600)');
-  const tabEmotes = el('button', '', '💃 Emotes (600)');
+  const tabPacks = el('button', 'activa', '🚶 Packs de movimiento (720)');
+  const tabEmotes = el('button', '', '💃 Emotes y gestos (760)');
   tabs.append(tabPacks, tabEmotes);
   const buscar = el('input', 'an-buscar');
   buscar.type = 'search';
