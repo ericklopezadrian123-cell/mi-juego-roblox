@@ -290,14 +290,14 @@ function buildCosmeticMeshes(avatarGroup) {
   }
 
   const shoes = getItemById(equippedItems.SHOES);
-  if (shoes.style !== 'none') {
+  if (shoes.style !== 'none' && shoes.style !== 'lujo_alados') {
     const shoeMat = new THREE.MeshStandardMaterial({ color: shoes.color, emissive: shoes.style === 'neon' ? 0x0891b2 : 0x000000 });
     const makeShoe = (leg) => {
       // Anclaje en la base de cada pierna: el zapato acompaña su rotación.
       const foot = new THREE.Group();
       // La suela queda justo bajo el bloque de la pierna; todo el calzado
       // es hijo del pivote de la pierna y sigue cada paso, salto y emote.
-      foot.position.set(0, -1.34, 0.14);
+      foot.position.set(0, -1.16, 0.14);
       leg.add(foot);
       const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.32, 0.88), shoeMat);
       shoe.position.set(0, -0.11, 0.13);

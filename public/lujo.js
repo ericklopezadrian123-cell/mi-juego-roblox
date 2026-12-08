@@ -31,13 +31,14 @@
     const oro = material(0xfacc15, 0x713f12);
 
     if (getItemById(equippedItems.HAT).style === 'lujo_morado') {
+      const sombrero = grupo(g, 0, 0.83, 0); // eleva todo el sombrero hasta apoyarlo sobre la cabeza R6.
       const morado = material(0x7e22ce, 0x3b0764);
-      pieza(g, new THREE.CylinderGeometry(0.8, 0.8, 0.09, 24), morado, 0, 3.09, 0);
-      pieza(g, new THREE.CylinderGeometry(0.46, 0.5, 0.75, 24), morado, 0, 3.5, 0);
-      pieza(g, new THREE.CylinderGeometry(0.52, 0.52, 0.16, 24), oro, 0, 3.24, 0);
-      pieza(g, new THREE.TorusGeometry(0.8, 0.035, 8, 32), oro, 0, 3.09, 0).rotation.x = Math.PI / 2;
-      pieza(g, new THREE.OctahedronGeometry(0.15), material(0xe9d5ff, 0xa855f7), 0, 3.24, 0.55);
-      const chispas = grupo(g, 0, 3.55, 0);
+      pieza(sombrero, new THREE.CylinderGeometry(0.8, 0.8, 0.09, 24), morado, 0, 3.09, 0);
+      pieza(sombrero, new THREE.CylinderGeometry(0.46, 0.5, 0.75, 24), morado, 0, 3.5, 0);
+      pieza(sombrero, new THREE.CylinderGeometry(0.52, 0.52, 0.16, 24), oro, 0, 3.24, 0);
+      pieza(sombrero, new THREE.TorusGeometry(0.8, 0.035, 8, 32), oro, 0, 3.09, 0).rotation.x = Math.PI / 2;
+      pieza(sombrero, new THREE.OctahedronGeometry(0.15), material(0xe9d5ff, 0xa855f7), 0, 3.24, 0.55);
+      const chispas = grupo(sombrero, 0, 3.55, 0);
       const luz = material(0xf5d0fe, 0xd946ef);
       for (let i = 0; i < 5; i++) {
         const a = i * Math.PI * 2 / 5;
@@ -48,24 +49,33 @@
 
     if (getItemById(equippedItems.SHOES).style === 'lujo_alados') {
       const blanco = material(0xf8fafc), azul = material(0x38bdf8, 0x0369a1), pluma = material(0xffffff, 0x64748b);
-      [-1, 1].forEach((lado) => {
-        const x = lado * 0.32;
-        caja(g, 0.6, 0.34, 0.8, blanco, x, 0.2, 0.1);
-        caja(g, 0.58, 0.2, 0.28, blanco, x, 0.14, 0.56); // punta
-        caja(g, 0.64, 0.1, 1.1, oro, x, 0.05, 0.2); // suela
-        caja(g, 0.62, 0.07, 0.82, oro, x, 0.37, 0.1); // borde
-        [0.2, 0.34, 0.48].forEach((z) => caja(g, 0.36, 0.04, 0.05, azul, x, z > 0.45 ? 0.27 : 0.42, z)); // cordones
-        pieza(g, new THREE.OctahedronGeometry(0.1), azul, x, 0.22, 0.73); // gema
-        const ala = grupo(g, x + lado * 0.31, 0.32, 0);
+      // Un zapato independiente por pierna: sigue su pivote en cada paso y salto.
+      const crearZapatoAlado = (pierna, lado) => {
+        const pie = grupo(pierna, 0, -1.16, 0.14);
+        caja(pie, 0.62, 0.30, 0.82, blanco, 0, -0.11, 0.13);
+        caja(pie, 0.60, 0.18, 0.30, blanco, 0, -0.13, 0.58);
+        caja(pie, 0.66, 0.10, 0.94, oro, 0, -0.23, 0.16);
+        caja(pie, 0.64, 0.07, 0.82, oro, 0, 0.045, 0.13);
+        [0.20, 0.35, 0.50].forEach((z) => caja(pie, 0.34, 0.045, 0.055, azul, 0, z > 0.45 ? -0.015 : 0.015, z));
+        pieza(pie, new THREE.OctahedronGeometry(0.10), azul, 0, -0.08, 0.75);
+
+        const ala = grupo(pie, lado * 0.34, -0.015, -0.02);
         [0, 1, 2, 3].forEach((i) => {
-          const p = caja(ala, 0.62 - i * 0.1, 0.1, 0.06, i ? pluma : oro, lado * (0.3 - i * 0.05), 0.24 - i * 0.1, -0.08 - i * 0.07);
-          p.rotation.z = lado * (0.55 - i * 0.17);
-          animar(p, (t) => {
-            ala.rotation.z = lado * Math.sin(t * 9) * 0.35;
-            ala.rotation.y = lado * (0.25 + Math.sin(t * 9) * 0.3);
-          });
+          const plumaMalla = caja(ala, 0.62 - i * 0.10, 0.10, 0.07, i ? pluma : oro,
+            lado * (0.30 - i * 0.05), 0.22 - i * 0.10, -0.08 - i * 0.07);
+          plumaMalla.rotation.z = lado * (0.55 - i * 0.17);
         });
-      });
+        // El aleteo se aplica al grupo unido al mismo pie.
+        ala.onBeforeRender = () => {
+          const t = performance.now() / 1000;
+          ala.rotation.z = lado * Math.sin(t * 9) * 0.35;
+          ala.rotation.y = lado * (0.25 + Math.sin(t * 9) * 0.3);
+        };
+      };
+      if (avatar.userData.leftLeg && avatar.userData.rightLeg) {
+        crearZapatoAlado(avatar.userData.leftLeg, -1);
+        crearZapatoAlado(avatar.userData.rightLeg, 1);
+      }
     }
 
     if (getItemById(equippedItems.GEAR).style === 'lujo_dragon') {
