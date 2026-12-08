@@ -33,7 +33,7 @@
     renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.toneMapping=bajo?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure=1.08;
-    ambientLight.intensity=bajo?.8:alto?.48:.66;
+    ambientLight.intensity = bajo ? 0.8 : (alto ? 0.48 : 0.66);
     hemi.visible=!bajo;cielo.visible=!bajo;
     dirLight.castShadow=alto;
     dirLight.shadow.mapSize.set(alto?1024:512,alto?1024:512);
