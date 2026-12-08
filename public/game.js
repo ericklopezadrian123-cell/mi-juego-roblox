@@ -1403,24 +1403,42 @@ chatForm.onsubmit = (e) => {
 
 function animateLimbs(avatar, isMoving, onGround) {
   const u = avatar.userData;
-  if (!u) return;
+  if (!u || u.posando) return;
+  const t = performance.now() * 0.001;
   if (!onGround) {
-    u.leftArm.rotation.x = Math.PI * 0.85;
-    u.rightArm.rotation.x = Math.PI * 0.85;
-    u.leftLeg.rotation.x = 0.25;
-    u.rightLeg.rotation.x = -0.25;
+    u.leftArm.rotation.x = 2.15;
+    u.rightArm.rotation.x = 2.15;
+    u.leftLeg.rotation.x = 0.38;
+    u.rightLeg.rotation.x = -0.38;
+    if (u.leftElbow) u.leftElbow.rotation.x = -0.18;
+    if (u.rightElbow) u.rightElbow.rotation.x = -0.18;
+    if (u.leftKnee) u.leftKnee.rotation.x = 0.28;
+    if (u.rightKnee) u.rightKnee.rotation.x = 0.28;
   } else if (isMoving) {
-    u.walkPhase += 0.22;
-    const swing = Math.sin(u.walkPhase) * 0.65;
+    u.walkPhase += isSprinting ? 0.34 : 0.24;
+    const swing = Math.sin(u.walkPhase) * (isSprinting ? 0.82 : 0.62);
+    const kneeL = Math.max(0, Math.sin(u.walkPhase + Math.PI)) * 0.48;
+    const kneeR = Math.max(0, Math.sin(u.walkPhase)) * 0.48;
     u.leftArm.rotation.x = swing;
     u.rightArm.rotation.x = -swing;
     u.leftLeg.rotation.x = -swing;
     u.rightLeg.rotation.x = swing;
+    if (u.leftElbow) u.leftElbow.rotation.x = 0.12 + Math.max(0, swing) * 0.18;
+    if (u.rightElbow) u.rightElbow.rotation.x = 0.12 + Math.max(0, -swing) * 0.18;
+    if (u.leftKnee) u.leftKnee.rotation.x = kneeL;
+    if (u.rightKnee) u.rightKnee.rotation.x = kneeR;
+    if (u.head) u.head.rotation.x = Math.sin(u.walkPhase * 2) * 0.025;
   } else {
-    u.leftArm.rotation.x = 0;
-    u.rightArm.rotation.x = 0;
+    const breath = Math.sin(t * 2.1) * 0.025;
+    u.leftArm.rotation.x = breath;
+    u.rightArm.rotation.x = -breath;
     u.leftLeg.rotation.x = 0;
     u.rightLeg.rotation.x = 0;
+    if (u.leftElbow) u.leftElbow.rotation.x = 0;
+    if (u.rightElbow) u.rightElbow.rotation.x = 0;
+    if (u.leftKnee) u.leftKnee.rotation.x = 0;
+    if (u.rightKnee) u.rightKnee.rotation.x = 0;
+    if (u.head) { u.head.rotation.x = Math.sin(t * 1.1) * 0.018; u.head.rotation.y = Math.sin(t * 0.7) * 0.025; }
   }
 }
 
