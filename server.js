@@ -194,7 +194,9 @@ function leaveRoom(socket) {
 const DUEL_MAPS = [
   { id: 'forest', name: 'Bosque Esmeralda' },
   { id: 'city', name: 'Ciudad Nocturna' },
-  { id: 'mansion', name: 'Mansión Real' }
+  { id: 'mansion', name: 'Mansión Real' },
+  { id: 'desert', name: 'Desierto Dorado' },
+  { id: 'snow', name: 'Montaña Nevada' }
 ];
 
 function startDuelRound(room) {
@@ -257,7 +259,7 @@ function finishDuelRound(room, winningTeam) {
 function finishDuelVoting(room) {
   const duel = room && room.duel;
   if (!duel || duel.phase !== 'voting') return;
-  const counts = { forest: 0, city: 0, mansion: 0 };
+  const counts = Object.fromEntries((duel.availableMaps || []).map(m => [m.id, 0]));
   Object.values(duel.votes).forEach(id => { if (Object.prototype.hasOwnProperty.call(counts, id)) counts[id]++; });
   const high = Math.max(...Object.values(counts));
   const tied = Object.keys(counts).filter(id => counts[id] === high);
@@ -400,15 +402,16 @@ io.on('connection', (socket) => {
     if (Object.keys(room.players).length !== duel.teamSize * 2) return;
     duel.phase = 'voting';
     duel.votes = {};
-    io.to(roomId).emit('duelVoting', { maps: DUEL_MAPS, total: duel.teamSize * 2 });
+    duel.availableMaps = [...DUEL_MAPS].sort(() => Math.random() - 0.5).slice(0, 3);
+    io.to(roomId).emit('duelVoting', { maps: duel.availableMaps, total: duel.teamSize * 2 });
   });
 
   socket.on('duelVote', (mapId) => {
     const roomId = socket.data.room, room = roomId && rooms[roomId];
     const duel = room && room.gameId === 'duelos_sheriff' && room.duel;
-    if (!duel || duel.phase !== 'voting' || !DUEL_MAPS.some(m => m.id === mapId)) return;
+    if (!duel || duel.phase !== 'voting' || !(duel.availableMaps || []).some(m => m.id === mapId)) return;
     duel.votes[socket.id] = mapId;
-    const votes = { forest: 0, city: 0, mansion: 0 };
+    const votes = Object.fromEntries(duel.availableMaps.map(m => [m.id, 0]));
     Object.values(duel.votes).forEach(id => { if (votes[id] !== undefined) votes[id]++; });
     io.to(roomId).emit('duelVoteUpdate', { votes, total: Object.keys(room.players).length, voted: Object.keys(duel.votes).length });
     if (Object.keys(duel.votes).length >= Object.keys(room.players).length) finishDuelVoting(room);
