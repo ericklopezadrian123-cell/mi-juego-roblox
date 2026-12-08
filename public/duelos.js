@@ -71,7 +71,7 @@
       if (d < best) { best = d; target = p; }
     }
     if (target) myData.ry = Math.atan2(target.x - myData.x, target.z - myData.z);
-    socket.emit('duelAction');
+    socket.emit('duelAction', { ry: myData.ry });
     actionReady = false;
     setTimeout(() => { actionReady = true; }, 900);
   }
@@ -91,6 +91,13 @@
     socket.on('duelStart', (data) => {
       if (!active) return;
       panel.style.display = 'block'; action.style.display = 'block'; setRole(data);
+    });
+    socket.on('duelPositions', (p) => {
+      const other = window.mpOthers && window.mpOthers[p.id];
+      if (!other) return;
+      other.tx = p.x; other.ty = p.y; other.tz = p.z; other.tr = p.ry;
+      other.av.position.set(p.x, p.y, p.z);
+      other.av.rotation.y = p.ry;
     });
     socket.on('duelRound', (data) => {
       if (!active) return;
