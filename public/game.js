@@ -1350,72 +1350,86 @@ renderer.domElement.addEventListener('wheel', (e) => {
   camDistance = Math.max(MIN_CAMERA_DISTANCE, Math.min(MAX_CAMERA_DISTANCE, camDistance + e.deltaY * 0.01));
 });
 
-renderer.domElement.addEventListener('touchstart', (e) => {
+// Cámara táctil global: permite mover el personaje con un dedo y girar
+// la cámara con otro, aunque el dedo de movimiento esté sobre los controles.
+function getCameraTouches(touches) {
+  return Array.from(touches || []).filter((t) => {
+    const target = t.target;
+    return !(target && target.closest && target.closest('#mobileControls'));
+  });
+}
+window.addEventListener('touchstart', (e) => {
   if (!inActiveGame || isPaused) return;
-  if (e.touches.length >= 2) {
+  const cameraTouches = getCameraTouches(e.touches);
+  if (cameraTouches.length >= 2) {
     e.preventDefault();
     isPinchingCamera = true;
     camTouchId = null;
-    pinchStartDistance = getTouchGap(e.touches);
+    pinchStartDistance = getTouchGap(cameraTouches);
     pinchStartCamDistance = camDistance;
     return;
   }
   if (!isPinchingCamera && camTouchId === null && e.changedTouches.length) {
-    const t = e.changedTouches[0];
-    camTouchId = t.identifier;
-    lastTouchX = t.clientX;
-    lastTouchY = t.clientY;
+    const t = Array.from(e.changedTouches).find((touch) => {
+      const target = touch.target;
+      return !(target && target.closest && target.closest('#mobileControls'));
+    });
+    if (t) {
+      camTouchId = t.identifier;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+    }
   }
-}, { passive: false });
+}, { passive: false, capture: true });
 
-renderer.domElement.addEventListener('touchmove', (e) => {
+window.addEventListener('touchmove', (e) => {
   if (!inActiveGame || isPaused) return;
-  if (e.touches.length >= 2 && isPinchingCamera) {
+  const cameraTouches = getCameraTouches(e.touches);
+  if (cameraTouches.length >= 2 && isPinchingCamera) {
     e.preventDefault();
-    const gap = getTouchGap(e.touches);
+    const gap = getTouchGap(cameraTouches);
     if (pinchStartDistance > 0 && gap > 0) {
       camDistance = Math.max(MIN_CAMERA_DISTANCE, Math.min(MAX_CAMERA_DISTANCE, pinchStartCamDistance * (pinchStartDistance / gap)));
     }
     return;
   }
   if (camTouchId === null) return;
-  for (const t of e.changedTouches) {
-    if (t.identifier === camTouchId) {
-      e.preventDefault();
-      const dx = t.clientX - lastTouchX;
-      const dy = t.clientY - lastTouchY;
-      lastTouchX = t.clientX;
-      lastTouchY = t.clientY;
-      camYaw -= dx * (camSensitivity * 1.35);
-      camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35)));
-      if (shiftLockOn || camDistance <= 1.05) myData.ry = camYaw + Math.PI;
-      break;
-    }
-  }
-}, { passive: false });
+  const t = Array.from(e.changedTouches).find((touch) => touch.identifier === camTouchId);
+  if (!t) return;
+  const target = t.target;
+  if (target && target.closest && target.closest('#mobileControls')) return;
+  e.preventDefault();
+  const dx = t.clientX - lastTouchX;
+  const dy = t.clientY - lastTouchY;
+  lastTouchX = t.clientX;
+  lastTouchY = t.clientY;
+  camYaw -= dx * (camSensitivity * 1.35);
+  camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35)));
+  if (shiftLockOn || camDistance <= 1.05) myData.ry = camYaw + Math.PI;
+}, { passive: false, capture: true });
 
-renderer.domElement.addEventListener('touchend', (e) => {
+window.addEventListener('touchend', (e) => {
   if (e.touches.length < 2) {
     isPinchingCamera = false;
     pinchStartDistance = 0;
-    if (e.touches.length === 1) {
-      const t = e.touches[0];
-      camTouchId = t.identifier;
-      lastTouchX = t.clientX;
-      lastTouchY = t.clientY;
-    } else {
-      camTouchId = null;
+  }
+  const stillActive = Array.from(e.touches).some((t) => t.identifier === camTouchId);
+  if (!stillActive) camTouchId = null;
+  if (camTouchId === null && e.touches.length) {
+    const next = getCameraTouches(e.touches)[0];
+    if (next) {
+      camTouchId = next.identifier;
+      lastTouchX = next.clientX;
+      lastTouchY = next.clientY;
     }
   }
-  for (const t of e.changedTouches) {
-    if (t.identifier === camTouchId && e.touches.length === 0) camTouchId = null;
-  }
-});
-renderer.domElement.addEventListener('touchcancel', () => {
+}, { passive: true, capture: true });
+
+window.addEventListener('touchcancel', () => {
   isPinchingCamera = false;
   pinchStartDistance = 0;
   camTouchId = null;
-});
+}, { passive: true, capture: true });
 
 document.getElementById('robloxMenuBtn').onclick = () => setPauseModal(!isPaused);
 document.getElementById('resumeBtn').onclick = () => setPauseModal(false);
@@ -1604,7 +1618,7 @@ function avanzar() {
         moveZ = (moveZ / len) * curSpeed;
         myData.x += moveX;
         myData.z += moveZ;
-        myData.ry = shiftLockOn ? camYaw + Math.PI : Math.atan2(moveX, moveZ);
+        myData.ry = (shiftLockOn || camDistance <= 1.05) ? camYaw + Math.PI : Math.atan2(moveX, moveZ);
         moved = true;
       } else if (shiftLockOn || camDistance <= 1.05) {
         myData.ry = camYaw + Math.PI;
@@ -1715,18 +1729,10 @@ function avanzar() {
       const showReticle = shiftLockOn && inActiveGame && !isPaused;
       shiftLockReticle.style.display = showReticle ? 'block' : 'none';
       if (showReticle) {
-        if (firstPerson) {
-          shiftLockReticle.style.left = '50%';
-          shiftLockReticle.style.top = '50%';
-        } else {
-          const headScreen = new THREE.Vector3(myData.x, myData.y + 3.14, myData.z).project(camera);
-          if (headScreen.z > -1 && headScreen.z < 1) {
-            const headX = (headScreen.x * 0.5 + 0.5) * window.innerWidth;
-            const headY = (-headScreen.y * 0.5 + 0.5) * window.innerHeight;
-            shiftLockReticle.style.left = (headX + 24) + 'px';
-            shiftLockReticle.style.top = headY + 'px';
-          }
-        }
+        // Punto fijo en el centro de la vista: no vibra ni se desplaza
+        // cuando el avatar camina, salta o gira.
+        shiftLockReticle.style.left = '50%';
+        shiftLockReticle.style.top = '50%';
       }
     }
   }
