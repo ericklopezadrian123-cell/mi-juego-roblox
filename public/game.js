@@ -233,25 +233,28 @@ function buildCosmeticMeshes(avatarGroup) {
   cGroup.position.y = -0.20;
 
   const hat = getItemById(equippedItems.HAT);
+  // Todas las piezas del sombrero se apoyan SOBRE la cara superior de la cabeza.
+  // La cabeza termina en Y=3.63 en coordenadas del avatar; cGroup compensa -0.20.
+  const hatY = 0.28;
   if (hat.style === 'cap') {
     const crown = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.9), new THREE.MeshStandardMaterial({ color: hat.color }));
-    crown.position.set(0, 4.02, 0);
+    crown.position.set(0, 4.02 + hatY, 0);
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 0.45), new THREE.MeshStandardMaterial({ color: hat.color }));
-    visor.position.set(0, 3.91, 0.52);
+    visor.position.set(0, 3.91 + hatY, 0.52);
     cGroup.add(crown, visor);
   } else if (hat.style === 'crown') {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.44, 0.35, 8), new THREE.MeshStandardMaterial({ color: hat.color, metalness: 0.6, roughness: 0.2 }));
-    base.position.set(0, 4.02, 0);
+    base.position.set(0, 4.02 + hatY, 0);
     cGroup.add(base);
   } else if (hat.style === 'tophat') {
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 16), new THREE.MeshStandardMaterial({ color: hat.color }));
-    brim.position.set(0, 3.91, 0);
+    brim.position.set(0, 3.91 + hatY, 0);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.65, 16), new THREE.MeshStandardMaterial({ color: hat.color }));
-    top.position.set(0, 4.25, 0);
+    top.position.set(0, 4.25 + hatY, 0);
     cGroup.add(brim, top);
   } else if (hat.style === 'horns') {
     const lHorn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 8), new THREE.MeshStandardMaterial({ color: hat.color }));
-    lHorn.position.set(-0.32, 4.03, 0);
+    lHorn.position.set(-0.32, 4.03 + hatY, 0);
     lHorn.rotation.z = 0.25;
     const rHorn = lHorn.clone();
     rHorn.position.x = 0.32;
@@ -260,7 +263,7 @@ function buildCosmeticMeshes(avatarGroup) {
   } else if (hat.style === 'halo') {
     const halo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.07, 10, 24), new THREE.MeshStandardMaterial({ color: hat.color, emissive: hat.color }));
     halo.rotation.x = Math.PI / 2;
-    halo.position.set(0, 4.12, 0);
+    halo.position.set(0, 4.12 + hatY, 0);
     cGroup.add(halo);
   }
 
@@ -339,12 +342,12 @@ function buildCosmeticMeshes(avatarGroup) {
 
     // Dark hair sits behind the cap instead of forming a huge block above it.
     const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.30, 0.78), blackMat);
-    hairBack.position.set(0, 3.70, -0.13);
+    hairBack.position.set(0, 3.98, -0.13);
     cGroup.add(hairBack);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.16, 0.82), purpleMat);
-    cap.position.set(0, 3.86, -0.055);
+    cap.position.set(0, 4.14, -0.055);
     const brim = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.075, 0.34), purpleMat);
-    brim.position.set(0, 3.81, 0.37);
+    brim.position.set(0, 4.09, 0.37);
     cGroup.add(cap, brim);
 
     // Small round glasses aligned with the face center and spaced to each eye.
@@ -1118,6 +1121,26 @@ function createAvatar(colorHex, name) {
   head.position.set(0, 3.14, 0); // Cabeza a ras del torso, con unión clásica R6.
   group.add(head);
   box(head, 0.98, 0.98, 0.94, skinMat);
+
+  // Cara clásica inspirada en el avatar R6: dos ojos negros y sonrisa sencilla,
+  // todos colocados en la cara frontal (+Z) y unidos al pivote de la cabeza.
+  const faceMat = new THREE.MeshBasicMaterial({ color: 0x171717 });
+  const eyeGeo = new THREE.SphereGeometry(0.052, 12, 10);
+  const eyeL = new THREE.Mesh(eyeGeo, faceMat);
+  eyeL.position.set(-0.22, 0.10, 0.478);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.22;
+  head.add(eyeL, eyeR);
+  const smileCurve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(-0.16, -0.12, 0.479),
+    new THREE.Vector3(0, -0.23, 0.50),
+    new THREE.Vector3(0.16, -0.12, 0.479)
+  );
+  const smile = new THREE.Mesh(
+    new THREE.TubeGeometry(smileCurve, 12, 0.018, 6, false),
+    faceMat
+  );
+  head.add(smile);
 
   function crearBrazo(x) {
     const arm = new THREE.Group();
