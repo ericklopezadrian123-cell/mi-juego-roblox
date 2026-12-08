@@ -1102,14 +1102,14 @@ function createAvatar(colorHex, name) {
 
   function crearPierna(x) {
     const pierna = new THREE.Group();
-    pierna.position.set(x,0.94,0);
-    box(pierna,0.48,0.54,0.5,legsMat,0,-0.27,0);
+    pierna.position.set(x,1.12,0);
+    box(pierna,0.48,0.48,0.5,legsMat,0,-0.24,0);
     const rodilla = new THREE.Group();
-    rodilla.position.y = -0.54;
-    box(rodilla,0.44,0.54,0.46,legsMat,0,-0.27,0);
-    // Pie orientado hacia delante, con suela rectangular.
-    box(rodilla,0.48,0.23,0.68,shoeMat,0,-0.57,0.105);
-    box(rodilla,0.49,0.065,0.69,mat(0xe5e7eb,0.7),0,-0.69,0.105);
+    rodilla.position.y = -0.48;
+    box(rodilla,0.44,0.48,0.46,legsMat,0,-0.24,0);
+    // Pie orientado hacia delante, con suela rectangular alineada con el suelo.
+    box(rodilla,0.48,0.20,0.68,shoeMat,0,-0.50,0.105);
+    box(rodilla,0.49,0.065,0.69,mat(0xe5e7eb,0.7),0,-0.60,0.105);
     pierna.add(rodilla);
     group.add(pierna);
     return { pierna,rodilla };
