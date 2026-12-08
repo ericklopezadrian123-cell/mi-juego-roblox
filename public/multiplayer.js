@@ -134,7 +134,8 @@
       skin: customColors.skin,
       legs: customColors.legs,
       eq: equippedItems,
-      gameId: currentGameId
+      gameId: currentGameId,
+      duelSize: currentGameId === 'duelos_sheriff' ? (window.duelTeamSize || 1) : 1
     });
     joined = true;
   }

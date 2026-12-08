@@ -123,25 +123,42 @@ function cleanGameId(id) {
 
 function roomLimit(roomOrGameId) {
   const gameId = typeof roomOrGameId === 'string' ? roomOrGameId : roomOrGameId.gameId;
-  return gameId === 'duelos_sheriff' ? 2 : MAX_POR_SALA;
+  if (gameId !== 'duelos_sheriff') return MAX_POR_SALA;
+  const size = typeof roomOrGameId === 'object' ? Number(roomOrGameId.duelSize) || 1 : 1;
+  return Math.max(1, Math.min(5, size)) * 2;
 }
 function roomInfo(room) {
   return { name: 'Sala ' + room.num, count: Object.keys(room.players).length, max: roomLimit(room) };
 }
-
-function findRoom(gameId) {
+function duelLobbyInfo(room) {
+  const duel = room.duel;
+  return {
+    teamSize: duel.teamSize,
+    hostId: duel.hostId,
+    phase: duel.phase,
+    players: Object.values(room.players).map(p => ({ id: p.id, name: p.name })),
+    max: duel.teamSize * 2
+  };
+}
+function broadcastDuelLobby(room) {
+  if (room && room.gameId === 'duelos_sheriff' && room.duel && room.duel.phase === 'lobby') {
+    io.to(room.id).emit('duelLobbyUpdate', duelLobbyInfo(room));
+  }
+}
+function findRoom(gameId, duelSize = 1) {
   const used = new Set();
   for (const id in rooms) {
     const r = rooms[id];
     if (r.gameId !== gameId) continue;
     used.add(r.num);
+    if (gameId === 'duelos_sheriff' && r.duelSize !== duelSize) continue;
     if (Object.keys(r.players).length < roomLimit(r)) return id;
   }
   if (Object.keys(rooms).length >= MAX_SALAS) return null;
   let n = 1;
   while (used.has(n)) n++;
   const id = gameId + '#' + n;
-  rooms[id] = { gameId, num: n, players: {} };
+  rooms[id] = { id, gameId, num: n, players: {}, ...(gameId === 'duelos_sheriff' ? { duelSize } : {}) };
   console.log('Sala creada:', id);
   return id;
 }
@@ -155,8 +172,14 @@ function leaveRoom(socket) {
   if (!room) return;
   delete room.players[socket.id];
   if (room.gameId === 'duelos_sheriff' && room.duel) {
-    room.duel = null;
-    io.to(roomId).emit('duelOpponentLeft');
+    if (room.duel.phase === 'lobby') {
+      if (room.duel.hostId === socket.id) room.duel.hostId = Object.keys(room.players)[0] || null;
+      broadcastDuelLobby(room);
+    } else {
+      room.duel.phase = 'finished';
+      room.duel = null;
+      io.to(roomId).emit('duelOpponentLeft');
+    }
   }
   io.to(roomId).emit('playerDisconnected', socket.id);
   if (Object.keys(room.players).length === 0) {
@@ -167,27 +190,85 @@ function leaveRoom(socket) {
   }
 }
 
-// ---------- Duelos Sheriff vs Murderer: partidas 1 contra 1 ----------
+// ---------- Duelos Sheriff vs Murderer: salas por equipos y votación de mapas ----------
+const DUEL_MAPS = [
+  { id: 'forest', name: 'Bosque Esmeralda' },
+  { id: 'city', name: 'Ciudad Nocturna' },
+  { id: 'mansion', name: 'Mansión Real' }
+];
 
 function startDuelRound(room) {
-  if (!room || room.gameId !== 'duelos_sheriff' || !room.duel) return;
-  const ids = Object.keys(room.players);
-  if (ids.length !== 2) return;
+  if (!room || room.gameId !== 'duelos_sheriff' || !room.duel || room.duel.phase !== 'playing') return;
   const duel = room.duel;
-  const sheriffId = duel.round % 2 === 1 ? duel.firstPlayer : ids.find((id) => id !== duel.firstPlayer);
-  const murdererId = ids.find((id) => id !== sheriffId);
+  const ids = Object.keys(room.players);
+  if (ids.length < 2) return;
+  duel.round++;
+  duel.alive = {};
+  const sheriffs = ids.slice(0, duel.teamSize);
+  const murderers = ids.slice(duel.teamSize);
+  const allPlayers = [];
+  ids.forEach((id, index) => {
+    const p = room.players[id];
+    const team = index < duel.teamSize ? 'sheriff' : 'murderer';
+    const teamIndex = team === 'sheriff' ? index : index - duel.teamSize;
+    const x = team === 'sheriff' ? -62 : 62;
+    const z = (teamIndex - (duel.teamSize - 1) / 2) * 9;
+    p.team = team;
+    p.role = team;
+    p.alive = true;
+    p.x = x;
+    p.y = 2;
+    p.z = z;
+    p.ry = team === 'sheriff' ? Math.PI / 2 : -Math.PI / 2;
+    duel.alive[id] = true;
+    allPlayers.push({ id, name: p.name, team, x: p.x, y: p.y, z: p.z, ry: p.ry });
+  });
   duel.active = true;
-  duel.sheriffId = sheriffId;
-  duel.murdererId = murdererId;
-  duel.cooldowns = {};
-  const sheriff = room.players[sheriffId], murderer = room.players[murdererId];
-  sheriff.role = 'sheriff'; murderer.role = 'murderer';
-  Object.assign(sheriff, { x: -12, y: 2, z: 0, ry: Math.PI / 2 });
-  Object.assign(murderer, { x: 12, y: 2, z: 0, ry: -Math.PI / 2 });
-  io.to(sheriffId).emit('duelStart', { role: 'sheriff', round: duel.round, scores: duel.scores, opponent: murderer.name });
-  io.to(murdererId).emit('duelStart', { role: 'murderer', round: duel.round, scores: duel.scores, opponent: sheriff.name });
-  io.to(sheriffId).emit('duelPositions', { id: murdererId, x: murderer.x, y: murderer.y, z: murderer.z, ry: murderer.ry });
-  io.to(murdererId).emit('duelPositions', { id: sheriffId, x: sheriff.x, y: sheriff.y, z: sheriff.z, ry: sheriff.ry });
+  io.to(room.id).emit('duelMatchStart', {
+    mapId: duel.mapId, teamSize: duel.teamSize, round: duel.round,
+    scores: duel.scores, players: allPlayers
+  });
+  ids.forEach(id => {
+    const p = room.players[id];
+    io.to(id).emit('duelStart', {
+      role: p.role, team: p.team, round: duel.round, scores: duel.scores,
+      mapId: duel.mapId, spawn: { x: p.x, y: p.y, z: p.z, ry: p.ry }
+    });
+  });
+}
+
+function finishDuelRound(room, winningTeam) {
+  const duel = room && room.duel;
+  if (!duel || !duel.active) return;
+  duel.active = false;
+  duel.scores[winningTeam] = (duel.scores[winningTeam] || 0) + 1;
+  io.to(room.id).emit('duelRound', { winnerTeam: winningTeam, scores: duel.scores, round: duel.round });
+  if (duel.scores[winningTeam] >= 3) {
+    duel.phase = 'finished';
+    io.to(room.id).emit('duelFinished', { winnerTeam: winningTeam, scores: duel.scores });
+    return;
+  }
+  const matchRef = duel;
+  setTimeout(() => {
+    if (rooms[room.id] === room && room.duel === matchRef && duel.phase === 'playing') startDuelRound(room);
+  }, 3000);
+}
+
+function finishDuelVoting(room) {
+  const duel = room && room.duel;
+  if (!duel || duel.phase !== 'voting') return;
+  const counts = { forest: 0, city: 0, mansion: 0 };
+  Object.values(duel.votes).forEach(id => { if (Object.prototype.hasOwnProperty.call(counts, id)) counts[id]++; });
+  const high = Math.max(...Object.values(counts));
+  const tied = Object.keys(counts).filter(id => counts[id] === high);
+  duel.mapId = tied[Math.floor(Math.random() * tied.length)];
+  duel.phase = 'playing';
+  duel.round = 0;
+  duel.scores = { sheriff: 0, murderer: 0 };
+  io.to(room.id).emit('duelMapChosen', { mapId: duel.mapId, counts });
+  setTimeout(() => {
+    if (rooms[room.id] === room && room.duel === duel && duel.phase === 'playing') startDuelRound(room);
+  }, 900);
 }
 
 // ---------- Ayudas de validación ----------
@@ -227,12 +308,22 @@ io.on('connection', (socket) => {
     if (socket.data.room) return; // ya está en una sala
     if (!profile || typeof profile !== 'object') profile = {};
 
-    const roomId = findRoom(cleanGameId(profile.gameId));
+    const gameId = cleanGameId(profile.gameId);
+    const duelSize = gameId === 'duelos_sheriff'
+      ? Math.max(1, Math.min(5, Number.parseInt(profile.duelSize, 10) || 1))
+      : 1;
+    const roomId = findRoom(gameId, duelSize);
     if (!roomId) {
       socket.emit('serverFull');
       return;
     }
     const room = rooms[roomId];
+    if (room.gameId === 'duelos_sheriff' && !room.duel) {
+      room.duel = {
+        teamSize: duelSize, hostId: socket.id, phase: 'lobby',
+        votes: {}, scores: { sheriff: 0, murderer: 0 }, round: 0
+      };
+    }
 
     const jugador = {
       id: socket.id,
@@ -258,17 +349,12 @@ io.on('connection', (socket) => {
     }
     room.players[socket.id] = jugador;
     socket.data.room = roomId;
-    if (room.gameId === 'duelos_sheriff') {
-      const ids = Object.keys(room.players);
-      if (ids.length === 1) socket.emit('duelWaiting');
-      if (ids.length === 2) {
-        room.duel = { firstPlayer: ids[0], scores: { [ids[0]]: 0, [ids[1]]: 0 }, round: 1, active: false, cooldowns: {} };
-        startDuelRound(room);
-      }
-    }
     socket.join(roomId);
-
     socket.emit('currentPlayers', room.players);
+    if (room.gameId === 'duelos_sheriff') {
+      socket.emit('duelWaiting');
+      broadcastDuelLobby(room);
+    }
     socket.to(roomId).emit('newPlayer', jugador);
     io.to(roomId).emit('roomInfo', roomInfo(room));
     console.log(jugador.name, 'entró a', roomId);
@@ -307,48 +393,62 @@ io.on('connection', (socket) => {
 
   socket.on('leaveGame', () => leaveRoom(socket));
 
+  socket.on('duelStartRequest', () => {
+    const roomId = socket.data.room, room = roomId && rooms[roomId];
+    const duel = room && room.gameId === 'duelos_sheriff' && room.duel;
+    if (!duel || duel.phase !== 'lobby' || duel.hostId !== socket.id) return;
+    if (Object.keys(room.players).length !== duel.teamSize * 2) return;
+    duel.phase = 'voting';
+    duel.votes = {};
+    io.to(roomId).emit('duelVoting', { maps: DUEL_MAPS, total: duel.teamSize * 2 });
+  });
+
+  socket.on('duelVote', (mapId) => {
+    const roomId = socket.data.room, room = roomId && rooms[roomId];
+    const duel = room && room.gameId === 'duelos_sheriff' && room.duel;
+    if (!duel || duel.phase !== 'voting' || !DUEL_MAPS.some(m => m.id === mapId)) return;
+    duel.votes[socket.id] = mapId;
+    const votes = { forest: 0, city: 0, mansion: 0 };
+    Object.values(duel.votes).forEach(id => { if (votes[id] !== undefined) votes[id]++; });
+    io.to(roomId).emit('duelVoteUpdate', { votes, total: Object.keys(room.players).length, voted: Object.keys(duel.votes).length });
+    if (Object.keys(duel.votes).length >= Object.keys(room.players).length) finishDuelVoting(room);
+  });
+
   socket.on('duelAction', (data) => {
     const roomId = socket.data.room, room = roomId && rooms[roomId];
     const duel = room && room.gameId === 'duelos_sheriff' && room.duel;
     if (!duel || !duel.active) return;
     const actor = room.players[socket.id];
-    if (!actor || (socket.id !== duel.sheriffId && socket.id !== duel.murdererId)) return;
-    if (!data || typeof data.ry !== 'number' || !Number.isFinite(data.ry)) return;
-    actor.ry = data.ry;
+    if (!actor || actor.alive === false || !data || !isNum(data.ry)) return;
     const now = Date.now();
-    if (now - (duel.cooldowns[socket.id] || 0) < 900) return;
+    if (now - (duel.cooldowns?.[socket.id] || 0) < 700) return;
+    if (!duel.cooldowns) duel.cooldowns = {};
     duel.cooldowns[socket.id] = now;
-    const targetId = socket.id === duel.sheriffId ? duel.murdererId : duel.sheriffId;
-    const target = room.players[targetId];
+    actor.ry = data.ry;
+    const enemies = Object.values(room.players).filter(p => p.team !== actor.team && p.alive !== false);
+    let target = null, best = Infinity;
+    for (const p of enemies) {
+      const dx = p.x - actor.x, dz = p.z - actor.z, dist = Math.hypot(dx, dz);
+      if (dist < best) { best = dist; target = p; }
+    }
     if (!target) return;
     const dx = target.x - actor.x, dz = target.z - actor.z, dist = Math.hypot(dx, dz);
-    const range = actor.role === 'sheriff' ? 18 : 5.8;
+    const range = actor.team === 'sheriff' ? 20 : 7;
     if (dist < 0.01 || dist > range || Math.abs(target.y - actor.y) > 4) return;
     const facing = (dx / dist) * Math.sin(actor.ry) + (dz / dist) * Math.cos(actor.ry);
-    if (facing < (actor.role === 'sheriff' ? 0.55 : 0.3)) return;
-    duel.active = false;
-    duel.scores[socket.id] = (duel.scores[socket.id] || 0) + 1;
-    io.to(roomId).emit('duelRound', { winner: socket.id, winnerName: actor.name, scores: duel.scores, round: duel.round });
-    const matchRef = duel;
-    setTimeout(() => {
-      if (rooms[roomId] !== room || room.duel !== matchRef || Object.keys(room.players).length !== 2) return;
-      const ids = Object.keys(room.players);
-      const champion = ids.find((id) => room.duel.scores[id] >= 3);
-      if (champion) {
-        io.to(roomId).emit('duelFinished', { winner: champion, winnerName: room.players[champion].name, scores: room.duel.scores });
-        room.duel.active = false;
-        return;
-      }
-      room.duel.round++;
-      startDuelRound(room);
-    }, 3000);
+    if (facing < 0.25) return;
+    target.alive = false;
+    duel.alive[target.id] = false;
+    io.to(roomId).emit('duelEliminated', { id: target.id, by: socket.id, team: target.team });
+    const remaining = Object.values(room.players).filter(p => p.team !== actor.team && p.alive !== false).length;
+    if (remaining === 0) finishDuelRound(room, actor.team);
   });
 
   socket.on('playerMovement', (data) => {
     const roomId = socket.data.room;
     if (!roomId || !data || typeof data !== 'object') return;
     const p = rooms[roomId] && rooms[roomId].players[socket.id];
-    if (!p) return;
+    if (!p || p.alive === false) return;
     if (!isNum(data.x) || !isNum(data.y) || !isNum(data.z) || !isNum(data.ry)) return;
     if (Math.abs(data.x) > 1000 || Math.abs(data.z) > 1000 || data.y < -100 || data.y > 1000) return;
 
