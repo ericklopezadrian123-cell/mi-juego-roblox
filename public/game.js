@@ -262,7 +262,7 @@ function buildCosmeticMeshes(avatarGroup) {
     cGroup.add(halo);
   }
 
-  const shirt = getItemById(equippedItems.SHIRT);
+  // Eleva solo los accesorios de cabeza para que se apoyen sobre la cabeza nueva.\n  cGroup.children.forEach((part) => { part.position.y += 0.22; });\n\n  const shirt = getItemById(equippedItems.SHIRT);
   if (shirt.style === 'hoodie') {
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.26, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff }));
     stripe.position.set(0, 1.85, 0);
@@ -1072,7 +1072,7 @@ function createAvatar(colorHex, name) {
   box(torso, 1.25, 1.25, 0.66, torsoMat);
 
   const head = new THREE.Group();
-  head.position.set(0, 2.96, 0);
+  head.position.set(0, 3.18, 0); // Separación clara sobre el torso, como el avatar clásico.
   group.add(head);
   box(head, 0.98, 0.98, 0.94, skinMat);
 
@@ -1118,7 +1118,7 @@ function createAvatar(colorHex, name) {
   ctx.textAlign = 'center';
   ctx.fillText(name,128,42);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true}));
-  sprite.position.y = 3.85;
+  sprite.position.y = 4.08;
   sprite.scale.set(3,0.75,1);
   group.add(sprite);
 
