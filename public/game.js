@@ -229,6 +229,8 @@ function buildCosmeticMeshes(avatarGroup) {
   (avatarGroup.userData.shoeParts || []).forEach((part) => { if (part.parent) part.parent.remove(part); });
   avatarGroup.userData.shoeParts = [];
   const cGroup = new THREE.Group();
+  // Mantiene sombreros y accesorios alineados con la cabeza tras bajar el pivote.
+  cGroup.position.y = -0.20;
 
   const hat = getItemById(equippedItems.HAT);
   if (hat.style === 'cap') {
@@ -290,13 +292,35 @@ function buildCosmeticMeshes(avatarGroup) {
     const makeShoe = (leg) => {
       // Anclaje en la base de cada pierna: el zapato acompaña su rotación.
       const foot = new THREE.Group();
-      foot.position.set(0, -1.32, 0.13);
+      // La suela queda justo bajo el bloque de la pierna; todo el calzado
+      // es hijo del pivote de la pierna y sigue cada paso, salto y emote.
+      foot.position.set(0, -1.34, 0.14);
       leg.add(foot);
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.28, 0.82), shoeMat);
-      shoe.position.set(0, 0, 0.10);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.32, 0.88), shoeMat);
+      shoe.position.set(0, -0.11, 0.13);
       shoe.castShadow = true;
       shoe.receiveShadow = true;
       foot.add(shoe);
+
+      // Si el catálogo equipa un calzado alado, las alas también quedan
+      // ancladas al mismo pie y nunca flotan como accesorio independiente.
+      if (shoes.style === 'winged' || shoes.winged === true) {
+        const wingMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, roughness: 0.72 });
+        const wingShape = new THREE.Shape();
+        wingShape.moveTo(0, 0);
+        wingShape.quadraticCurveTo(-0.18, 0.12, -0.34, 0.02);
+        wingShape.quadraticCurveTo(-0.20, -0.02, -0.25, -0.16);
+        wingShape.quadraticCurveTo(-0.08, -0.10, 0, -0.20);
+        wingShape.lineTo(0, 0);
+        const wingGeo = new THREE.ShapeGeometry(wingShape);
+        const leftWing = new THREE.Mesh(wingGeo, wingMat);
+        leftWing.position.set(-0.31, 0.08, -0.03);
+        leftWing.rotation.y = -Math.PI / 2;
+        const rightWing = leftWing.clone();
+        rightWing.position.x = 0.31;
+        rightWing.rotation.y = Math.PI / 2;
+        foot.add(leftWing, rightWing);
+      }
       avatarGroup.userData.shoeParts.push(foot);
     };
     if (avatarGroup.userData.leftLeg && avatarGroup.userData.rightLeg) {
@@ -1091,7 +1115,7 @@ function createAvatar(colorHex, name) {
   box(torso, 1.25, 1.25, 0.66, torsoMat);
 
   const head = new THREE.Group();
-  head.position.set(0, 3.34, 0); // Cabeza elevada y separada del torso.
+  head.position.set(0, 3.14, 0); // Cabeza a ras del torso, con unión clásica R6.
   group.add(head);
   box(head, 0.98, 0.98, 0.94, skinMat);
 
