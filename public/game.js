@@ -158,7 +158,14 @@ const ownedAvatarBundles = [];
 const AVATAR_BUNDLES = [
   { id: 'bundle_bacon', name: 'Bacon Clásico', price: 4800, icon: '🥓', description: 'Avatar Bacon con cabello castaño y ropa clásica.', body: 'bacon', colors: { skin: '#f3c9a5', torso: '#7cc8f2', legs: '#2454a4' }, items: { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_sneakers', GEAR: 'gear_none' } },
   { id: 'bundle_royal', name: 'Realeza Dorada', price: 7200, icon: '👑', description: 'Conjunto real con corona y detalles dorados.', body: 'classic', colors: { skin: '#f5d0a9', torso: '#7c3aed', legs: '#312e81' }, items: { HAT: 'hat_crown', SHIRT: 'shirt_jacket', SHOES: 'shoes_gold', GEAR: 'gear_wings' } },
-  { id: 'bundle_cyber', name: 'Explorador Cyber', price: 9500, icon: '🤖', description: 'Estilo futurista con armadura y propulsor.', body: 'classic', colors: { skin: '#b8d8e8', torso: '#6d28d9', legs: '#172554' }, items: { HAT: 'hat_halo', SHIRT: 'shirt_cyber', SHOES: 'shoes_neon', GEAR: 'gear_jetpack' } }
+  { id: 'bundle_cyber', name: 'Explorador Cyber', price: 9500, icon: '🤖', description: 'Estilo futurista con armadura y propulsor.', body: 'classic', colors: { skin: '#b8d8e8', torso: '#6d28d9', legs: '#172554' }, items: { HAT: 'hat_halo', SHIRT: 'shirt_cyber', SHOES: 'shoes_neon', GEAR: 'gear_jetpack' } },
+  { id: 'bundle_hazem', name: 'Hazem — Edición Creator', price: 25000, icon: '🐈‍⬛', description: 'Inspirado en el avatar público de @haz3mn: gorro morado, gato negro, gafas doradas y compañero de hombro.', body: 'hazem', colors: { skin: '#d9aa8a', torso: '#5420a8', legs: '#143b82' }, items: { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_sneakers', GEAR: 'gear_none' } },
+  { id: 'bundle_neon_racer', name: 'Piloto Neón', price: 8200, icon: '🏁', description: 'Ropa deportiva, tenis brillantes y propulsor.', body: 'classic', colors: { skin: '#e8b98e', torso: '#dc2626', legs: '#172554' }, items: { HAT: 'hat_cap_red', SHIRT: 'shirt_striped', SHOES: 'shoes_neon', GEAR: 'gear_jetpack' } },
+  { id: 'bundle_shadow', name: 'Sombra Urbana', price: 8800, icon: '🌑', description: 'Sudadera oscura, cuernos y escudo.', body: 'classic', colors: { skin: '#c99c7a', torso: '#334155', legs: '#0f172a' }, items: { HAT: 'hat_horns', SHIRT: 'shirt_hoodie', SHOES: 'shoes_boots', GEAR: 'gear_shield' } },
+  { id: 'bundle_sky', name: 'Guardián Celestial', price: 9900, icon: '☁️', description: 'Halo brillante, alas y atuendo claro.', body: 'classic', colors: { skin: '#f1c9a5', torso: '#e0e7ff', legs: '#64748b' }, items: { HAT: 'hat_halo', SHIRT: 'shirt_hoodie', SHOES: 'shoes_sneakers', GEAR: 'gear_wings' } },
+  { id: 'bundle_explorer', name: 'Aventurero del Desierto', price: 10500, icon: '🧭', description: 'Sombrero elegante, botas y mochila de exploración.', body: 'classic', colors: { skin: '#d6a77c', torso: '#a16207', legs: '#713f12' }, items: { HAT: 'hat_tophat', SHIRT: 'shirt_jacket', SHOES: 'shoes_boots', GEAR: 'gear_backpack' } },
+  { id: 'bundle_street', name: 'Leyenda de la Calle', price: 11200, icon: '🧢', description: 'Estilo urbano con gorra azul y sudadera.', body: 'classic', colors: { skin: '#e2b48f', torso: '#0f766e', legs: '#1e3a8a' }, items: { HAT: 'hat_cap_blue', SHIRT: 'shirt_hoodie', SHOES: 'shoes_sneakers', GEAR: 'gear_backpack' } },
+  { id: 'bundle_lava', name: 'Titán de Lava', price: 13800, icon: '🌋', description: 'Armadura cyber, cuernos y botas de combate.', body: 'classic', colors: { skin: '#b77959', torso: '#7f1d1d', legs: '#292524' }, items: { HAT: 'hat_horns', SHIRT: 'shirt_cyber', SHOES: 'shoes_gold', GEAR: 'gear_jetpack' } }
 ];
 const BODY_TYPES = [
   { id: 'classic', name: 'Clásico', icon: '🧍', desc: 'Proporciones cuadradas originales.' },
@@ -283,6 +290,48 @@ function buildCosmeticMeshes(avatarGroup) {
     const rShoe = lShoe.clone();
     rShoe.position.x = 0.32;
     cGroup.add(lShoe, rShoe);
+  }
+
+  if (activeBodyType === 'hazem') {
+    const blackMat = new THREE.MeshStandardMaterial({ color: 0x101018, roughness: 0.82 });
+    const purpleMat = new THREE.MeshStandardMaterial({ color: 0x5120a8, roughness: 0.55 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5bd32, metalness: 0.72, roughness: 0.24 });
+    const lensMat = new THREE.MeshStandardMaterial({ color: 0x34265f, roughness: 0.3 });
+    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.42, 0.9), blackMat);
+    hair.position.set(0, 2.98, -0.08);
+    cGroup.add(hair);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.22, 0.92), purpleMat);
+    cap.position.set(0, 3.12, -0.02);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 0.5), purpleMat);
+    brim.position.set(0, 3.02, 0.42);
+    cGroup.add(cap, brim);
+    const catBody = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), blackMat);
+    catBody.position.set(0, 3.36, -0.02);
+    const catEarL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.23, 5), blackMat);
+    catEarL.position.set(-0.12, 3.53, -0.02);
+    const catEarR = catEarL.clone();
+    catEarR.position.x = 0.12;
+    cGroup.add(catBody, catEarL, catEarR);
+    const glassesL = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 20), goldMat);
+    glassesL.position.set(-0.2, 2.68, 0.46);
+    const glassesR = glassesL.clone();
+    glassesR.position.x = 0.2;
+    const glassesBridge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.045, 0.045), goldMat);
+    glassesBridge.position.set(0, 2.68, 0.47);
+    const lensL = new THREE.Mesh(new THREE.CircleGeometry(0.15, 16), lensMat);
+    lensL.position.set(-0.2, 2.68, 0.455);
+    const lensR = lensL.clone();
+    lensR.position.x = 0.2;
+    cGroup.add(glassesL, glassesR, glassesBridge, lensL, lensR);
+    const palBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.26), purpleMat);
+    palBody.position.set(0.69, 2.15, -0.02);
+    const palHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), blackMat);
+    palHead.position.set(0.69, 2.39, -0.02);
+    const palEarL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 5), blackMat);
+    palEarL.position.set(0.58, 2.53, -0.02);
+    const palEarR = palEarL.clone();
+    palEarR.position.x = 0.8;
+    cGroup.add(palBody, palHead, palEarL, palEarR);
   }
 
   const gear = getItemById(equippedItems.GEAR);
