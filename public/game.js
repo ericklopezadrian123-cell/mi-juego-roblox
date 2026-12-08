@@ -306,45 +306,58 @@ function buildCosmeticMeshes(avatarGroup) {
   }
 
   if (activeBodyType === 'hazem') {
-    const blackMat = new THREE.MeshStandardMaterial({ color: 0x101018, roughness: 0.82 });
-    const purpleMat = new THREE.MeshStandardMaterial({ color: 0x5120a8, roughness: 0.55 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5bd32, metalness: 0.72, roughness: 0.24 });
-    const lensMat = new THREE.MeshStandardMaterial({ color: 0x34265f, roughness: 0.3 });
-    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.42, 0.9), blackMat);
-    hair.position.set(0, 3.82, -0.08);
-    cGroup.add(hair);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.22, 0.92), purpleMat);
-    cap.position.set(0, 3.98, -0.02);
-    const brim = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 0.5), purpleMat);
-    brim.position.set(0, 3.88, 0.42);
+    // Hazem creator-inspired set: compact purple cap, dark hair, small gold glasses,
+    // and a black cat companion perched beside the shoulder.
+    const blackMat = new THREE.MeshStandardMaterial({ color: 0x101018, roughness: 0.9 });
+    const purpleMat = new THREE.MeshStandardMaterial({ color: 0x5120a8, roughness: 0.62 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9a52e, metalness: 0.58, roughness: 0.32 });
+    const lensMat = new THREE.MeshStandardMaterial({ color: 0x34265f, roughness: 0.38 });
+
+    // Dark hair sits behind the cap instead of forming a huge block above it.
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.30, 0.78), blackMat);
+    hairBack.position.set(0, 3.70, -0.13);
+    cGroup.add(hairBack);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.16, 0.82), purpleMat);
+    cap.position.set(0, 3.86, -0.055);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.075, 0.34), purpleMat);
+    brim.position.set(0, 3.81, 0.37);
     cGroup.add(cap, brim);
-    const catBody = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), blackMat);
-    catBody.position.set(0, 4.18, -0.02);
-    const catEarL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.23, 5), blackMat);
-    catEarL.position.set(-0.12, 4.35, -0.02);
-    const catEarR = catEarL.clone();
-    catEarR.position.x = 0.12;
-    cGroup.add(catBody, catEarL, catEarR);
-    const glassesL = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 20), goldMat);
-    glassesL.position.set(-0.2, 2.68, 0.46);
+
+    // Small round glasses aligned with the face center and spaced to each eye.
+    const glassesY = 3.34;
+    const glassesZ = 0.485;
+    const glassesL = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 8, 20), goldMat);
+    glassesL.position.set(-0.155, glassesY, glassesZ);
     const glassesR = glassesL.clone();
-    glassesR.position.x = 0.2;
-    const glassesBridge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.045, 0.045), goldMat);
-    glassesBridge.position.set(0, 2.68, 0.47);
-    const lensL = new THREE.Mesh(new THREE.CircleGeometry(0.15, 16), lensMat);
-    lensL.position.set(-0.2, 2.68, 0.455);
+    glassesR.position.x = 0.155;
+    const lensL = new THREE.Mesh(new THREE.CircleGeometry(0.105, 20), lensMat);
+    lensL.position.set(-0.155, glassesY, glassesZ - 0.012);
     const lensR = lensL.clone();
-    lensR.position.x = 0.2;
-    cGroup.add(glassesL, glassesR, glassesBridge, lensL, lensR);
-    const palBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.26), purpleMat);
-    palBody.position.set(0.69, 2.15, -0.02);
-    const palHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), blackMat);
-    palHead.position.set(0.69, 2.39, -0.02);
-    const palEarL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 5), blackMat);
-    palEarL.position.set(0.58, 2.53, -0.02);
-    const palEarR = palEarL.clone();
-    palEarR.position.x = 0.8;
-    cGroup.add(palBody, palHead, palEarL, palEarR);
+    lensR.position.x = 0.155;
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.025, 0.025), goldMat);
+    bridge.position.set(0, glassesY, glassesZ + 0.006);
+    const templeL = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.025, 0.035), goldMat);
+    templeL.position.set(-0.34, glassesY, 0.37);
+    const templeR = templeL.clone();
+    templeR.position.x = 0.34;
+    cGroup.add(glassesL, glassesR, lensL, lensR, bridge, templeL, templeR);
+
+    // Shoulder companion: a compact black cat with visible ears and a purple collar.
+    const companion = new THREE.Group();
+    companion.position.set(0.73, 2.82, -0.02);
+    const catBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.30, 0.26), blackMat);
+    catBody.position.y = 0.02;
+    const catHead = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.23, 0.24), blackMat);
+    catHead.position.set(0, 0.24, 0.015);
+    const earGeo = new THREE.ConeGeometry(0.055, 0.14, 4);
+    const earL = new THREE.Mesh(earGeo, blackMat);
+    earL.position.set(-0.085, 0.42, 0.015);
+    const earR = earL.clone();
+    earR.position.x = 0.085;
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.055, 0.28), purpleMat);
+    collar.position.set(0, -0.07, 0.01);
+    companion.add(catBody, catHead, earL, earR, collar);
+    cGroup.add(companion);
   }
 
   const gear = getItemById(equippedItems.GEAR);
