@@ -329,8 +329,9 @@ io.on('connection', (socket) => {
     duel.active = false;
     duel.scores[socket.id] = (duel.scores[socket.id] || 0) + 1;
     io.to(roomId).emit('duelRound', { winner: socket.id, winnerName: actor.name, scores: duel.scores, round: duel.round });
+    const matchRef = duel;
     setTimeout(() => {
-      if (rooms[roomId] !== room || !room.duel || Object.keys(room.players).length !== 2) return;
+      if (rooms[roomId] !== room || room.duel !== matchRef || Object.keys(room.players).length !== 2) return;
       const ids = Object.keys(room.players);
       const champion = ids.find((id) => room.duel.scores[id] >= 3);
       if (champion) {
