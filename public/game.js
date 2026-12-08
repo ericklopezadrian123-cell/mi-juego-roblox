@@ -1241,6 +1241,17 @@ let lastMouseY = 0;
 let camTouchId = null;
 let lastTouchX = 0;
 let lastTouchY = 0;
+let pinchStartDistance = 0;
+let pinchStartCamDistance = 0;
+let isPinchingCamera = false;
+const MIN_CAMERA_DISTANCE = 0.35;
+const MAX_CAMERA_DISTANCE = 34;
+function getTouchGap(touches) {
+  if (!touches || touches.length < 2) return 0;
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.hypot(dx, dy);
+}
 
 let myAvatar = null;
 let myData = { x: 0, y: 2, z: 0, ry: 0, vy: 0, onGround: false };
@@ -1336,23 +1347,38 @@ window.addEventListener('mousemove', (e) => {
 });
 renderer.domElement.addEventListener('wheel', (e) => {
   if (!inActiveGame || isPaused) return;
-  camDistance = Math.max(5, Math.min(34, camDistance + e.deltaY * 0.01));
+  camDistance = Math.max(MIN_CAMERA_DISTANCE, Math.min(MAX_CAMERA_DISTANCE, camDistance + e.deltaY * 0.01));
 });
 
 renderer.domElement.addEventListener('touchstart', (e) => {
   if (!inActiveGame || isPaused) return;
-  for (const t of e.changedTouches) {
-    if (camTouchId === null) {
-      camTouchId = t.identifier;
-      lastTouchX = t.clientX;
-      lastTouchY = t.clientY;
-      break;
-    }
+  if (e.touches.length >= 2) {
+    e.preventDefault();
+    isPinchingCamera = true;
+    camTouchId = null;
+    pinchStartDistance = getTouchGap(e.touches);
+    pinchStartCamDistance = camDistance;
+    return;
+  }
+  if (!isPinchingCamera && camTouchId === null && e.changedTouches.length) {
+    const t = e.changedTouches[0];
+    camTouchId = t.identifier;
+    lastTouchX = t.clientX;
+    lastTouchY = t.clientY;
   }
 }, { passive: false });
 
 renderer.domElement.addEventListener('touchmove', (e) => {
-  if (!inActiveGame || isPaused || camTouchId === null) return;
+  if (!inActiveGame || isPaused) return;
+  if (e.touches.length >= 2 && isPinchingCamera) {
+    e.preventDefault();
+    const gap = getTouchGap(e.touches);
+    if (pinchStartDistance > 0 && gap > 0) {
+      camDistance = Math.max(MIN_CAMERA_DISTANCE, Math.min(MAX_CAMERA_DISTANCE, pinchStartCamDistance * (pinchStartDistance / gap)));
+    }
+    return;
+  }
+  if (camTouchId === null) return;
   for (const t of e.changedTouches) {
     if (t.identifier === camTouchId) {
       e.preventDefault();
@@ -1369,9 +1395,26 @@ renderer.domElement.addEventListener('touchmove', (e) => {
 }, { passive: false });
 
 renderer.domElement.addEventListener('touchend', (e) => {
-  for (const t of e.changedTouches) {
-    if (t.identifier === camTouchId) camTouchId = null;
+  if (e.touches.length < 2) {
+    isPinchingCamera = false;
+    pinchStartDistance = 0;
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      camTouchId = t.identifier;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+    } else {
+      camTouchId = null;
+    }
   }
+  for (const t of e.changedTouches) {
+    if (t.identifier === camTouchId && e.touches.length === 0) camTouchId = null;
+  }
+});
+renderer.domElement.addEventListener('touchcancel', () => {
+  isPinchingCamera = false;
+  pinchStartDistance = 0;
+  camTouchId = null;
 });
 
 document.getElementById('robloxMenuBtn').onclick = () => setPauseModal(!isPaused);
@@ -1633,15 +1676,27 @@ function avanzar() {
     myAvatar.rotation.y = myData.ry;
     animateLimbs(myAvatar, moved, myData.onGround);
 
-    const horizDist = Math.cos(camPitch) * (shiftLockOn ? Math.min(camDistance, 9) : camDistance);
-    const vertDist = Math.sin(camPitch) * (shiftLockOn ? Math.min(camDistance, 9) : camDistance);
-    const sideOffset = shiftLockOn ? 2.25 : 0;
-    camera.position.set(
-      myData.x + Math.sin(camYaw) * horizDist + Math.cos(camYaw) * sideOffset,
-      myData.y + 1.8 + vertDist,
-      myData.z + Math.cos(camYaw) * horizDist - Math.sin(camYaw) * sideOffset
-    );
-    camera.lookAt(myData.x, myData.y + 1.8, myData.z);
+    const firstPerson = camDistance <= 1.05;
+    const effectiveDistance = shiftLockOn ? Math.min(camDistance, 9) : camDistance;
+    const horizDist = Math.cos(camPitch) * effectiveDistance;
+    const vertDist = Math.sin(camPitch) * effectiveDistance;
+    const sideOffset = shiftLockOn && !firstPerson ? 2.25 : 0;
+    if (firstPerson) {
+      const eyeY = myData.y + 1.62;
+      camera.position.set(myData.x, eyeY, myData.z);
+      camera.lookAt(
+        myData.x - Math.sin(camYaw) * 10 * Math.cos(camPitch),
+        eyeY - Math.sin(camPitch) * 10,
+        myData.z - Math.cos(camYaw) * 10 * Math.cos(camPitch)
+      );
+    } else {
+      camera.position.set(
+        myData.x + Math.sin(camYaw) * horizDist + Math.cos(camYaw) * sideOffset,
+        myData.y + 1.8 + vertDist,
+        myData.z + Math.cos(camYaw) * horizDist - Math.sin(camYaw) * sideOffset
+      );
+      camera.lookAt(myData.x, myData.y + 1.8, myData.z);
+    }
     if (shiftLockReticle) shiftLockReticle.style.display = shiftLockOn && inActiveGame && !isPaused ? 'block' : 'none';
   }
 }
