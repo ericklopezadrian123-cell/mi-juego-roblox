@@ -224,9 +224,12 @@ function getItemById(id) {
 
 function buildCosmeticMeshes(avatarGroup) {
   const oldCosmetics = avatarGroup.userData.cosmeticsGroup;
-  if (oldCosmetics) {
-    avatarGroup.remove(oldCosmetics);
-  }
+  if (oldCosmetics) avatarGroup.remove(oldCosmetics);
+  // El calzado sigue el pivote de cada pierna durante caminatas, saltos y emotes.
+  if (avatarGroup.userData.shoeCosmetics) avatarGroup.remove(avatarGroup.userData.shoeCosmetics);
+  const shoeGroup = new THREE.Group();
+  avatarGroup.add(shoeGroup);
+  avatarGroup.userData.shoeCosmetics = shoeGroup;
   const cGroup = new THREE.Group();
 
   const hat = getItemById(equippedItems.HAT);
@@ -285,11 +288,16 @@ function buildCosmeticMeshes(avatarGroup) {
   const shoes = getItemById(equippedItems.SHOES);
   if (shoes.style !== 'none') {
     const shoeMat = new THREE.MeshStandardMaterial({ color: shoes.color, emissive: shoes.style === 'neon' ? 0x0891b2 : 0x000000 });
-    const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.32, 0.82), shoeMat);
-    lShoe.position.set(-0.32, 0.16, 0.12);
-    const rShoe = lShoe.clone();
-    rShoe.position.x = 0.32;
-    cGroup.add(lShoe, rShoe);
+    const makeShoe = (leg) => {
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.30, 0.82), shoeMat);
+      shoe.position.set(0, -1.17, 0.12);
+      shoe.castShadow = true;
+      leg.add(shoe);
+    };
+    if (avatarGroup.userData.leftLeg && avatarGroup.userData.rightLeg) {
+      makeShoe(avatarGroup.userData.leftLeg);
+      makeShoe(avatarGroup.userData.rightLeg);
+    }
   }
 
   if (activeBodyType === 'hazem') {
