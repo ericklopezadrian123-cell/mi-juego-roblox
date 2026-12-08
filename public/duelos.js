@@ -131,7 +131,7 @@
       crown.position.y=(6+i*3.1)*scale; g.add(crown);
     }
     g.position.set(x,0,z); g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}}); scene.add(g); propsObjects.push(g);
-    colliderOnly(x,0,z,2.5*scale,10*scale,2.5*scale);
+    colliderOnly(x,0,z,8*scale,14*scale,8*scale);
   }
   function addRock(x,z,s=1) {
     const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.1*s,0),new THREE.MeshStandardMaterial({color:0x64748b,roughness:1}));
@@ -212,6 +212,9 @@
   }
   function doAction() {
     if(!active||!socket||!socket.connected||!role||!actionReady||isPaused||myAvatar.visible===false)return;
+    const others=window.mpOthers||{};let target=null,best=Infinity;
+    for(const id in others){const o=others[id];if(!o.av.visible||o.duelTeam===role)continue;const p=o.av.position,d=Math.hypot(p.x-myData.x,p.z-myData.z);if(d<best){best=d;target=p;}}
+    if(target)myData.ry=Math.atan2(target.x-myData.x,target.z-myData.z);
     socket.emit('duelAction',{ry:myData.ry});
     actionReady=false; setTimeout(()=>{actionReady=true;},750);
   }
@@ -236,7 +239,7 @@
       if(!active)return;
       data.players.forEach(p=>{
         const o=window.mpOthers&&window.mpOthers[p.id];
-        if(o){o.av.visible=true;o.av.position.set(p.x,p.y,p.z);o.av.rotation.y=p.ry;o.tx=p.x;o.ty=p.y;o.tz=p.z;o.tr=p.ry;}
+        if(o){o.duelTeam=p.team;o.av.visible=true;o.av.position.set(p.x,p.y,p.z);o.av.rotation.y=p.ry;o.tx=p.x;o.ty=p.y;o.tz=p.z;o.tr=p.ry;}
       });
       document.getElementById('duelScore').textContent=scoreText(data.scores);
     });
