@@ -226,10 +226,8 @@ function buildCosmeticMeshes(avatarGroup) {
   const oldCosmetics = avatarGroup.userData.cosmeticsGroup;
   if (oldCosmetics) avatarGroup.remove(oldCosmetics);
   // El calzado sigue el pivote de cada pierna durante caminatas, saltos y emotes.
-  if (avatarGroup.userData.shoeCosmetics) avatarGroup.remove(avatarGroup.userData.shoeCosmetics);
-  const shoeGroup = new THREE.Group();
-  avatarGroup.add(shoeGroup);
-  avatarGroup.userData.shoeCosmetics = shoeGroup;
+  (avatarGroup.userData.shoeParts || []).forEach((part) => { if (part.parent) part.parent.remove(part); });
+  avatarGroup.userData.shoeParts = [];
   const cGroup = new THREE.Group();
 
   const hat = getItemById(equippedItems.HAT);
@@ -293,6 +291,7 @@ function buildCosmeticMeshes(avatarGroup) {
       shoe.position.set(0, -1.17, 0.12);
       shoe.castShadow = true;
       leg.add(shoe);
+      avatarGroup.userData.shoeParts.push(shoe);
     };
     if (avatarGroup.userData.leftLeg && avatarGroup.userData.rightLeg) {
       makeShoe(avatarGroup.userData.leftLeg);
