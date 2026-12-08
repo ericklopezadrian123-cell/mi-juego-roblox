@@ -138,9 +138,15 @@
     if (u.rightKnee) u.rightKnee.rotation.x = p.kd || 0;
     if (u.head) { u.head.rotation.x = p.hx || 0; u.head.rotation.y = p.hy || 0; }
     // los brazos levantados se separan para que no se metan en el cuerpo
-    u.leftArm.position.x = -0.68 - A(S((p.bix || 0) / 2)) * 0.12;
-    u.rightArm.position.x = 0.68 + A(S((p.bdx || 0) / 2)) * 0.12;
-    u.leftArm.position.y = u.rightArm.position.y = 2.0;
+    if (u.rigType === 'NOVA_R6_CLASSIC') {
+      u.leftArm.position.x = -0.905 - A(S((p.bix || 0) / 2)) * 0.08;
+      u.rightArm.position.x = 0.905 + A(S((p.bdx || 0) / 2)) * 0.08;
+      u.leftArm.position.y = u.rightArm.position.y = 2.60;
+    } else {
+      u.leftArm.position.x = -0.68 - A(S((p.bix || 0) / 2)) * 0.12;
+      u.rightArm.position.x = 0.68 + A(S((p.bdx || 0) / 2)) * 0.12;
+      u.leftArm.position.y = u.rightArm.position.y = 2.0;
+    }
     u.leftLeg.rotation.x = -(p.pi || 0);
     u.rightLeg.rotation.x = -(p.pd || 0);
     const gx = p.gx || 0, gz = p.gz || 0;
@@ -153,7 +159,10 @@
     const u = av.userData;
     if (!u || !u.leftArm) return;
     u.posando = false;
-    [['leftArm', -0.68], ['rightArm', 0.68]].forEach(([n, x]) => { u[n].rotation.set(0, 0, 0); u[n].position.x = x; u[n].position.y = 2.0; });
+    const arms = u.rigType === 'NOVA_R6_CLASSIC'
+      ? [['leftArm', -0.905], ['rightArm', 0.905]]
+      : [['leftArm', -0.68], ['rightArm', 0.68]];
+    arms.forEach(([n, x]) => { u[n].rotation.set(0, 0, 0); u[n].position.x = x; u[n].position.y = u.rigType === 'NOVA_R6_CLASSIC' ? 2.60 : 2.0; });
     ['leftElbow','rightElbow','leftKnee','rightKnee'].forEach((n) => { if (u[n]) u[n].rotation.set(0,0,0); });
     if (u.head) u.head.rotation.set(0,0,0);
     av.rotation.set(0, ry, 0);
