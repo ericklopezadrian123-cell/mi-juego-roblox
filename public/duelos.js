@@ -46,7 +46,7 @@
   document.body.appendChild(lobby);
   const voteScreen = document.createElement('div');
   voteScreen.id = 'duelVoteScreen';
-  voteScreen.innerHTML = `<div class="duel-card"><h2>🗳️ Votación de mapas</h2><p class="duel-muted">Vota por uno de los tres escenarios. El más votado será el elegido.</p><div class="duel-maps" id="duelMapChoices"></div><div id="duelVoteStatus" class="duel-votes">Esperando votos...</div></div>`;
+  voteScreen.innerHTML = `<div class="duel-card"><h2>🗳️ Votación de mapas</h2><p class="duel-muted">Cada partida muestra 3 mapas aleatorios de un catálogo de 5. ¡El más votado será elegido!</p><div class="duel-maps" id="duelMapChoices"></div><div id="duelVoteStatus" class="duel-votes">Esperando votos...</div></div>`;
   document.body.appendChild(voteScreen);
 
   const sizeWrap = lobby.querySelector('#duelSizes');
@@ -97,13 +97,15 @@
     const art={
       forest:'<rect width="400" height="230" fill="#14532d"/><path d="M0 190L150 65l90 165H0M190 230L310 35l90 195" fill="#166534"/><path d="M0 165Q200 100 400 170" stroke="#d6b88a" stroke-width="24" fill="none"/><circle cx="65" cy="50" r="28" fill="#86efac"/><circle cx="340" cy="65" r="34" fill="#4ade80"/>',
       city:'<rect width="400" height="230" fill="#172554"/><path d="M0 175h400" stroke="#334155" stroke-width="70"/><g fill="#475569"><rect x="30" y="45" width="65" height="125"/><rect x="115" y="20" width="75" height="150"/><rect x="220" y="55" width="58" height="115"/><rect x="300" y="32" width="70" height="138"/></g><g fill="#fbbf24"><path d="M45 60h12v15H45zm30 0h12v15H75zM135 40h14v16h-14zm30 0h14v16h-14zM235 75h12v15h-12zM320 52h14v16h-14z"/></g>',
-      mansion:'<rect width="400" height="230" fill="#334155"/><path d="M55 185V80l70-48 70 48v105z" fill="#e2e8f0"/><path d="M40 85l85-58 85 58" fill="#7f1d1d"/><rect x="102" y="115" width="42" height="70" fill="#78350f"/><g fill="#93c5fd"><rect x="72" y="100" width="28" height="30"/><rect x="150" y="100" width="28" height="30"/></g><path d="M0 200h400" stroke="#16a34a" stroke-width="38"/>'
+      mansion:'<rect width="400" height="230" fill="#334155"/><path d="M55 185V80l70-48 70 48v105z" fill="#e2e8f0"/><path d="M40 85l85-58 85 58" fill="#7f1d1d"/><rect x="102" y="115" width="42" height="70" fill="#78350f"/><g fill="#93c5fd"><rect x="72" y="100" width="28" height="30"/><rect x="150" y="100" width="28" height="30"/></g><path d="M0 200h400" stroke="#16a34a" stroke-width="38"/>',
+      desert:'<rect width="400" height="230" fill="#f59e0b"/><path d="M0 175Q90 100 190 170T400 150V230H0" fill="#d97706"/><path d="M0 205Q120 130 250 195T400 175V230H0" fill="#fcd34d"/><path d="M65 175V92h85v83M55 92l52-40 53 40" fill="#92400e"/><path d="M250 175V75h65v100M238 75l45-38 45 38" fill="#b45309"/><circle cx="330" cy="42" r="22" fill="#fff7ae"/>',
+      snow:'<rect width="400" height="230" fill="#7dd3fc"/><path d="M0 180L90 45l72 105 75-115 163 145v50H0" fill="#e0f2fe"/><path d="M40 180L90 45l32 48-30-12-28 40zM190 180l47-145 44 65-40-20-25 32z" fill="#94a3b8"/><path d="M0 190Q120 160 220 190T400 180V230H0" fill="#f8fafc"/><g fill="#166534"><path d="M60 190l22-55 22 55zM285 195l25-70 25 70z"/></g>'
     };
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230">'+art[kind]+'</svg>');
   }
   function showVoting(data) {
     lobby.style.display='none'; voteScreen.style.display='flex';
-    const names={forest:'Bosque Esmeralda',city:'Ciudad Nocturna',mansion:'Mansión Real'};
+    const names={forest:'Bosque Esmeralda',city:'Ciudad Nocturna',mansion:'Mansión Real',desert:'Desierto Dorado',snow:'Montaña Nevada'};
     const wrap=voteScreen.querySelector('#duelMapChoices'); wrap.innerHTML='';
     data.maps.forEach(m=>{
       const b=document.createElement('button'); b.className='duel-map';
@@ -173,7 +175,9 @@
     const themes={
       forest:{sky:0x9bd7ee,ground:'#477a45',floor:0x477a45,wall:0x36533c},
       city:{sky:0x64748b,ground:'#475569',floor:0x475569,wall:0x1e293b},
-      mansion:{sky:0x9ca3af,ground:'#52734d',floor:0x52734d,wall:0x334155}
+      mansion:{sky:0x9ca3af,ground:'#52734d',floor:0x52734d,wall:0x334155},
+      desert:{sky:0xfbbf24,ground:'#d6a34a',floor:0xd6a34a,wall:0x92400e},
+      snow:{sky:0x7dd3fc,ground:'#e2e8f0',floor:0xe2e8f0,wall:0x64748b}
     };
     const t=themes[mapId]||themes.forest;
     scene.background=new THREE.Color(t.sky); fog.color=new THREE.Color(t.sky); fog.near=130; fog.far=620;
@@ -195,7 +199,7 @@
       for(let x=-75;x<=75;x+=25){addLamp(x,-14);addLamp(x,14);}
       for(let x=-78;x<=78;x+=26) for(let z=-78;z<=78;z+=26) if(Math.abs(x)>35||Math.abs(z)>35) addTree(x,z,.72);
       addBench(-12,30); addBench(12,-30);
-    } else {
+    } else if(mapId==='mansion') {
       createBlock(0,.05,0,24,.1,150,0xcbd5e1);
       createBlock(0,.06,0,150,.1,20,0xcbd5e1);
       addHouse(0,-45,0xf1f5f9);
@@ -204,6 +208,23 @@
       for(let z=-52;z<=52;z+=26){addLamp(-18,z);addLamp(18,z);}
       for(let x=-65;x<=65;x+=26){addFlowerPatch(x,0);}
       addBench(-12,25);addBench(12,25);
+    } else if(mapId==='desert') {
+      createBlock(0,.04,0,18,.08,180,0xfbbf24);
+      createBlock(0,.06,0,180,.08,14,0xf59e0b);
+      for(let x=-70;x<=70;x+=35) for(let z=-70;z<=70;z+=35) {
+        if(Math.hypot(x,z)>32) addRock(x,z,1.15);
+      }
+      addHouse(-48,-48,0xfde68a); addHouse(48,48,0xfcd34d);
+      for(let x=-70;x<=70;x+=35){addLamp(x,-18);addLamp(x,18);}
+      addBench(-15,22);addBench(15,-22);
+    } else if(mapId==='snow') {
+      createBlock(0,.04,0,18,.08,180,0xf8fafc);
+      createBlock(0,.06,0,180,.08,14,0xe2e8f0);
+      for(let x=-78;x<=78;x+=26) for(let z=-78;z<=78;z+=26) if(Math.hypot(x,z)>35) addTree(x,z,.85);
+      [[-25,-22],[25,-22],[-25,24],[25,24],[0,-65],[0,65]].forEach(([x,z],i)=>addRock(x,z,.9+(i%2)*.2));
+      addHouse(-48,-48,0xf8fafc);addHouse(48,48,0xdbeafe);
+      for(let x=-70;x<=70;x+=35){addLamp(x,-18);addLamp(x,18);}
+      addBench(-14,22);addBench(14,-22);
     }
     checkpointPos={x:0,y:2,z:0}; camDistance=12; camPitch=.38;
     respawnPlayer();
@@ -228,7 +249,7 @@
     socket.on('duelVoting',showVoting);
     socket.on('duelVoteUpdate',data=>{
       const el=voteScreen.querySelector('#duelVoteStatus');
-      if(el)el.textContent='Votos: Bosque '+data.votes.forest+' · Ciudad '+data.votes.city+' · Mansión '+data.votes.mansion+' ('+data.voted+'/'+data.total+')';
+      if(el)el.textContent='Votos: '+Object.entries(data.votes).map(([id,n])=>({forest:'Bosque',city:'Ciudad',mansion:'Mansión',desert:'Desierto',snow:'Nieve'}[id]+' '+n)).join(' · ')+' ('+data.voted+'/'+data.total+')';
     });
     socket.on('duelMapChosen',data=>{
       chosenMap=data.mapId; voteScreen.style.display='none'; buildArena(chosenMap);
