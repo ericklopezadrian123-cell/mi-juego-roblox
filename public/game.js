@@ -1234,6 +1234,7 @@ let camSensitivity = 0.008;
 let camYaw = 0;
 let camPitch = 0.35;
 let camDistance = 12;
+let shiftLockOn = false;
 let isDraggingCam = false;
 let lastMouseX = 0;
 let lastMouseY = 0;
@@ -1302,6 +1303,19 @@ document.getElementById('fogToggle').addEventListener('change', (e) => (scene.fo
 document.getElementById('speedRange').addEventListener('input', (e) => (moveSpeed = Number(e.target.value) / 100));
 document.getElementById('sensRange').addEventListener('input', (e) => (camSensitivity = Number(e.target.value) / 1000));
 
+const shiftLockReticle = document.getElementById('shiftLockReticle');
+const shiftLockTouch = document.getElementById('shiftLockTouch');
+function setShiftLock(enabled) {
+  shiftLockOn = Boolean(enabled);
+  if (shiftLockOn) camYaw = myData.ry || camYaw;
+  shiftLockReticle.style.display = shiftLockOn && inActiveGame && !isPaused ? 'block' : 'none';
+  shiftLockTouch.classList.toggle('active', shiftLockOn);
+  shiftLockTouch.setAttribute('aria-pressed', String(shiftLockOn));
+}
+shiftLockTouch.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (inActiveGame && !isPaused) setShiftLock(!shiftLockOn);
+});
 renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 renderer.domElement.addEventListener('mousedown', (e) => {
   if (!inActiveGame || isPaused) return;
@@ -1371,11 +1385,13 @@ document.getElementById('leaveGameBtn').onclick = () => {
   document.getElementById('hudMission').style.display = 'none';
   document.getElementById('chatBox').style.display = 'none';
   document.getElementById('mobileControls').style.display = 'none';
+  setShiftLock(false);
   document.getElementById('hubMenu').style.display = 'grid';
 };
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && inActiveGame) { setPauseModal(!isPaused); return; }
+  if (e.code === 'CapsLock' && inActiveGame && document.activeElement !== document.getElementById('chatInput')) { e.preventDefault(); setShiftLock(!shiftLockOn); return; }
   if (isPaused || document.activeElement === document.getElementById('chatInput')) return;
   if (e.code === 'KeyE') interactAction();
   if (e.code === 'ShiftLeft') isSprinting = true;
@@ -1613,14 +1629,16 @@ function avanzar() {
     myAvatar.rotation.y = myData.ry;
     animateLimbs(myAvatar, moved, myData.onGround);
 
-    const horizDist = Math.cos(camPitch) * camDistance;
-    const vertDist = Math.sin(camPitch) * camDistance;
+    const horizDist = Math.cos(camPitch) * (shiftLockOn ? Math.min(camDistance, 9) : camDistance);
+    const vertDist = Math.sin(camPitch) * (shiftLockOn ? Math.min(camDistance, 9) : camDistance);
+    const sideOffset = shiftLockOn ? 1.65 : 0;
     camera.position.set(
-      myData.x + Math.sin(camYaw) * horizDist,
+      myData.x + Math.sin(camYaw) * horizDist + Math.cos(camYaw) * sideOffset,
       myData.y + 1.8 + vertDist,
-      myData.z + Math.cos(camYaw) * horizDist
+      myData.z + Math.cos(camYaw) * horizDist - Math.sin(camYaw) * sideOffset
     );
     camera.lookAt(myData.x, myData.y + 1.8, myData.z);
+    if (shiftLockReticle) shiftLockReticle.style.display = shiftLockOn && inActiveGame && !isPaused ? 'block' : 'none';
   }
 }
 
