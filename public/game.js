@@ -1343,7 +1343,7 @@ window.addEventListener('mousemove', (e) => {
   lastMouseY = e.clientY;
   camYaw -= dx * camSensitivity;
   camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * camSensitivity));
-  if (shiftLockOn) myData.ry = camYaw + Math.PI;
+  if (shiftLockOn || camDistance <= 1.05) myData.ry = camYaw + Math.PI;
 });
 renderer.domElement.addEventListener('wheel', (e) => {
   if (!inActiveGame || isPaused) return;
@@ -1388,7 +1388,7 @@ renderer.domElement.addEventListener('touchmove', (e) => {
       lastTouchY = t.clientY;
       camYaw -= dx * (camSensitivity * 1.35);
       camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35)));
-      if (shiftLockOn) myData.ry = camYaw + Math.PI;
+      if (shiftLockOn || camDistance <= 1.05) myData.ry = camYaw + Math.PI;
       break;
     }
   }
@@ -1606,7 +1606,7 @@ function avanzar() {
         myData.z += moveZ;
         myData.ry = shiftLockOn ? camYaw + Math.PI : Math.atan2(moveX, moveZ);
         moved = true;
-      } else if (shiftLockOn) {
+      } else if (shiftLockOn || camDistance <= 1.05) {
         myData.ry = camYaw + Math.PI;
       }
 
@@ -1677,25 +1677,39 @@ function avanzar() {
     animateLimbs(myAvatar, moved, myData.onGround);
 
     const firstPerson = camDistance <= 1.05;
+    // El objetivo de la cámara es la cabeza, no el centro del torso.
+    const headWorld = myAvatar.userData && myAvatar.userData.head
+      ? myAvatar.userData.head.getWorldPosition(new THREE.Vector3())
+      : new THREE.Vector3(myData.x, myData.y + 3.14, myData.z);
+    const headTargetY = headWorld.y + 0.08;
     const effectiveDistance = shiftLockOn ? Math.min(camDistance, 9) : camDistance;
     const horizDist = Math.cos(camPitch) * effectiveDistance;
     const vertDist = Math.sin(camPitch) * effectiveDistance;
     const sideOffset = shiftLockOn && !firstPerson ? 2.25 : 0;
     if (firstPerson) {
-      const eyeY = myData.y + 1.62;
-      camera.position.set(myData.x, eyeY, myData.z);
-      camera.lookAt(
-        myData.x - Math.sin(camYaw) * 10 * Math.cos(camPitch),
-        eyeY - Math.sin(camPitch) * 10,
-        myData.z - Math.cos(camYaw) * 10 * Math.cos(camPitch)
-      );
-    } else {
+      // Punto de vista a la altura de los ojos, ligeramente delante de la cara.
+      // La cabeza propia se oculta para evitar que la cámara quede dentro del bloque.
+      const faceForwardX = Math.sin(myData.ry);
+      const faceForwardZ = Math.cos(myData.ry);
       camera.position.set(
-        myData.x + Math.sin(camYaw) * horizDist + Math.cos(camYaw) * sideOffset,
-        myData.y + 1.8 + vertDist,
-        myData.z + Math.cos(camYaw) * horizDist - Math.sin(camYaw) * sideOffset
+        headWorld.x + faceForwardX * 0.43,
+        headTargetY,
+        headWorld.z + faceForwardZ * 0.43
       );
-      camera.lookAt(myData.x, myData.y + 1.8, myData.z);
+      camera.lookAt(
+        camera.position.x - Math.sin(camYaw) * 10 * Math.cos(camPitch),
+        camera.position.y - Math.sin(camPitch) * 10,
+        camera.position.z - Math.cos(camYaw) * 10 * Math.cos(camPitch)
+      );
+      if (myAvatar.userData.head) myAvatar.userData.head.visible = false;
+    } else {
+      if (myAvatar.userData.head) myAvatar.userData.head.visible = true;
+      camera.position.set(
+        headWorld.x + Math.sin(camYaw) * horizDist + Math.cos(camYaw) * sideOffset,
+        headTargetY + vertDist,
+        headWorld.z + Math.cos(camYaw) * horizDist - Math.sin(camYaw) * sideOffset
+      );
+      camera.lookAt(headWorld.x, headTargetY, headWorld.z);
     }
     if (shiftLockReticle) {
       const showReticle = shiftLockOn && inActiveGame && !isPaused;
