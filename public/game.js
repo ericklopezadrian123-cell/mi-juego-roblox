@@ -1307,7 +1307,7 @@ const shiftLockReticle = document.getElementById('shiftLockReticle');
 const shiftLockTouch = document.getElementById('shiftLockTouch');
 function setShiftLock(enabled) {
   shiftLockOn = Boolean(enabled);
-  if (shiftLockOn) camYaw = myData.ry || camYaw;
+  if (shiftLockOn) camYaw = myData.ry;
   shiftLockReticle.style.display = shiftLockOn && inActiveGame && !isPaused ? 'block' : 'none';
   shiftLockTouch.classList.toggle('active', shiftLockOn);
   shiftLockTouch.setAttribute('aria-pressed', String(shiftLockOn));
@@ -1332,6 +1332,7 @@ window.addEventListener('mousemove', (e) => {
   lastMouseY = e.clientY;
   camYaw -= dx * camSensitivity;
   camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * camSensitivity));
+  if (shiftLockOn) myData.ry = camYaw;
 });
 renderer.domElement.addEventListener('wheel', (e) => {
   if (!inActiveGame || isPaused) return;
@@ -1361,6 +1362,7 @@ renderer.domElement.addEventListener('touchmove', (e) => {
       lastTouchY = t.clientY;
       camYaw -= dx * (camSensitivity * 1.35);
       camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35)));
+      if (shiftLockOn) myData.ry = camYaw;
       break;
     }
   }
@@ -1559,8 +1561,10 @@ function avanzar() {
         moveZ = (moveZ / len) * curSpeed;
         myData.x += moveX;
         myData.z += moveZ;
-        myData.ry = Math.atan2(moveX, moveZ);
+        myData.ry = shiftLockOn ? camYaw : Math.atan2(moveX, moveZ);
         moved = true;
+      } else if (shiftLockOn) {
+        myData.ry = camYaw;
       }
 
       if (keys['Space'] && myData.onGround) {
@@ -1631,7 +1635,7 @@ function avanzar() {
 
     const horizDist = Math.cos(camPitch) * (shiftLockOn ? Math.min(camDistance, 9) : camDistance);
     const vertDist = Math.sin(camPitch) * (shiftLockOn ? Math.min(camDistance, 9) : camDistance);
-    const sideOffset = shiftLockOn ? 1.65 : 0;
+    const sideOffset = shiftLockOn ? 2.25 : 0;
     camera.position.set(
       myData.x + Math.sin(camYaw) * horizDist + Math.cos(camYaw) * sideOffset,
       myData.y + 1.8 + vertDist,
