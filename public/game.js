@@ -262,7 +262,10 @@ function buildCosmeticMeshes(avatarGroup) {
     cGroup.add(halo);
   }
 
-  // Eleva solo los accesorios de cabeza para que se apoyen sobre la cabeza nueva.\n  cGroup.children.forEach((part) => { part.position.y += 0.22; });\n\n  const shirt = getItemById(equippedItems.SHIRT);
+  // Eleva solo los accesorios de cabeza para que se apoyen sobre la cabeza nueva.
+  cGroup.children.forEach((part) => { part.position.y += 0.22; });
+
+  const shirt = getItemById(equippedItems.SHIRT);
   if (shirt.style === 'hoodie') {
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.26, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff }));
     stripe.position.set(0, 1.85, 0);
