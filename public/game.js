@@ -153,6 +153,20 @@ let ownedItemIds = ['hat_none', 'shirt_basic', 'shoes_none', 'gear_none'];
 let equippedItems = { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_none', GEAR: 'gear_none' };
 let customColors = { skin: '#fde047', torso: '#00a2ff', legs: '#1e3a8a' };
 let selectedShopType = 'ALL';
+let activeBodyType = 'classic';
+const ownedAvatarBundles = [];
+const AVATAR_BUNDLES = [
+  { id: 'bundle_bacon', name: 'Bacon Clásico', price: 4800, icon: '🥓', description: 'Avatar Bacon con cabello castaño y ropa clásica.', body: 'bacon', colors: { skin: '#f3c9a5', torso: '#7cc8f2', legs: '#2454a4' }, items: { HAT: 'hat_none', SHIRT: 'shirt_basic', SHOES: 'shoes_sneakers', GEAR: 'gear_none' } },
+  { id: 'bundle_royal', name: 'Realeza Dorada', price: 7200, icon: '👑', description: 'Conjunto real con corona y detalles dorados.', body: 'classic', colors: { skin: '#f5d0a9', torso: '#7c3aed', legs: '#312e81' }, items: { HAT: 'hat_crown', SHIRT: 'shirt_jacket', SHOES: 'shoes_gold', GEAR: 'gear_wings' } },
+  { id: 'bundle_cyber', name: 'Explorador Cyber', price: 9500, icon: '🤖', description: 'Estilo futurista con armadura y propulsor.', body: 'classic', colors: { skin: '#b8d8e8', torso: '#6d28d9', legs: '#172554' }, items: { HAT: 'hat_halo', SHIRT: 'shirt_cyber', SHOES: 'shoes_neon', GEAR: 'gear_jetpack' } }
+];
+const BODY_TYPES = [
+  { id: 'classic', name: 'Clásico', icon: '🧍', desc: 'Proporciones cuadradas originales.' },
+  { id: 'bacon', name: 'Bacon', icon: '🥓', desc: 'Cabello castaño estilo Bacon de Roblox.' },
+  { id: 'compact', name: 'Compacto', icon: '🧒', desc: 'Cuerpo un poco más pequeño.' },
+  { id: 'tall', name: 'Alto', icon: '🧍‍♂️', desc: 'Silueta un poco más alta.' }
+];
+
 
 const platforms = [];
 const propsObjects = [];
@@ -367,6 +381,63 @@ function renderShopCatalog() {
     };
 
     grid.appendChild(card);
+  });
+}
+
+
+function renderAvatarCollections() {
+  const bundleGrid = document.getElementById('avatarBundleGrid');
+  const bodyGrid = document.getElementById('bodyTypeGrid');
+  if (!bundleGrid || !bodyGrid) return;
+  bundleGrid.innerHTML = '';
+  AVATAR_BUNDLES.forEach((bundle) => {
+    const owned = ownedAvatarBundles.includes(bundle.id);
+    const card = document.createElement('article');
+    card.className = 'shop-card';
+    card.innerHTML = `<div class="item-swatch" style="background:#ede9fe">${bundle.icon}</div>
+      <div class="item-title">${bundle.name}</div><div class="collection-note">${bundle.description}</div>
+      <div class="item-price">💎 ${bundle.price.toLocaleString('en-US')} Rotbux</div>
+      <button class="item-btn ${owned ? 'btn-equip' : 'btn-buy'}">${owned ? 'Equipar conjunto' : 'Comprar conjunto'}</button>`;
+    card.querySelector('button').onclick = () => {
+      if (!owned) {
+        if (robuxCount < bundle.price) { alert('Necesitas más Rotbux. Puedes conseguirlos completando misiones.'); return; }
+        robuxCount -= bundle.price;
+        ownedAvatarBundles.push(bundle.id);
+      }
+      activeBodyType = bundle.body;
+      customColors = { ...bundle.colors };
+      equippedItems = { ...bundle.items };
+      if (myAvatar) {
+        scene.remove(myAvatar);
+        myAvatar = createAvatar(playerProfile.color, playerProfile.name);
+        myAvatar.position.set(myData.x, myData.y, myData.z);
+      }
+      Object.values(bundle.items).forEach((id) => { if (!ownedItemIds.includes(id)) ownedItemIds.push(id); });
+      applyAvatarCustomization();
+      updateHudStats();
+      renderShopCatalog();
+      renderCustomizeControls();
+      renderAvatarCollections();
+    };
+    bundleGrid.appendChild(card);
+  });
+  bodyGrid.innerHTML = '';
+  BODY_TYPES.forEach((body) => {
+    const card = document.createElement('article');
+    card.className = 'body-type-card';
+    const active = activeBodyType === body.id;
+    card.innerHTML = `<div class="body-type-icon">${body.icon}</div><div class="body-type-name">${body.name}</div>
+      <div class="body-type-desc">${body.desc}</div><button class="body-type-btn ${active ? 'active' : ''}">${active ? 'Seleccionado' : 'Usar cuerpo'}</button>`;
+    card.querySelector('button').onclick = () => {
+      activeBodyType = body.id;
+      if (myAvatar) {
+        scene.remove(myAvatar);
+        myAvatar = createAvatar(playerProfile.color, playerProfile.name);
+        myAvatar.position.set(myData.x, myData.y, myData.z);
+      }
+      renderAvatarCollections();
+    };
+    bodyGrid.appendChild(card);
   });
 }
 
@@ -952,6 +1023,20 @@ function createAvatar(colorHex, name) {
   rightLeg.position.set(0.32, 0.42, 0);
   group.add(leftLeg, rightLeg);
 
+  if (activeBodyType === 'bacon') {
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x7a3e1d, roughness: 0.88 });
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.38, 0.9), hairMat);
+    hairBack.position.set(0, 3.02, -0.12);
+    group.add(hairBack);
+    for (let i = 0; i < 7; i++) {
+      const strand = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.58 + (i % 3) * 0.08, 5), hairMat);
+      strand.position.set(-0.38 + i * 0.125, 3.15 + (i % 2) * 0.05, 0.02);
+      strand.rotation.z = (i - 3) * -0.13;
+      strand.rotation.x = -0.2;
+      group.add(strand);
+    }
+  }
+
   const canvas = document.createElement('canvas');
   canvas.width = 256; canvas.height = 64;
   const ctx = canvas.getContext('2d');
@@ -968,6 +1053,8 @@ function createAvatar(colorHex, name) {
   group.add(sprite);
 
   group.userData = { leftArm, rightArm, leftLeg, rightLeg, torsoMat, skinMat, legsMat, cosmeticsGroup: null, walkPhase: 0 };
+  if (activeBodyType === 'compact') group.scale.set(0.88, 0.88, 0.88);
+  if (activeBodyType === 'tall') group.scale.set(0.94, 1.12, 0.94);
   buildCosmeticMeshes(group);
   scene.add(group);
   return group;
@@ -1023,6 +1110,7 @@ document.getElementById('playBtn').onclick = () => {
   renderGamesList();
   renderShopCatalog();
   renderCustomizeControls();
+  renderAvatarCollections();
 };
 
 const navHome = document.getElementById('navHome');
@@ -1044,7 +1132,7 @@ function showHubTab(tabName) {
 }
 
 navHome.onclick = () => { setActiveNav(navHome); showHubTab('games'); };
-navAvatars.onclick = () => { setActiveNav(navAvatars); renderShopCatalog(); renderCustomizeControls(); showHubTab('avatars'); };
+navAvatars.onclick = () => { setActiveNav(navAvatars); renderShopCatalog(); renderCustomizeControls(); renderAvatarCollections(); showHubTab('avatars'); };
 navSettings.onclick = () => { setActiveNav(navSettings); showHubTab('settings'); };
 
 document.querySelectorAll('#categoryPills .pill').forEach((pill) => {
