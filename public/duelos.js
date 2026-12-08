@@ -66,6 +66,7 @@
   }
   function openLobby() {
     active=true; lobbyStarted=false; selectedSize=1; chosenMap=null;
+    sizeWrap.querySelectorAll('button').forEach((x,i)=>x.classList.toggle('active',i===0));
     lobby.style.display='flex'; voteScreen.style.display='none'; panel.style.display='none'; action.style.display='none';
     lobby.querySelector('#duelJoinBtn').style.display='block';
     lobby.querySelector('#duelStartBtn').style.display='none';
@@ -118,7 +119,7 @@
   }
 
   function colliderOnly(x,y,z,w,h,d) {
-    platforms.push({minX:x-w/2,maxX:x+w/2,minY:y,minY:y,maxY:y+h,minZ:z-d/2,maxZ:z+d/2,isLava:false});
+    platforms.push({minX:x-w/2,maxX:x+w/2,minY:y,maxY:y+h,minZ:z-d/2,maxZ:z+d/2,isLava:false});
   }
   function addTree(x,z,scale=1,variant=0) {
     const g=new THREE.Group();
@@ -248,11 +249,12 @@
       document.getElementById('duelScore').textContent=scoreText(data.scores);
       myData.x=data.spawn.x;myData.y=data.spawn.y;myData.z=data.spawn.z;myData.ry=data.spawn.ry;myData.vy=0;myData.onGround=false;
       if(myAvatar)myAvatar.visible=true;
+      isPaused=false;
       say('Ronda '+data.round+' · '+data.team.toUpperCase());
       actionReady=true;
     });
     socket.on('duelEliminated',data=>{
-      if(data.id===socket.id){if(myAvatar)myAvatar.visible=false;role=null;action.style.display='none';say('Has sido eliminado. Espera a la siguiente ronda.');}
+      if(data.id===socket.id){if(myAvatar)myAvatar.visible=false;role=null;isPaused=true;action.style.display='none';say('Has sido eliminado. Espera a la siguiente ronda.');}
       else {const o=window.mpOthers&&window.mpOthers[data.id];if(o)o.av.visible=false;}
     });
     socket.on('duelRound',data=>{
@@ -273,7 +275,7 @@
     openLobby();
   };
   function joinSelectedMode(){
-    if(lobbyStarted||!socket&&false)return;
+    if(lobbyStarted)return;
     lobbyStarted=true;window.duelTeamSize=selectedSize;
     oldLoad(ID);
     lobby.querySelector('#duelJoinBtn').disabled=true;
@@ -282,8 +284,8 @@
   lobby.querySelector('#duelJoinBtn').addEventListener('click',joinSelectedMode);
   lobby.querySelector('#duelStartBtn').addEventListener('click',()=>{if(socket&&socket.connected)socket.emit('duelStartRequest');});
   lobby.querySelector('#duelLobbyClose').addEventListener('click',()=>{
-    if(lobbyStarted&&socket&&socket.connected)socket.emit('leaveGame');
-    leaveMode();
+    if(lobbyStarted) document.getElementById('leaveGameBtn').click();
+    else leaveMode();
     document.getElementById('hubMenu').style.display='grid';
     document.getElementById('gamesView').style.display='block';
     document.getElementById('inGameModal').style.display='none';
