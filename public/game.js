@@ -233,23 +233,23 @@ function buildCosmeticMeshes(avatarGroup) {
   const hat = getItemById(equippedItems.HAT);
   if (hat.style === 'cap') {
     const crown = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.9), new THREE.MeshStandardMaterial({ color: hat.color }));
-    crown.position.set(0, 3.12, 0);
+    crown.position.set(0, 4.02, 0);
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 0.45), new THREE.MeshStandardMaterial({ color: hat.color }));
-    visor.position.set(0, 3.02, 0.52);
+    visor.position.set(0, 3.91, 0.52);
     cGroup.add(crown, visor);
   } else if (hat.style === 'crown') {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.44, 0.35, 8), new THREE.MeshStandardMaterial({ color: hat.color, metalness: 0.6, roughness: 0.2 }));
-    base.position.set(0, 3.22, 0);
+    base.position.set(0, 4.02, 0);
     cGroup.add(base);
   } else if (hat.style === 'tophat') {
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 16), new THREE.MeshStandardMaterial({ color: hat.color }));
-    brim.position.set(0, 3.08, 0);
+    brim.position.set(0, 3.91, 0);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.65, 16), new THREE.MeshStandardMaterial({ color: hat.color }));
-    top.position.set(0, 3.42, 0);
+    top.position.set(0, 4.25, 0);
     cGroup.add(brim, top);
   } else if (hat.style === 'horns') {
     const lHorn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 8), new THREE.MeshStandardMaterial({ color: hat.color }));
-    lHorn.position.set(-0.32, 3.25, 0);
+    lHorn.position.set(-0.32, 4.03, 0);
     lHorn.rotation.z = 0.25;
     const rHorn = lHorn.clone();
     rHorn.position.x = 0.32;
@@ -258,13 +258,11 @@ function buildCosmeticMeshes(avatarGroup) {
   } else if (hat.style === 'halo') {
     const halo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.07, 10, 24), new THREE.MeshStandardMaterial({ color: hat.color, emissive: hat.color }));
     halo.rotation.x = Math.PI / 2;
-    halo.position.set(0, 3.35, 0);
+    halo.position.set(0, 4.12, 0);
     cGroup.add(halo);
   }
 
-  // Eleva solo los accesorios de cabeza para que se apoyen sobre la cabeza nueva.
-  cGroup.children.forEach((part) => { part.position.y += 0.22; });
-
+  // Accesorios colocados directamente por encima de la cabeza clásica.
   const shirt = getItemById(equippedItems.SHIRT);
   if (shirt.style === 'hoodie') {
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.26, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff }));
@@ -290,11 +288,16 @@ function buildCosmeticMeshes(avatarGroup) {
   if (shoes.style !== 'none') {
     const shoeMat = new THREE.MeshStandardMaterial({ color: shoes.color, emissive: shoes.style === 'neon' ? 0x0891b2 : 0x000000 });
     const makeShoe = (leg) => {
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.30, 0.82), shoeMat);
-      shoe.position.set(0, -1.17, 0.12);
+      // Anclaje en la base de cada pierna: el zapato acompaña su rotación.
+      const foot = new THREE.Group();
+      foot.position.set(0, -1.32, 0.13);
+      leg.add(foot);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.28, 0.82), shoeMat);
+      shoe.position.set(0, 0, 0.10);
       shoe.castShadow = true;
-      leg.add(shoe);
-      avatarGroup.userData.shoeParts.push(shoe);
+      shoe.receiveShadow = true;
+      foot.add(shoe);
+      avatarGroup.userData.shoeParts.push(foot);
     };
     if (avatarGroup.userData.leftLeg && avatarGroup.userData.rightLeg) {
       makeShoe(avatarGroup.userData.leftLeg);
@@ -308,17 +311,17 @@ function buildCosmeticMeshes(avatarGroup) {
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5bd32, metalness: 0.72, roughness: 0.24 });
     const lensMat = new THREE.MeshStandardMaterial({ color: 0x34265f, roughness: 0.3 });
     const hair = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.42, 0.9), blackMat);
-    hair.position.set(0, 2.98, -0.08);
+    hair.position.set(0, 3.82, -0.08);
     cGroup.add(hair);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.22, 0.92), purpleMat);
-    cap.position.set(0, 3.12, -0.02);
+    cap.position.set(0, 3.98, -0.02);
     const brim = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 0.5), purpleMat);
-    brim.position.set(0, 3.02, 0.42);
+    brim.position.set(0, 3.88, 0.42);
     cGroup.add(cap, brim);
     const catBody = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), blackMat);
-    catBody.position.set(0, 3.36, -0.02);
+    catBody.position.set(0, 4.18, -0.02);
     const catEarL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.23, 5), blackMat);
-    catEarL.position.set(-0.12, 3.53, -0.02);
+    catEarL.position.set(-0.12, 4.35, -0.02);
     const catEarR = catEarL.clone();
     catEarR.position.x = 0.12;
     cGroup.add(catBody, catEarL, catEarR);
@@ -1075,7 +1078,7 @@ function createAvatar(colorHex, name) {
   box(torso, 1.25, 1.25, 0.66, torsoMat);
 
   const head = new THREE.Group();
-  head.position.set(0, 3.18, 0); // Separación clara sobre el torso, como el avatar clásico.
+  head.position.set(0, 3.34, 0); // Cabeza elevada y separada del torso.
   group.add(head);
   box(head, 0.98, 0.98, 0.94, skinMat);
 
@@ -1121,7 +1124,7 @@ function createAvatar(colorHex, name) {
   ctx.textAlign = 'center';
   ctx.fillText(name,128,42);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true}));
-  sprite.position.y = 4.08;
+  sprite.position.y = 4.25;
   sprite.scale.set(3,0.75,1);
   group.add(sprite);
 

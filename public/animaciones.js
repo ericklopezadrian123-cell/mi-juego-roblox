@@ -109,13 +109,13 @@
     ['Bailarín', (t) => ({ gy: S(t * 3) * 0.25, pi: Math.max(0, S(t * 6)) * 0.3, bix: -0.7 - S(t * 3) * 0.3, bdx: 0.7 - S(t * 3) * 0.3 })]
   ];
   const SALTAR = [
-    // En el rig R6 de Nova, los valores negativos rotan los brazos hacia el frente (-Z).
-    ['Clásico', () => ({ bi: -2.7, bd: -2.7, pi: 0.25, pd: -0.25 })],
-    ['Voltereta', (t) => ({ gx: -Math.min(1, t / 0.55) * PI * 2, bi: -2.8, bd: -2.8, pi: 0.9, pd: 0.9 })],
+    // Con los brazos colgando hacia -Y, X positivo los rota hacia delante (+Z).
+    ['Clásico', () => ({ bi: 2.7, bd: 2.7, pi: 0.25, pd: -0.25 })],
+    ['Voltereta', (t) => ({ gx: -Math.min(1, t / 0.55) * PI * 2, bi: 2.8, bd: 2.8, pi: 0.9, pd: 0.9 })],
     ['Giro', (t) => ({ gy: Math.min(1, t / 0.55) * PI * 2, bix: -1.5, bdx: 1.5 })],
-    ['Superman', () => ({ gx: 1.2, bi: -3.1, bd: -3.1 })],
+    ['Superman', () => ({ gx: 1.2, bi: 3.1, bd: 3.1 })],
     ['Estrella', () => ({ bix: -2.4, bdx: 2.4, pi: 0.7, pd: -0.7 })],
-    ['Bomba', () => ({ pi: 1.5, pd: 1.5, bi: -1.2, bd: -1.2, gx: 0.3 })]
+    ['Bomba', () => ({ pi: 1.5, pd: 1.5, bi: 1.2, bd: 1.2, gx: 0.3 })]
   ];
   const PACKS = [];
   CAMINAR.forEach((w, i) => QUIETO.forEach((q, j) => SALTAR.forEach((s, k) => PACKS.push({
