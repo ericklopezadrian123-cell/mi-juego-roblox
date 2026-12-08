@@ -186,6 +186,8 @@ function startDuelRound(room) {
   Object.assign(murderer, { x: 12, y: 2, z: 0, ry: -Math.PI / 2 });
   io.to(sheriffId).emit('duelStart', { role: 'sheriff', round: duel.round, scores: duel.scores, opponent: murderer.name });
   io.to(murdererId).emit('duelStart', { role: 'murderer', round: duel.round, scores: duel.scores, opponent: sheriff.name });
+  io.to(sheriffId).emit('duelPositions', { id: murdererId, x: murderer.x, y: murderer.y, z: murderer.z, ry: murderer.ry });
+  io.to(murdererId).emit('duelPositions', { id: sheriffId, x: sheriff.x, y: sheriff.y, z: sheriff.z, ry: sheriff.ry });
 }
 
 // ---------- Ayudas de validación ----------
@@ -305,12 +307,14 @@ io.on('connection', (socket) => {
 
   socket.on('leaveGame', () => leaveRoom(socket));
 
-  socket.on('duelAction', () => {
+  socket.on('duelAction', (data) => {
     const roomId = socket.data.room, room = roomId && rooms[roomId];
     const duel = room && room.gameId === 'duelos_sheriff' && room.duel;
     if (!duel || !duel.active) return;
     const actor = room.players[socket.id];
     if (!actor || (socket.id !== duel.sheriffId && socket.id !== duel.murdererId)) return;
+    if (!data || typeof data.ry !== 'number' || !Number.isFinite(data.ry)) return;
+    actor.ry = data.ry;
     const now = Date.now();
     if (now - (duel.cooldowns[socket.id] || 0) < 900) return;
     duel.cooldowns[socket.id] = now;
