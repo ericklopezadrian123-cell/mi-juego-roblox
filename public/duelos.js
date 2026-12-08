@@ -7,7 +7,7 @@
     seed: 912, c1: '#0f172a', c2: '#7f1d1d', acc: '#fbbf24',
     sky: 0x93c5fd, ground: '#64748b', rating: 'NUEVO · 1 VS 1',
     desc: 'Duelos rápidos 1 contra 1. Un jugador es Sheriff y otro Murderer; los roles cambian en cada ronda. Gana 3 rondas para llevarte la partida.',
-    goal: 'Gana 3 rondas → +1 Rotbux'
+    goal: 'Gana 3 rondas para llevarte la partida'
   };
   GAME.cover = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220"><defs><linearGradient id="g"><stop stop-color="#0f172a"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient></defs><rect width="400" height="220" fill="url(#g)"/><circle cx="105" cy="92" r="45" fill="#2563eb"/><circle cx="295" cy="92" r="45" fill="#dc2626"/><path d="M60 170h280" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/><text x="200" y="205" text-anchor="middle" font-size="22" font-weight="bold" fill="white">SHERIFF VS MURDERER</text></svg>');
   GAMES_CATALOG.unshift(GAME);
