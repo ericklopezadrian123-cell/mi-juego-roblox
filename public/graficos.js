@@ -1,7 +1,7 @@
 // Tres niveles de gráficos: Bajo, Medio y Alto.
 (function () {
   'use strict';
-  let nivel = 'alto';
+  let nivel = 'bajo';
   try {
     const guardado = localStorage.getItem('sb_graficos');
     if (['bajo','medio','alto'].includes(guardado)) nivel = guardado;
