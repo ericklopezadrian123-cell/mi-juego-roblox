@@ -1089,7 +1089,7 @@ function createFaceTexture() {
   ctx.lineWidth = 6;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(64, 68, 22, 0.2 * Math.PI, 0.8 * Math.PI);
+  ctx.arc(64, 67, 26, 0.18 * Math.PI, 0.82 * Math.PI);
   ctx.stroke();
   return new THREE.CanvasTexture(canvas);
 }
@@ -1133,7 +1133,7 @@ function createAvatar(colorHex, name) {
   head.add(eyeL, eyeR);
   const smileCurve = new THREE.QuadraticBezierCurve3(
     new THREE.Vector3(-0.16, -0.12, 0.479),
-    new THREE.Vector3(0, -0.23, 0.50),
+    new THREE.Vector3(0, -0.30, 0.50),
     new THREE.Vector3(0.16, -0.12, 0.479)
   );
   const smile = new THREE.Mesh(
