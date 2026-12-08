@@ -121,12 +121,12 @@ function cleanGameId(id) {
   return typeof id === 'string' && /^[a-z0-9_]{1,40}$/.test(id) ? id : 'general';
 }
 
+function roomLimit(roomOrGameId) {
+  const gameId = typeof roomOrGameId === 'string' ? roomOrGameId : roomOrGameId.gameId;
+  return gameId === 'duelos_sheriff' ? 2 : MAX_POR_SALA;
+}
 function roomInfo(room) {
-  return {
-    name: 'Sala ' + room.num,
-    count: Object.keys(room.players).length,
-    max: MAX_POR_SALA
-  };
+  return { name: 'Sala ' + room.num, count: Object.keys(room.players).length, max: roomLimit(room) };
 }
 
 function findRoom(gameId) {
@@ -135,7 +135,7 @@ function findRoom(gameId) {
     const r = rooms[id];
     if (r.gameId !== gameId) continue;
     used.add(r.num);
-    if (Object.keys(r.players).length < MAX_POR_SALA) return id;
+    if (Object.keys(r.players).length < roomLimit(r)) return id;
   }
   if (Object.keys(rooms).length >= MAX_SALAS) return null;
   let n = 1;
@@ -154,6 +154,10 @@ function leaveRoom(socket) {
   socket.data.room = null;
   if (!room) return;
   delete room.players[socket.id];
+  if (room.gameId === 'duelos_sheriff' && room.duel) {
+    room.duel = null;
+    io.to(roomId).emit('duelOpponentLeft');
+  }
   io.to(roomId).emit('playerDisconnected', socket.id);
   if (Object.keys(room.players).length === 0) {
     delete rooms[roomId];
@@ -161,6 +165,29 @@ function leaveRoom(socket) {
   } else {
     io.to(roomId).emit('roomInfo', roomInfo(room));
   }
+}
+
+// ---------- Duelos Sheriff vs Murderer: partidas 1 contra 1 ----------
+
+function startDuelRound(room) {
+  if (!room || room.gameId !== 'duelos_sheriff' || !room.duel) return;
+  const ids = Object.keys(room.players);
+  if (ids.length !== 2) return;
+  const duel = room.duel;
+  const sheriffId = duel.round % 2 === 1 ? duel.firstPlayer : ids.find((id) => id !== duel.firstPlayer);
+  const murdererId = ids.find((id) => id !== sheriffId);
+  duel.active = true;
+  duel.sheriffId = sheriffId;
+  duel.murdererId = murdererId;
+  duel.cooldowns = {};
+  const sheriff = room.players[sheriffId], murderer = room.players[murdererId];
+  sheriff.role = 'sheriff'; murderer.role = 'murderer';
+  Object.assign(sheriff, { x: -12, y: 2, z: 0, ry: Math.PI / 2 });
+  Object.assign(murderer, { x: 12, y: 2, z: 0, ry: -Math.PI / 2 });
+  io.to(sheriffId).emit('duelStart', { role: 'sheriff', round: duel.round, scores: duel.scores, opponent: murderer.name });
+  io.to(murdererId).emit('duelStart', { role: 'murderer', round: duel.round, scores: duel.scores, opponent: sheriff.name });
+  io.to(sheriffId).emit('duelPositions', { id: murdererId, x: murderer.x, y: murderer.y, z: murderer.z, ry: murderer.ry });
+  io.to(murdererId).emit('duelPositions', { id: sheriffId, x: sheriff.x, y: sheriff.y, z: sheriff.z, ry: sheriff.ry });
 }
 
 // ---------- Ayudas de validación ----------
@@ -231,6 +258,14 @@ io.on('connection', (socket) => {
     }
     room.players[socket.id] = jugador;
     socket.data.room = roomId;
+    if (room.gameId === 'duelos_sheriff') {
+      const ids = Object.keys(room.players);
+      if (ids.length === 1) socket.emit('duelWaiting');
+      if (ids.length === 2) {
+        room.duel = { firstPlayer: ids[0], scores: { [ids[0]]: 0, [ids[1]]: 0 }, round: 1, active: false, cooldowns: {} };
+        startDuelRound(room);
+      }
+    }
     socket.join(roomId);
 
     socket.emit('currentPlayers', room.players);
@@ -271,6 +306,43 @@ io.on('connection', (socket) => {
   });
 
   socket.on('leaveGame', () => leaveRoom(socket));
+
+  socket.on('duelAction', (data) => {
+    const roomId = socket.data.room, room = roomId && rooms[roomId];
+    const duel = room && room.gameId === 'duelos_sheriff' && room.duel;
+    if (!duel || !duel.active) return;
+    const actor = room.players[socket.id];
+    if (!actor || (socket.id !== duel.sheriffId && socket.id !== duel.murdererId)) return;
+    if (!data || typeof data.ry !== 'number' || !Number.isFinite(data.ry)) return;
+    actor.ry = data.ry;
+    const now = Date.now();
+    if (now - (duel.cooldowns[socket.id] || 0) < 900) return;
+    duel.cooldowns[socket.id] = now;
+    const targetId = socket.id === duel.sheriffId ? duel.murdererId : duel.sheriffId;
+    const target = room.players[targetId];
+    if (!target) return;
+    const dx = target.x - actor.x, dz = target.z - actor.z, dist = Math.hypot(dx, dz);
+    const range = actor.role === 'sheriff' ? 18 : 5.8;
+    if (dist < 0.01 || dist > range || Math.abs(target.y - actor.y) > 4) return;
+    const facing = (dx / dist) * Math.sin(actor.ry) + (dz / dist) * Math.cos(actor.ry);
+    if (facing < (actor.role === 'sheriff' ? 0.55 : 0.3)) return;
+    duel.active = false;
+    duel.scores[socket.id] = (duel.scores[socket.id] || 0) + 1;
+    io.to(roomId).emit('duelRound', { winner: socket.id, winnerName: actor.name, scores: duel.scores, round: duel.round });
+    const matchRef = duel;
+    setTimeout(() => {
+      if (rooms[roomId] !== room || room.duel !== matchRef || Object.keys(room.players).length !== 2) return;
+      const ids = Object.keys(room.players);
+      const champion = ids.find((id) => room.duel.scores[id] >= 3);
+      if (champion) {
+        io.to(roomId).emit('duelFinished', { winner: champion, winnerName: room.players[champion].name, scores: room.duel.scores });
+        room.duel.active = false;
+        return;
+      }
+      room.duel.round++;
+      startDuelRound(room);
+    }, 3000);
+  });
 
   socket.on('playerMovement', (data) => {
     const roomId = socket.data.room;
