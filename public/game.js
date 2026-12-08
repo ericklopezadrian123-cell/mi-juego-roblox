@@ -407,6 +407,11 @@ function renderAvatarCollections() {
       activeBodyType = bundle.body;
       customColors = { ...bundle.colors };
       equippedItems = { ...bundle.items };
+      if (myAvatar) {
+        scene.remove(myAvatar);
+        myAvatar = createAvatar(playerProfile.color, playerProfile.name);
+        myAvatar.position.set(myData.x, myData.y, myData.z);
+      }
       Object.values(bundle.items).forEach((id) => { if (!ownedItemIds.includes(id)) ownedItemIds.push(id); });
       applyAvatarCustomization();
       updateHudStats();
