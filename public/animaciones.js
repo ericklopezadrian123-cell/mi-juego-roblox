@@ -183,6 +183,9 @@
       const pack = porId.get(packId);
       if (pack && pack.id.startsWith('anim_')) {
         postura = aire ? SALTAR[pack.k][1](e.salto) : camina ? CAMINAR[pack.i][1](e.fase) : QUIETO[pack.j][1](ahora / 1000);
+      } else if (clave !== 'yo') {
+        // Los demás jugadores también reciben locomoción e idle aunque no lleven un pack comprado.
+        postura = aire ? SALTAR[0][1](e.salto) : camina ? CAMINAR[11][1](e.fase) : QUIETO[0][1](ahora / 1000);
       }
     }
     if (postura) {
