@@ -1318,7 +1318,7 @@ const shiftLockReticle = document.getElementById('shiftLockReticle');
 const shiftLockTouch = document.getElementById('shiftLockTouch');
 function setShiftLock(enabled) {
   shiftLockOn = Boolean(enabled);
-  if (shiftLockOn) camYaw = myData.ry;
+  if (shiftLockOn) camYaw = myData.ry - Math.PI;
   shiftLockReticle.style.display = shiftLockOn && inActiveGame && !isPaused ? 'block' : 'none';
   shiftLockTouch.classList.toggle('active', shiftLockOn);
   shiftLockTouch.setAttribute('aria-pressed', String(shiftLockOn));
@@ -1343,7 +1343,7 @@ window.addEventListener('mousemove', (e) => {
   lastMouseY = e.clientY;
   camYaw -= dx * camSensitivity;
   camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * camSensitivity));
-  if (shiftLockOn) myData.ry = camYaw;
+  if (shiftLockOn) myData.ry = camYaw + Math.PI;
 });
 renderer.domElement.addEventListener('wheel', (e) => {
   if (!inActiveGame || isPaused) return;
@@ -1388,7 +1388,7 @@ renderer.domElement.addEventListener('touchmove', (e) => {
       lastTouchY = t.clientY;
       camYaw -= dx * (camSensitivity * 1.35);
       camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35)));
-      if (shiftLockOn) myData.ry = camYaw;
+      if (shiftLockOn) myData.ry = camYaw + Math.PI;
       break;
     }
   }
@@ -1604,10 +1604,10 @@ function avanzar() {
         moveZ = (moveZ / len) * curSpeed;
         myData.x += moveX;
         myData.z += moveZ;
-        myData.ry = shiftLockOn ? camYaw : Math.atan2(moveX, moveZ);
+        myData.ry = shiftLockOn ? camYaw + Math.PI : Math.atan2(moveX, moveZ);
         moved = true;
       } else if (shiftLockOn) {
-        myData.ry = camYaw;
+        myData.ry = camYaw + Math.PI;
       }
 
       if (keys['Space'] && myData.onGround) {
@@ -1697,7 +1697,24 @@ function avanzar() {
       );
       camera.lookAt(myData.x, myData.y + 1.8, myData.z);
     }
-    if (shiftLockReticle) shiftLockReticle.style.display = shiftLockOn && inActiveGame && !isPaused ? 'block' : 'none';
+    if (shiftLockReticle) {
+      const showReticle = shiftLockOn && inActiveGame && !isPaused;
+      shiftLockReticle.style.display = showReticle ? 'block' : 'none';
+      if (showReticle) {
+        if (firstPerson) {
+          shiftLockReticle.style.left = '50%';
+          shiftLockReticle.style.top = '50%';
+        } else {
+          const headScreen = new THREE.Vector3(myData.x, myData.y + 3.14, myData.z).project(camera);
+          if (headScreen.z > -1 && headScreen.z < 1) {
+            const headX = (headScreen.x * 0.5 + 0.5) * window.innerWidth;
+            const headY = (-headScreen.y * 0.5 + 0.5) * window.innerHeight;
+            shiftLockReticle.style.left = (headX + 24) + 'px';
+            shiftLockReticle.style.top = headY + 'px';
+          }
+        }
+      }
+    }
   }
 }
 
