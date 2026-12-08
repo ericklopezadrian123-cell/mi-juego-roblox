@@ -169,6 +169,51 @@
     const door=new THREE.Mesh(new THREE.BoxGeometry(3,6,.3),new THREE.MeshStandardMaterial({color:0x78350f})); door.position.set(x,3,z+9.2); scene.add(door); propsObjects.push(door);
     colliderOnly(x,0,z,20,19,18);
   }
+  // Construcciones propias para que el escenario coincida con su miniatura.
+  function addCityTower(x,z,w,h,d,color,seed=0) {
+    const g=new THREE.Group();
+    const mat=new THREE.MeshStandardMaterial({color,roughness:.72,metalness:.18});
+    const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); body.position.y=h/2; body.castShadow=true; body.receiveShadow=true; g.add(body);
+    const glass=new THREE.MeshStandardMaterial({color:0x93c5fd,emissive:0x1e3a8a,emissiveIntensity:.22,metalness:.35,roughness:.25});
+    for(let y=4;y<h-2;y+=5) for(let side of [-1,1]) {
+      const win=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,w*.16),2,.18),glass); win.position.set(side*w*.27,y,d/2+.11); g.add(win);
+    }
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.42,.8,d*.42),new THREE.MeshStandardMaterial({color:0x334155,metalness:.4})); roof.position.y=h+.4; g.add(roof);
+    g.position.set(x,0,z); scene.add(g); propsObjects.push(g); colliderOnly(x,0,z,w,h+1,d);
+  }
+  function addPalace(x,z) {
+    const g=new THREE.Group();
+    const stone=new THREE.MeshStandardMaterial({color:0xf1f5f9,roughness:.8});
+    const trim=new THREE.MeshStandardMaterial({color:0xd4a84f,metalness:.35,roughness:.4});
+    const roofMat=new THREE.MeshStandardMaterial({color:0x7f1d1d,roughness:.8});
+    const body=new THREE.Mesh(new THREE.BoxGeometry(38,17,25),stone); body.position.y=8.5; body.castShadow=true; body.receiveShadow=true; g.add(body);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(22,9,4),roofMat); roof.position.set(0,21,0); roof.rotation.y=Math.PI/4; g.add(roof);
+    for(const sx of [-16,16]) for(const sz of [-9,9]) {
+      const tower=new THREE.Mesh(new THREE.BoxGeometry(8,24,8),stone); tower.position.set(sx,12,sz); tower.castShadow=true; g.add(tower);
+      const cap=new THREE.Mesh(new THREE.ConeGeometry(6,8,4),trim); cap.position.set(sx,28,sz); cap.rotation.y=Math.PI/4; g.add(cap);
+    }
+    const door=new THREE.Mesh(new THREE.BoxGeometry(5,9,.35),new THREE.MeshStandardMaterial({color:0x5b341b})); door.position.set(0,4.5,12.7); g.add(door);
+    for(const xw of [-10,-5,5,10]) {const win=new THREE.Mesh(new THREE.BoxGeometry(2.2,4,.25),new THREE.MeshStandardMaterial({color:0x7dd3fc,emissive:0x2563eb,emissiveIntensity:.15}));win.position.set(xw,10,12.7);g.add(win);}
+    g.position.set(x,0,z); scene.add(g); propsObjects.push(g); colliderOnly(x,0,z,39,30,26);
+  }
+  function addPyramid(x,z,size,color=0xc18a45) {
+    const mesh=new THREE.Mesh(new THREE.ConeGeometry(size*.72,size,4),new THREE.MeshStandardMaterial({color,roughness:1}));
+    mesh.position.set(x,size/2,z); mesh.rotation.y=Math.PI/4; mesh.scale.z=1.18; mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh); propsObjects.push(mesh);
+    colliderOnly(x,0,z,size*1.15,size,size*1.15);
+  }
+  function addSnowPeak(x,z,size) {
+    const g=new THREE.Group();
+    const rock=new THREE.Mesh(new THREE.ConeGeometry(size*.72,size,5),new THREE.MeshStandardMaterial({color:0x64748b,roughness:1})); rock.position.y=size/2; rock.castShadow=true; rock.receiveShadow=true; g.add(rock);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(size*.39,size*.55,5),new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:1})); cap.position.y=size*.79; cap.castShadow=true; g.add(cap);
+    g.position.set(x,0,z); scene.add(g); propsObjects.push(g); colliderOnly(x,0,z,size*.95,size,size*.95);
+  }
+  function addCabin(x,z) {
+    const g=new THREE.Group(); const wood=new THREE.MeshStandardMaterial({color:0x854d2b,roughness:1});
+    const body=new THREE.Mesh(new THREE.BoxGeometry(17,10,15),wood); body.position.y=5; body.castShadow=true; g.add(body);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(13,7,4),new THREE.MeshStandardMaterial({color:0x334155,roughness:1})); roof.position.y=13; roof.rotation.y=Math.PI/4; roof.castShadow=true; g.add(roof);
+    const door=new THREE.Mesh(new THREE.BoxGeometry(3,6,.25),new THREE.MeshStandardMaterial({color:0x3f2417}));door.position.set(0,3,7.6);g.add(door);
+    g.position.set(x,0,z);scene.add(g);propsObjects.push(g);colliderOnly(x,0,z,17,17,15);
+  }
   function buildArena(mapId) {
     if(window.mundos&&window.mundos.world) window.mundos.world.active=false;
     clearMapObjects();
@@ -193,36 +238,38 @@
       addBench(-12,12); addBench(14,-12);
       for(let x=-65;x<=65;x+=22) for(let z=-65;z<=65;z+=28) addFlowerPatch(x,z);
     } else if(mapId==='city'){
-      createBlock(0,.04,0,22,.08,190,0x334155);
-      createBlock(0,.06,0,190,.08,18,0x334155);
-      for(let x of [-58,58]) for(let z of [-56,0,56]) addHouse(x,z,[0xe2e8f0,0xdbeafe,0xfef3c7][Math.abs(x+z)%3]);
-      for(let x=-75;x<=75;x+=25){addLamp(x,-14);addLamp(x,14);}
-      for(let x=-78;x<=78;x+=26) for(let z=-78;z<=78;z+=26) if(Math.abs(x)>35||Math.abs(z)>35) addTree(x,z,.72);
+      // Avenidas cruzadas, rascacielos y calles iluminadas como la miniatura nocturna.
+      createBlock(0,.04,0,24,.08,190,0x1e293b);
+      createBlock(0,.06,0,190,.08,20,0x1e293b);
+      createBlock(-7,.12,0,1,.12,190,0xfbbf24); createBlock(7,.12,0,1,.12,190,0xfbbf24);
+      createBlock(0,.12,-7,190,.12,1,0xfbbf24); createBlock(0,.12,7,190,.12,1,0xfbbf24);
+      [[-55,-58,25,48,22,0x475569],[-18,-62,22,66,20,0x334155],[22,-58,27,42,22,0x64748b],[58,-58,23,57,20,0x475569],[-58,55,26,60,22,0x334155],[-20,58,23,43,20,0x64748b],[20,58,28,70,22,0x475569],[58,55,22,48,20,0x334155]].forEach(a=>addCityTower(...a));
+      for(let x=-75;x<=75;x+=25){addLamp(x,-13);addLamp(x,13);}
       addBench(-12,30); addBench(12,-30);
     } else if(mapId==='mansion') {
-      createBlock(0,.05,0,24,.1,150,0xcbd5e1);
-      createBlock(0,.06,0,150,.1,20,0xcbd5e1);
-      addHouse(0,-45,0xf1f5f9);
-      addHouse(-48,28,0xfef3c7); addHouse(48,28,0xdbeafe);
+      // Palacio central, torres, jardines simétricos y camino de entrada.
+      createBlock(0,.05,0,20,.1,160,0xcbd5e1); createBlock(0,.06,0,160,.1,18,0xcbd5e1);
+      addPalace(0,-43);
+      for(let x of [-55,55]) for(let z of [-55,35]) addHouse(x,z,0xfef3c7);
       for(let x=-78;x<=78;x+=26){addTree(x,-78,.9);addTree(x,78,.9);}
-      for(let z=-52;z<=52;z+=26){addLamp(-18,z);addLamp(18,z);}
-      for(let x=-65;x<=65;x+=26){addFlowerPatch(x,0);}
-      addBench(-12,25);addBench(12,25);
+      for(let z=-52;z<=52;z+=26){addLamp(-22,z);addLamp(22,z);}
+      for(let x=-65;x<=65;x+=22){addFlowerPatch(x,5);}
+      addBench(-13,28);addBench(13,28);
     } else if(mapId==='desert') {
-      createBlock(0,.04,0,18,.08,180,0xfbbf24);
-      createBlock(0,.06,0,180,.08,14,0xf59e0b);
-      for(let x=-70;x<=70;x+=35) for(let z=-70;z<=70;z+=35) {
-        if(Math.hypot(x,z)>32) addRock(x,z,1.15);
-      }
-      addHouse(-48,-48,0xfde68a); addHouse(48,48,0xfcd34d);
+      // Dunas, pirámides y ruinas de piedra bajo el sol.
+      createBlock(0,.04,0,18,.08,180,0xfbbf24); createBlock(0,.06,0,180,.08,14,0xf59e0b);
+      for(let x=-75;x<=75;x+=30) for(let z=-75;z<=75;z+=30) if(Math.hypot(x,z)>40) addRock(x,z,1.25);
+      addPyramid(-53,-48,34,0xc18a45); addPyramid(53,45,28,0xd6a35b); addPyramid(0,67,20,0xb7793d);
+      addHouse(-55,48,0xfde68a); addHouse(55,-48,0xfcd34d);
       for(let x=-70;x<=70;x+=35){addLamp(x,-18);addLamp(x,18);}
       addBench(-15,22);addBench(15,-22);
     } else if(mapId==='snow') {
-      createBlock(0,.04,0,18,.08,180,0xf8fafc);
-      createBlock(0,.06,0,180,.08,14,0xe2e8f0);
-      for(let x=-78;x<=78;x+=26) for(let z=-78;z<=78;z+=26) if(Math.hypot(x,z)>35) addTree(x,z,.85);
+      // Cumbres nevadas alrededor de una pista central, pinos y cabañas alpinas.
+      createBlock(0,.04,0,18,.08,180,0xf8fafc); createBlock(0,.06,0,180,.08,14,0xe2e8f0);
+      [[-75,-72,54],[-42,-78,42],[5,-82,62],[48,-76,48],[78,-35,55],[-78,30,48],[-48,76,52],[42,78,58],[78,55,42]].forEach(a=>addSnowPeak(...a));
+      for(let x=-70;x<=70;x+=28) for(let z=-70;z<=70;z+=28) if(Math.hypot(x,z)>45) addTree(x,z,.85);
+      addCabin(-45,-42); addCabin(45,42);
       [[-25,-22],[25,-22],[-25,24],[25,24],[0,-65],[0,65]].forEach(([x,z],i)=>addRock(x,z,.9+(i%2)*.2));
-      addHouse(-48,-48,0xf8fafc);addHouse(48,48,0xdbeafe);
       for(let x=-70;x<=70;x+=35){addLamp(x,-18);addLamp(x,18);}
       addBench(-14,22);addBench(14,-22);
     }
