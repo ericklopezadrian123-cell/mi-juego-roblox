@@ -43,6 +43,18 @@
       const avatar = crearAvatarOriginal(colorHex, name);
       if (!avatar || avatar.userData.realismoAplicado) return avatar;
       const u = avatar.userData;
+      if (u.jointedRig) {
+        u.realismoAplicado = true;
+        avatar.traverse((obj) => {
+          if (!obj.isMesh || !obj.material) return;
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (m && m.isMeshStandardMaterial) { m.roughness = Math.max(0.45, m.roughness == null ? 0.7 : m.roughness); m.needsUpdate = true; }
+          });
+          obj.castShadow = true;
+        });
+        return avatar;
+      }
       const mat = (color, roughness, metalness) => new THREE.MeshStandardMaterial({
         color, roughness: roughness == null ? 0.72 : roughness, metalness: metalness || 0
       });
