@@ -1616,8 +1616,11 @@ function avanzar() {
       if (len > 0) {
         moveX = (moveX / len) * curSpeed;
         moveZ = (moveZ / len) * curSpeed;
-        myData.x += moveX;
-        myData.z += moveZ;
+        const nextX=myData.x+moveX, nextZ=myData.z+moveZ;
+        const solids=window.duelSolidColliders||[];
+        const blocked=(x,z)=>solids.some(box=>myData.y<box.maxY+1.2 && myData.y+3.2>box.minY && x>box.minX-0.8 && x<box.maxX+0.8 && z>box.minZ-0.8 && z<box.maxZ+0.8);
+        if(!blocked(nextX,myData.z))myData.x=nextX;
+        if(!blocked(myData.x,nextZ))myData.z=nextZ;
         myData.ry = (shiftLockOn || camDistance <= 1.05) ? camYaw + Math.PI : Math.atan2(moveX, moveZ);
         moved = true;
       } else if (shiftLockOn || camDistance <= 1.05) {

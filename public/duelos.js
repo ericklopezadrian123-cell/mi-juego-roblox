@@ -13,11 +13,11 @@
   GAMES_CATALOG.unshift(GAME);
 
   let active = false, socket = null, role = null, selectedSize = 1, chosenMap = null;
-  let actionReady = true, lobbyStarted = false;
+  let actionReady = { gun: true, knife: true }, lobbyStarted = false;
   const css = document.createElement('style');
   css.textContent = `
     #duelPanel{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:16;display:none;min-width:230px;max-width:92vw;padding:10px 16px;border:1px solid #ffffff55;border-radius:14px;background:#0f172add;color:#fff;text-align:center;font:800 14px/1.4 system-ui;pointer-events:none}
-    #duelRole{font-size:18px;color:#fbbf24}#duelAction{display:none;min-width:92px;height:58px;padding:0 14px;border:2px solid #ffffff66;border-radius:15px;background:#2563eb;color:white;font-weight:900;touch-action:none}
+    #duelRole{font-size:18px;color:#fbbf24}#duelAction{display:none}\n    #duelTools{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:10030;display:none;gap:12px;align-items:end}\n    .duel-tool{width:76px;height:72px;border:2px solid #ffffff88;border-radius:16px;background:linear-gradient(145deg,#334155,#0f172a);color:#fff;font:900 12px/1.25 system-ui;box-shadow:0 5px 18px #0008;touch-action:manipulation}\n    .duel-tool span{display:block;font-size:27px;margin-bottom:2px}.duel-tool:disabled{opacity:.55}\n    #duelGun{border-color:#60a5fa}#duelKnife{border-color:#fbbf24}
     /* Mantener accesibles el menú y el chat por encima del lobby/votación. */
     #robloxMenuBtn{position:fixed!important;top:12px!important;left:12px!important;z-index:10050!important;pointer-events:auto!important}
     #chatBox{position:fixed!important;z-index:10040!important;pointer-events:auto!important}
@@ -43,7 +43,11 @@
   document.body.appendChild(panel);
   const action = document.createElement('button');
   action.id = 'duelAction'; action.textContent = 'ACCIÓN';
-  document.querySelector('.action-pad').prepend(action);
+  const toolsWrap=document.createElement('div'); toolsWrap.id='duelTools';
+  toolsWrap.innerHTML='<button id="duelKnife" class="duel-tool"><span>🔪</span>CUCHILLO</button><button id="duelGun" class="duel-tool"><span>🔫</span>ARMA</button>';
+  document.body.appendChild(toolsWrap);
+  const knifeButton=toolsWrap.querySelector('#duelKnife'), gunButton=toolsWrap.querySelector('#duelGun');
+  action.style.display='none';
 
   const lobby = document.createElement('div');
   lobby.id = 'duelLobby';
@@ -125,8 +129,10 @@
     });
   }
 
+  window.duelSolidColliders = window.duelSolidColliders || [];
   function colliderOnly(x,y,z,w,h,d) {
     platforms.push({minX:x-w/2,maxX:x+w/2,minY:y,maxY:y+h,minZ:z-d/2,maxZ:z+d/2,isLava:false});
+    window.duelSolidColliders.push({minX:x-w/2,maxX:x+w/2,minY:y,maxY:y+h,minZ:z-d/2,maxZ:z+d/2});
   }
   function addTree(x,z,scale=1,variant=0) {
     const g=new THREE.Group();
@@ -387,8 +393,16 @@
     };
     const t=themes[mapId]||themes.forest;
     scene.background=new THREE.Color(t.sky); fog.color=new THREE.Color(t.sky); fog.near=115; fog.far=390;
-    createBlock(0,-.5,0,190,1,190,t.floor,true,t.ground);
-    createPerimeterWalls(190,t.wall);
+    window.duelSolidColliders = [];
+    createBlock(0,-.5,0,250,1,250,t.floor,true,t.ground);
+    createPerimeterWalls(250,t.wall);
+    const edge=124, wallThickness=3;
+    window.duelSolidColliders.push(
+      {minX:-edge,maxX:edge,minY:0,maxY:7,minZ:-edge-wallThickness/2,maxZ:-edge+wallThickness/2},
+      {minX:-edge,maxX:edge,minY:0,maxY:7,minZ:edge-wallThickness/2,maxZ:edge+wallThickness/2},
+      {minX:-edge-wallThickness/2,maxX:-edge+wallThickness/2,minY:0,maxY:7,minZ:-edge,maxZ:edge},
+      {minX:edge-wallThickness/2,maxX:edge+wallThickness/2,minY:0,maxY:7,minZ:-edge,maxZ:edge}
+    );
     if(mapId==='forest'){
       // Bosque: sendero de tierra, río, cascada, puentes, rocas y vegetación variada.
       createBlock(0,.04,0,13,.08,178,0xc8ad7f);
@@ -464,21 +478,48 @@
         sceneryMesh(new THREE.IcosahedronGeometry(1.25+(i%3)*.4,0),sceneryMat(i%2?0xf8fafc:0xb9d7e8),x,.9,z,1.4,.8,1.1);
       }
     }
+    // Sectores exteriores con cobertura para que el mapa amplio también tenga rutas y escondites.
+    if(mapId==='forest'){
+      [[-100,-88],[100,-88],[-100,88],[100,88]].forEach(([x,z],i)=>addRoundTree(x,z,1.15,i));
+      [[-92,-48],[92,48],[-92,48],[92,-48]].forEach(([x,z])=>addRock(x,z,1.25));
+    } else if(mapId==='city'){
+      [[-94,-92,18,34,18,0x475569],[94,-92,18,42,18,0x334155],[-94,92,18,38,18,0x53637a],[94,92,18,32,18,0x3b4c63]].forEach(a=>addCityBlock(...a));
+    } else if(mapId==='mansion'){
+      [[-96,-90],[96,-90],[-96,90],[96,90]].forEach(([x,z],i)=>addHouse(x,z,[0xfef3c7,0xe2e8f0,0xf1f5f9,0xfde68a][i]));
+    } else if(mapId==='desert'){
+      addPyramid(-96,-92,25,0xc18a45);addPyramid(96,92,25,0xd6a35b);addPalm(-98,70,1.15);addPalm(98,-70,1.15);
+    } else if(mapId==='snow'){
+      addDetailedCabin(-96,-90);addDetailedCabin(96,90);addPine(-98,80,1.2);addPine(98,-80,1.2);
+    }
     checkpointPos={x:0,y:2,z:0};camDistance=12;camPitch=.38;
     respawnPlayer();
     if(window.mundos&&window.mundos.world){window.mundos.world.active=true;window.mundos.world.killY=-20;}
     scene.traverse(o=>{if(o.isMesh&&o.material&&!o.material.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true;}});
   }
-  function doAction() {
-    if(!active||!socket||!socket.connected||!role||!actionReady||isPaused||myAvatar.visible===false)return;
-    const others=window.mpOthers||{};let target=null,best=Infinity;
-    for(const id in others){const o=others[id];if(!o.av.visible||o.duelTeam===role)continue;const p=o.av.position,d=Math.hypot(p.x-myData.x,p.z-myData.z);if(d<best){best=d;target=p;}}
-    if(target)myData.ry=Math.atan2(target.x-myData.x,target.z-myData.z);
-    socket.emit('duelAction',{ry:myData.ry});
-    actionReady=false; setTimeout(()=>{actionReady=true;},750);
+  function doAction(tool) {
+    if(!active||!socket||!socket.connected||!role||!actionReady[tool]||isPaused||myAvatar.visible===false)return;
+    const wait=tool==='gun'?3000:700;
+    actionReady[tool]=false;
+    const btn=tool==='gun'?gunButton:knifeButton;
+    btn.disabled=true;
+    const label=tool==='gun'?'ARMA':'CUCHILLO';
+    let remaining=Math.ceil(wait/1000);
+    btn.innerHTML='<span>'+(tool==='gun'?'🔫':'🔪')+'</span>'+label+' '+(tool==='gun'?'3.0s':'');
+    const tick=setInterval(()=>{remaining=Math.max(0,remaining-1);if(tool==='gun'&&remaining>0)btn.innerHTML='<span>🔫</span>ARMA '+remaining+'.0s';},1000);
+    setTimeout(()=>{clearInterval(tick);actionReady[tool]=true;btn.disabled=false;btn.innerHTML='<span>'+(tool==='gun'?'🔫':'🔪')+'</span>'+label;},wait);
+    socket.emit('duelAction',{tool,ry:myData.ry});
   }
-  action.addEventListener('pointerdown',e=>{e.preventDefault();doAction();});
-  window.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&document.activeElement!==document.getElementById('chatInput'))doAction();});
+  knifeButton.addEventListener('pointerdown',e=>{e.preventDefault();doAction('knife');});
+  gunButton.addEventListener('pointerdown',e=>{e.preventDefault();doAction('gun');});
+  window.addEventListener('keydown',e=>{if(e.repeat||document.activeElement===document.getElementById('chatInput'))return;if(e.code==='KeyQ')doAction('knife');if(e.code==='KeyE')doAction('gun');});
+  function drawDuelTracer(data){
+    if(!data)return;
+    const points=[new THREE.Vector3(data.from.x,data.from.y,data.from.z),new THREE.Vector3(data.to.x,data.to.y,data.to.z)];
+    const geometry=new THREE.BufferGeometry().setFromPoints(points);
+    const material=new THREE.LineBasicMaterial({color:0xffe08a,transparent:true,opacity:.95,depthTest:false});
+    const beam=new THREE.Line(geometry,material);beam.renderOrder=999;scene.add(beam);
+    setTimeout(()=>{scene.remove(beam);geometry.dispose();material.dispose();},500);
+  }
 
   window.addEventListener('mp-socket',ev=>{
     socket=ev.detail;
@@ -505,7 +546,9 @@
     socket.on('duelStart',data=>{
       if(!active)return;
       role=data.role; lobby.style.display='none'; voteScreen.style.display='none'; panel.style.display='block';
-      action.style.display='block'; action.textContent=role==='sheriff'?'⭐ SHERIFF · ACCIÓN':'🔴 MURDERER · ACCIÓN';
+      action.style.display='none'; toolsWrap.style.display='flex';
+      actionReady={gun:true,knife:true};gunButton.disabled=false;knifeButton.disabled=false;
+      gunButton.innerHTML='<span>🔫</span>ARMA';knifeButton.innerHTML='<span>🔪</span>CUCHILLO';
       document.getElementById('duelRole').textContent=role==='sheriff'?'🔵 EQUIPO SHERIFF':'🔴 EQUIPO MURDERER';
       document.getElementById('duelRole').style.color=role==='sheriff'?'#60a5fa':'#f87171';
       document.getElementById('duelScore').textContent=scoreText(data.scores);
@@ -513,21 +556,22 @@
       if(myAvatar)myAvatar.visible=true;
       isPaused=false;
       say('Ronda '+data.round+' · '+data.team.toUpperCase());
-      actionReady=true;
+      actionReady={gun:true,knife:true};
     });
+    socket.on('duelTracer',drawDuelTracer);
     socket.on('duelEliminated',data=>{
-      if(data.id===socket.id){if(myAvatar)myAvatar.visible=false;role=null;isPaused=true;action.style.display='none';say('Has sido eliminado. Espera a la siguiente ronda.');}
+      if(data.id===socket.id){if(myAvatar)myAvatar.visible=false;role=null;isPaused=true;action.style.display='none';toolsWrap.style.display='none';say('Has sido eliminado. Espera a la siguiente ronda.');}
       else {const o=window.mpOthers&&window.mpOthers[data.id];if(o)o.av.visible=false;}
     });
     socket.on('duelRound',data=>{
-      action.style.display='none';role=null;document.getElementById('duelScore').textContent=scoreText(data.scores);
+      action.style.display='none';toolsWrap.style.display='none';role=null;document.getElementById('duelScore').textContent=scoreText(data.scores);
       say(data.winnerTeam==='sheriff'?'🏆 Punto para el equipo Sheriff':'🏆 Punto para el equipo Murderer');
     });
     socket.on('duelFinished',data=>{
-      action.style.display='none';role=null;document.getElementById('duelRole').textContent=data.winnerTeam==='sheriff'?'🏆 ¡GANA SHERIFF!':'🏆 ¡GANA MURDERER!';
+      action.style.display='none';toolsWrap.style.display='none';role=null;document.getElementById('duelRole').textContent=data.winnerTeam==='sheriff'?'🏆 ¡GANA SHERIFF!':'🏆 ¡GANA MURDERER!';
       document.getElementById('duelScore').textContent=scoreText(data.scores);say('Partida terminada. Pulsa salir para volver al menú.');
     });
-    socket.on('duelOpponentLeft',()=>{if(!active)return;role=null;action.style.display='none';say('Un jugador salió. La partida terminó.');});
+    socket.on('duelOpponentLeft',()=>{if(!active)return;role=null;action.style.display='none';toolsWrap.style.display='none';say('Un jugador salió. La partida terminó.');});
   });
 
   const oldLoad=window.loadGameMap;
@@ -553,7 +597,7 @@
     document.getElementById('inGameModal').style.display='none';
   });
   function leaveMode(){
-    active=false;role=null;lobbyStarted=false;panel.style.display='none';lobby.style.display='none';voteScreen.style.display='none';action.style.display='none';
+    active=false;role=null;lobbyStarted=false;panel.style.display='none';lobby.style.display='none';voteScreen.style.display='none';action.style.display='none';toolsWrap.style.display='none';window.duelSolidColliders=[];
     if(window.mundos&&window.mundos.world)window.mundos.world.active=false;
   }
   document.getElementById('leaveGameBtn').addEventListener('click',leaveMode);
