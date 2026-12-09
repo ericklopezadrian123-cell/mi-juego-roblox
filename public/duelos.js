@@ -19,8 +19,8 @@
     #duelPanel{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:16;display:none;min-width:230px;max-width:92vw;padding:10px 16px;border:1px solid #ffffff55;border-radius:14px;background:#0f172add;color:#fff;text-align:center;font:800 14px/1.4 system-ui;pointer-events:none}
     #duelRole{font-size:18px;color:#fbbf24}#duelAction{display:none;min-width:92px;height:58px;padding:0 14px;border:2px solid #ffffff66;border-radius:15px;background:#2563eb;color:white;font-weight:900;touch-action:none}
     /* Mantener accesibles el menú y el chat por encima del lobby/votación. */
-    #robloxMenuBtn{z-index:60!important}
-    #chatBox{z-index:59!important;pointer-events:auto}
+    #robloxMenuBtn{position:fixed!important;top:12px!important;left:12px!important;z-index:10050!important;pointer-events:auto!important}
+    #chatBox{position:fixed!important;z-index:10040!important;pointer-events:auto!important}
     #chatBox #messages{pointer-events:auto}
     #chatBox #chatForm,#chatBox #chatInput{pointer-events:auto}
     #duelLobby,#duelVoteScreen{position:fixed;inset:0;z-index:42;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.88);backdrop-filter:blur(8px);color:#fff;font-family:system-ui}
