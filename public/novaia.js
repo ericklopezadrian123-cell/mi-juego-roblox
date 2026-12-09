@@ -151,7 +151,7 @@
   window.completeQuestIfReady = function (p) { if (asistida) return; return completarAntes(p); };
 
   // ---------- Cuerpo ----------
-  let cuerpo = null, estado = { modo: 'sigue', x: 0, z: 0, accion: null, hasta: 0, oculta: false, color: 0x22ff66 };
+  let cuerpo = null, estado = { modo: 'sigue', x: 0, z: 0, accion: null, hasta: 0, oculta: false, color: 0xff334f };
   function crearCuerpo() {
     const g = new THREE.Group();
     const M = (c, e) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.4, emissive: e || 0x000000 });
@@ -165,10 +165,18 @@
     ojoI.position.set(-0.24, 2, 0.45); ojoD.position.set(0.24, 2, 0.45);
     const antena = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6), metal); antena.position.y = 2.6;
     const punta = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), piel); punta.position.y = 2.9;
+    // Gorro navideño de Santa: copa roja, borde blanco y pompón.
+    const gorroRojo = M(0xc91f3a), nieve = M(0xffffff), dorado = M(0xfbbf24);
+    const alaGorro = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.57, 0.14, 16), nieve); alaGorro.position.set(0, 2.42, 0);
+    const copaGorro = new THREE.Mesh(new THREE.ConeGeometry(0.39, 0.78, 12), gorroRojo); copaGorro.position.set(0.08, 2.82, 0);
+    copaGorro.rotation.z = -0.22;
+    const pompón = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), nieve); pompón.position.set(0.23, 3.22, 0);
+    const bufanda = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.13, 8, 18), gorroRojo); bufanda.rotation.x = Math.PI / 2; bufanda.position.set(0, 1.48, 0);
+    const hebilla = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.08), dorado); hebilla.position.set(0, 1.48, 0.48);
     const brazoI = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.9, 0.28), metal), brazoD = brazoI.clone();
     brazoI.position.set(-0.78, 0.95, 0); brazoD.position.set(0.78, 0.95, 0);
     const aro = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.06, 6, 20), piel); aro.rotation.x = Math.PI / 2; aro.position.y = 0.2;
-    g.add(tronco, pecho, cabeza, ojoI, ojoD, antena, punta, brazoI, brazoD, aro);
+    g.add(tronco, pecho, cabeza, ojoI, ojoD, antena, punta, alaGorro, copaGorro, pompón, bufanda, hebilla, brazoI, brazoD, aro);
     g.userData = { piel, brazoI, brazoD, aro, punta, cabeza };
     g.scale.set(0.85, 0.85, 0.85);
     return g;
@@ -465,7 +473,7 @@
     if (imagenUrl) {
       const img = document.createElement('img');
       img.src = imagenUrl; img.alt = 'Imagen creada por NOVA';
-      img.style.cssText = 'display:block;max-width:min(100%,420px);height:auto;border-radius:12px;margin:8px 0;border:1px solid #22ff66';
+      img.style.cssText = 'display:block;max-width:min(100%,420px);height:auto;border-radius:12px;margin:8px 0;border:1px solid #f5c65b';
       cont.appendChild(img);
     }
     while (cont.children.length > 60) cont.removeChild(cont.firstChild);
@@ -488,32 +496,32 @@
   const estilo = document.createElement('style');
   estilo.textContent = `
     #iaPanel{display:none;padding-bottom:60px;max-width:640px}
-    #iaCaja{margin-top:12px;border-radius:16px;padding:18px;background:linear-gradient(135deg,#02170a,#064e1f);border:2px solid #22ff66;color:#d9ffe3;box-shadow:0 0 18px rgba(34,255,102,.4)}
-    #iaCuerpo{width:110px;height:150px;margin:0 auto 10px;position:relative;animation:iaFlota 2.4s ease-in-out infinite}
-    #iaCuerpo i{position:absolute;display:block;background:#1e293b;border:2px solid #22ff66;box-shadow:0 0 10px #22ff66}
+    #iaCaja{margin-top:12px;border-radius:16px;padding:18px;background:radial-gradient(circle at 90% 5%,rgba(255,255,255,.12),transparent 28%),linear-gradient(145deg,#3b0b18,#781b2c 55%,#123b35);border:2px solid #f5c65b;color:#fff7e8;box-shadow:0 0 22px rgba(201,31,58,.28);position:relative;overflow:hidden}
+    #iaCuerpo{width:110px;height:150px;margin:0 auto 10px;position:relative;animation:iaFlota 2.4s ease-in-out infinite;filter:drop-shadow(0 5px 8px rgba(0,0,0,.35))}
+    #iaCuerpo i{position:absolute;display:block;background:#1e293b;border:2px solid #f5c65b;box-shadow:0 0 9px rgba(245,198,91,.55)}
     #iaCuerpo .cab{left:25px;top:22px;width:60px;height:46px;border-radius:10px}
-    #iaCuerpo .ojo{top:38px;width:12px;height:12px;background:#22ff66;border-radius:3px;animation:iaParpadeo 4s infinite}
+    #iaCuerpo .ojo{top:38px;width:12px;height:12px;background:#ff5368;border-radius:3px;animation:iaParpadeo 4s infinite}
     #iaCuerpo .tro{left:28px;top:74px;width:54px;height:50px;border-radius:8px}
     #iaCuerpo .bra{top:78px;width:14px;height:40px;border-radius:6px}
     #iaCuerpo .ant{left:53px;top:4px;width:4px;height:18px}
-    #iaCuerpo .pun{left:48px;top:-4px;width:14px;height:14px;border-radius:50%;background:#22ff66;animation:iaLate 1s infinite}
+    #iaCuerpo .pun{left:48px;top:-4px;width:14px;height:14px;border-radius:50%;background:#fff;animation:iaLate 1s infinite}
     @keyframes iaFlota{50%{transform:translateY(-8px)}} @keyframes iaParpadeo{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}} @keyframes iaLate{50%{transform:scale(1.5)}}
-    #iaCaja ul{margin:8px 0 8px 18px} #iaCaja li{margin:4px 0}
-    #iaCaja button{border:0;border-radius:10px;padding:12px 18px;font-weight:900;cursor:pointer;color:#fff;background:#16a34a;margin:4px 4px 0 0}
-    #iaCaja button.gris{background:#475569}
-    #iaAviso{min-height:1.3em;margin-top:8px;font-weight:800;color:#fde047}
+    #iaCuerpo:before{content:'';position:absolute;z-index:4;left:43px;top:-5px;width:0;height:0;border-left:20px solid transparent;border-right:20px solid transparent;border-bottom:43px solid #c91f3a;transform:rotate(12deg)}#iaCuerpo:after{content:'';position:absolute;z-index:5;left:39px;top:31px;width:47px;height:8px;border-radius:8px;background:#fff;box-shadow:0 0 5px #fff}#iaCaja:after{content:'❄  ✦  ❄  ✦  ❄';display:block;text-align:center;color:#fff2c6;letter-spacing:9px;font-size:14px;margin-top:12px;opacity:.9}#iaCaja ul{margin:8px 0 8px 18px} #iaCaja li{margin:4px 0}
+    #iaCaja button{border:0;border-radius:10px;padding:12px 18px;font-weight:900;cursor:pointer;color:#fff;background:linear-gradient(135deg,#c91f3a,#9f1239);border:1px solid #f5c65b;margin:4px 4px 0 0}
+    #iaCaja button.gris{background:#475569;border-color:#94a3b8}
+    #iaAviso{min-height:1.3em;margin-top:8px;font-weight:800;color:#ffe08a}
     #iaPrueba{margin-top:12px}
-    #iaLog{background:#010a03;border:1px solid #1a8f3d;border-radius:10px;padding:8px;height:150px;overflow-y:auto;touch-action:pan-y;font-size:.88rem;user-select:text}
+    #iaLog{background:#210b12;border:1px solid #f5c65b;border-radius:10px;padding:8px;height:150px;overflow-y:auto;touch-action:pan-y;font-size:.88rem;user-select:text}
     #iaLog div{margin:3px 0}
     #iaForm{display:flex;gap:6px;margin-top:6px}
-    #iaTexto{flex:1;min-width:0;padding:11px;border-radius:10px;border:1px solid #22ff66;background:#031c0a;color:#d9ffe3;font-size:1rem;user-select:text;touch-action:auto}
+    #iaTexto{flex:1;min-width:0;padding:11px;border-radius:10px;border:1px solid #f5c65b;background:#2b1019;color:#fff7e8;font-size:1rem;user-select:text;touch-action:auto}
   `;
   document.head.appendChild(estilo);
 
   const nav = document.createElement('button');
   nav.className = 'nav-btn';
   nav.id = 'navIA';
-  nav.textContent = '🤖 Nova IA';
+  nav.textContent = '🎄 Nova IA';
   ($('navPlus') || $('navAvatars')).after(nav);
   const panel = document.createElement('div');
   panel.id = 'iaPanel';
