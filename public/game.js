@@ -186,7 +186,6 @@ let checkpointPos = { x: 0, y: 2, z: 0 };
 
 let coinsCount = 0;
 let scoreCount = 0;
-let isSprinting = false;
 let activeCar = null;
 let hasEgg = false;
 
@@ -1229,7 +1228,8 @@ function setPauseModal(open) {
 
 let playerProfile = { name: 'Jugador', color: '#00a2ff' };
 let selectedCategory = 'TODOS';
-let moveSpeed = 0.22;
+const moveSpeed = 0.22;
+let invertCameraVertical = false;
 let camSensitivity = 0.008;
 let camYaw = 0;
 let camPitch = 0.35;
@@ -1311,8 +1311,22 @@ document.getElementById('gameSearch').addEventListener('input', (e) => {
 });
 
 document.getElementById('fogToggle').addEventListener('change', (e) => (scene.fog = e.target.checked ? fog : null));
-document.getElementById('speedRange').addEventListener('input', (e) => (moveSpeed = Number(e.target.value) / 100));
 document.getElementById('sensRange').addEventListener('input', (e) => (camSensitivity = Number(e.target.value) / 1000));
+document.getElementById('cameraDistanceRange').addEventListener('input', (e) => {
+  camDistance = Math.max(MIN_CAMERA_DISTANCE, Math.min(MAX_CAMERA_DISTANCE, Number(e.target.value)));
+});
+document.getElementById('graphicsQuality').addEventListener('change', (e) => {
+  const quality = e.target.value;
+  const ratio = quality === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : quality === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.15) : 0.85;
+  renderer.setPixelRatio(ratio);
+  renderer.shadowMap.enabled = quality !== 'low' && document.getElementById('shadowsToggle').checked;
+});
+document.getElementById('shadowsToggle').addEventListener('change', (e) => {
+  renderer.shadowMap.enabled = e.target.checked && document.getElementById('graphicsQuality').value !== 'low';
+});
+document.getElementById('invertCameraToggle').addEventListener('change', (e) => {
+  invertCameraVertical = e.target.checked;
+});
 
 const shiftLockReticle = document.getElementById('shiftLockReticle');
 const shiftLockTouch = document.getElementById('shiftLockTouch');
@@ -1342,7 +1356,7 @@ window.addEventListener('mousemove', (e) => {
   lastMouseX = e.clientX;
   lastMouseY = e.clientY;
   camYaw -= dx * camSensitivity;
-  camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * camSensitivity));
+  camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * camSensitivity * (invertCameraVertical ? -1 : 1)));
   if (shiftLockOn || camDistance <= 1.05) myData.ry = camYaw + Math.PI;
 });
 renderer.domElement.addEventListener('wheel', (e) => {
@@ -1404,7 +1418,7 @@ window.addEventListener('touchmove', (e) => {
   lastTouchX = t.clientX;
   lastTouchY = t.clientY;
   camYaw -= dx * (camSensitivity * 1.35);
-  camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35)));
+  camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35) * (invertCameraVertical ? -1 : 1)));
   if (shiftLockOn || camDistance <= 1.05) myData.ry = camYaw + Math.PI;
 }, { passive: false, capture: true });
 
@@ -1453,11 +1467,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'CapsLock' && inActiveGame && document.activeElement !== document.getElementById('chatInput')) { e.preventDefault(); setShiftLock(!shiftLockOn); return; }
   if (isPaused || document.activeElement === document.getElementById('chatInput')) return;
   if (e.code === 'KeyE') interactAction();
-  if (e.code === 'ShiftLeft') isSprinting = true;
   keys[e.code] = true;
 });
 window.addEventListener('keyup', (e) => {
-  if (e.code === 'ShiftLeft') isSprinting = false;
   keys[e.code] = false;
 });
 
@@ -1468,11 +1480,6 @@ document.querySelectorAll('.btn-touch').forEach((btn) => {
 document.getElementById('jumpTouch').addEventListener('touchstart', (e) => {
   e.preventDefault();
   if (!isPaused && myData.onGround && !activeCar) { myData.vy = 0.29 * (window.multSalto || 1); myData.onGround = false; }
-});
-document.getElementById('sprintTouch').addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  isSprinting = !isSprinting;
-  e.target.style.background = isSprinting ? 'rgba(245, 158, 11, 0.9)' : 'rgba(37, 99, 235, 0.78)';
 });
 document.getElementById('actionTouch').addEventListener('touchstart', (e) => {
   e.preventDefault();
@@ -1511,8 +1518,8 @@ function animateLimbs(avatar, isMoving, onGround) {
     if (u.leftKnee) u.leftKnee.rotation.x = 0.28;
     if (u.rightKnee) u.rightKnee.rotation.x = 0.28;
   } else if (isMoving) {
-    u.walkPhase += isSprinting ? 0.34 : 0.24;
-    const swing = Math.sin(u.walkPhase) * (isSprinting ? 0.82 : 0.62);
+    u.walkPhase += 0.24;
+    const swing = Math.sin(u.walkPhase) * 0.62;
     const kneeL = Math.max(0, Math.sin(u.walkPhase + Math.PI)) * 0.48;
     const kneeR = Math.max(0, Math.sin(u.walkPhase)) * 0.48;
     u.leftArm.rotation.x = swing;
@@ -1612,7 +1619,7 @@ function avanzar() {
       }
 
       const len = Math.hypot(moveX, moveZ);
-      const curSpeed = (isSprinting ? moveSpeed * 1.55 : moveSpeed) * (window.multVelocidad || 1) * (joy ? joy.fuerza : 1);
+      const curSpeed = moveSpeed * (window.multVelocidad || 1) * (joy ? joy.fuerza : 1);
       if (len > 0) {
         moveX = (moveX / len) * curSpeed;
         moveZ = (moveZ / len) * curSpeed;

@@ -460,12 +460,28 @@
           <input type="checkbox" id="fogToggle" checked />
         </div>
         <div class="setting-item">
-          <label for="speedRange">Velocidad de personaje</label>
-          <input type="range" id="speedRange" min="14" max="36" value="22" />
+          <label for="sensRange">Sensibilidad de cámara (dedo / mouse)</label>
+          <input type="range" id="sensRange" min="3" max="20" value="8" />
         </div>
         <div class="setting-item">
-          <label for="sensRange">Sensibilidad de cámara (dedo / mouse)</label>
-          <input type="range" id="sensRange" min="3" max="16" value="8" />
+          <label for="cameraDistanceRange">Distancia inicial de cámara</label>
+          <input type="range" id="cameraDistanceRange" min="5" max="30" value="12" />
+        </div>
+        <div class="setting-item">
+          <label for="graphicsQuality">Calidad gráfica</label>
+          <select id="graphicsQuality">
+            <option value="low">Baja (mejor rendimiento)</option>
+            <option value="medium" selected>Media</option>
+            <option value="high">Alta (más detalle)</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label for="shadowsToggle">Sombras dinámicas</label>
+          <input type="checkbox" id="shadowsToggle" checked />
+        </div>
+        <div class="setting-item">
+          <label for="invertCameraToggle">Invertir cámara vertical</label>
+          <input type="checkbox" id="invertCameraToggle" />
         </div>
       </div>
     </main>
@@ -513,7 +529,6 @@
     </div>
     <div class="action-pad">
       <div class="action-row">
-        <button class="btn-act" id="sprintTouch">CORRER</button>
         <button class="btn-act" id="actionTouch">AUTO / E</button>
         <button class="btn-act" id="shiftLockTouch" aria-pressed="false">BLOQUEO</button>
       </div>
