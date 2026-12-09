@@ -398,7 +398,12 @@
   function addOutdoorDetails(mapId) {
     // Cordilleras altas alrededor del horizonte.
     const palette=mapId==='snow'?[0x64748b,0xf8fafc]:mapId==='desert'?[0x9a6539,0xe8bd78]:[0x365b45,0x8a9b83];
-    for(const axis of ['x','z'])for(const side of [-1,1])addMountainRidge(axis,side,palette[0],palette[1],axis==='x'?1:2);
+    if(mapId==='city'){
+      // Skyline lejano en vez de cordillera para conservar la identidad urbana.
+      [[-145,-118,26,75,24,0x334155],[-105,-145,22,96,22,0x475569],[-55,-146,28,68,24,0x3b4c63],[8,-146,24,88,22,0x475569],[65,-145,30,72,25,0x334155],[118,-120,26,100,24,0x475569],[-145,105,24,84,23,0x475569],[-85,145,30,74,25,0x334155],[-20,146,22,105,22,0x475569],[48,145,28,78,25,0x334155],[112,120,26,92,23,0x475569]].forEach(a=>addCityBlock(...a));
+    }else{
+      for(const axis of ['x','z'])for(const side of [-1,1])addMountainRidge(axis,side,palette[0],palette[1],axis==='x'?1:2);
+    }
     if(mapId==='forest'){
       for(let i=0;i<18;i++){const x=-132+(i*31)%264,z=-126+(i*53)%252;if(Math.abs(x)<58&&Math.abs(z)<58)continue;organicHill(x,z,10+(i%4)*4,5+(i%3)*3,9+(i%5)*2,[0x477a45,0x356b40,0x5c8b50][i%3]);}
       for(const [x,z] of [[-108,-70],[-105,72],[105,-78],[108,65],[-72,112],[75,-112]]){addRock(x,z,1.8);addRoundTree(x+8,z+6,1.3,1);}
