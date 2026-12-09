@@ -1418,7 +1418,7 @@ window.addEventListener('touchmove', (e) => {
   lastTouchX = t.clientX;
   lastTouchY = t.clientY;
   camYaw -= dx * (camSensitivity * 1.35);
-  camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35)));
+  camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * (camSensitivity * 1.35) * (invertCameraVertical ? -1 : 1)));
   if (shiftLockOn || camDistance <= 1.05) myData.ry = camYaw + Math.PI;
 }, { passive: false, capture: true });
 
