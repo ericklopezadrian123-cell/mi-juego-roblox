@@ -513,7 +513,7 @@
   gunButton.addEventListener('pointerdown',e=>{e.preventDefault();doAction('gun');});
   window.addEventListener('keydown',e=>{if(e.repeat||document.activeElement===document.getElementById('chatInput'))return;if(e.code==='KeyQ')doAction('knife');if(e.code==='KeyE')doAction('gun');});
   function drawDuelTracer(data){
-    if(!data||!window.THREE)return;
+    if(!data)return;
     const points=[new THREE.Vector3(data.from.x,data.from.y,data.from.z),new THREE.Vector3(data.to.x,data.to.y,data.to.z)];
     const geometry=new THREE.BufferGeometry().setFromPoints(points);
     const material=new THREE.LineBasicMaterial({color:0xffe08a,transparent:true,opacity:.95,depthTest:false});
