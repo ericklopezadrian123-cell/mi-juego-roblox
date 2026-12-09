@@ -206,6 +206,7 @@ function startDuelRound(room) {
   if (ids.length < 2) return;
   duel.round++;
   duel.alive = {};
+  duel.cooldowns = {};
   const sheriffs = ids.slice(0, duel.teamSize);
   const murderers = ids.slice(duel.teamSize);
   const allPlayers = [];
@@ -213,7 +214,7 @@ function startDuelRound(room) {
     const p = room.players[id];
     const team = index < duel.teamSize ? 'sheriff' : 'murderer';
     const teamIndex = team === 'sheriff' ? index : index - duel.teamSize;
-    const x = team === 'sheriff' ? -62 : 62;
+    const x = team === 'sheriff' ? -104 : 104;
     const z = (teamIndex - (duel.teamSize - 1) / 2) * 9;
     p.team = team;
     p.role = team;
@@ -420,31 +421,45 @@ io.on('connection', (socket) => {
   socket.on('duelAction', (data) => {
     const roomId = socket.data.room, room = roomId && rooms[roomId];
     const duel = room && room.gameId === 'duelos_sheriff' && room.duel;
-    if (!duel || !duel.active) return;
+    if (!duel || !duel.active || !data || !['gun','knife'].includes(data.tool) || !isNum(data.ry)) return;
     const actor = room.players[socket.id];
-    if (!actor || actor.alive === false || !data || !isNum(data.ry)) return;
-    const now = Date.now();
-    if (now - (duel.cooldowns?.[socket.id] || 0) < 700) return;
+    if (!actor || actor.alive === false) return;
+    const tool=data.tool, now=Date.now(), cooldownKey=socket.id+':'+tool;
     if (!duel.cooldowns) duel.cooldowns = {};
-    duel.cooldowns[socket.id] = now;
-    actor.ry = data.ry;
-    const enemies = Object.values(room.players).filter(p => p.team !== actor.team && p.alive !== false);
-    let target = null, best = Infinity;
-    for (const p of enemies) {
-      const dx = p.x - actor.x, dz = p.z - actor.z, dist = Math.hypot(dx, dz);
-      if (dist < best) { best = dist; target = p; }
+    const cooldown=tool==='gun'?3000:700;
+    if (now-(duel.cooldowns[cooldownKey]||0)<cooldown) return;
+    duel.cooldowns[cooldownKey]=now;
+    actor.ry=data.ry;
+    const dirX=Math.sin(actor.ry), dirZ=Math.cos(actor.ry);
+    const start={x:actor.x+dirX*.9,y:actor.y+2.0,z:actor.z+dirZ*.9};
+    const enemies=Object.values(room.players).filter(p=>p.team!==actor.team&&p.alive!==false);
+    let target=null, bestAlong=Infinity;
+    if(tool==='gun'){
+      const maxRange=95;
+      for(const p of enemies){
+        const dx=p.x-start.x,dz=p.z-start.z;
+        const along=dx*dirX+dz*dirZ;
+        if(along<0||along>maxRange)continue;
+        const perp=Math.abs(dx*dirZ-dz*dirX);
+        const vertical=Math.abs((p.y+1.7)-start.y);
+        // Hitbox invisible tipo cápsula alrededor del avatar, independiente de su ropa/modelo.
+        if(perp<=1.35&&vertical<=2.15&&along<bestAlong){bestAlong=along;target=p;}
+      }
+      const end=target?{x:target.x,y:target.y+1.7,z:target.z}:{x:start.x+dirX*maxRange,y:start.y,z:start.z+dirZ*maxRange};
+      io.to(roomId).emit('duelTracer',{from:start,to:end,hit:!!target});
+    } else {
+      let best=Infinity;
+      for(const p of enemies){
+        const dx=p.x-actor.x,dz=p.z-actor.z,dist=Math.hypot(dx,dz);
+        const facing=dist>0?(dx/dist)*dirX+(dz/dist)*dirZ:0;
+        if(dist<=5.2&&Math.abs(p.y-actor.y)<=3.5&&facing>.55&&dist<best){best=dist;target=p;}
+      }
     }
-    if (!target) return;
-    const dx = target.x - actor.x, dz = target.z - actor.z, dist = Math.hypot(dx, dz);
-    const range = actor.team === 'sheriff' ? 20 : 7;
-    if (dist < 0.01 || dist > range || Math.abs(target.y - actor.y) > 4) return;
-    const facing = (dx / dist) * Math.sin(actor.ry) + (dz / dist) * Math.cos(actor.ry);
-    if (facing < 0.25) return;
-    target.alive = false;
-    duel.alive[target.id] = false;
-    io.to(roomId).emit('duelEliminated', { id: target.id, by: socket.id, team: target.team });
-    const remaining = Object.values(room.players).filter(p => p.team !== actor.team && p.alive !== false).length;
-    if (remaining === 0) finishDuelRound(room, actor.team);
+    if(!target)return;
+    target.alive=false;duel.alive[target.id]=false;
+    io.to(roomId).emit('duelEliminated',{id:target.id,by:socket.id,team:target.team,tool});
+    const remaining=Object.values(room.players).filter(p=>p.team!==actor.team&&p.alive!==false).length;
+    if(remaining===0)finishDuelRound(room,actor.team);
   });
 
   socket.on('playerMovement', (data) => {
