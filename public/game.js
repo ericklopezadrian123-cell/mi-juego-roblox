@@ -456,7 +456,7 @@ function renderShopCatalog() {
     const card = document.createElement('div');
     card.className = 'shop-card';
     card.innerHTML = `
-      <div class="item-cat-tag">${item.catLabel}</div>
+      <div class="item-cat-tag">${item.catLabel}${item.limitedLabel ? " · " + item.limitedLabel : ""}</div>
       <div class="item-swatch" style="background:${item.color}">${item.icon}</div>
       <div class="item-title">${item.name}</div>
       <div class="item-price">${item.price === 0 ? 'Gratis' : `💎 ${conComas(item.price)} Rotbux`}</div>
