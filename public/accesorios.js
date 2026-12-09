@@ -37,6 +37,16 @@
     });
   });
 
+  // Gorro navideño exclusivo: deja de venderse al terminar diciembre de 2026.
+  // El artículo permanece registrado para que sus propietarios lo conserven y equipen.
+  const FIN_NAVIDAD = new Date(2027, 0, 1, 0, 0, 0, 0);
+  SHOP_ITEMS.push({
+    id: 'hat_navidad_2026', type: 'HAT', catLabel: 'Sombrero',
+    name: 'Gorro Navideño Exclusivo 2026', price: 1500,
+    color: '#c91f3a', icon: '🎅', style: 'santa_hat',
+    limitedUntil: FIN_NAVIDAD.getTime(), limitedLabel: 'EXCLUSIVO · SOLO DICIEMBRE'
+  });
+
   // Formas de los estilos nuevos
   const armarAntes = window.buildCosmeticMeshes;
   window.buildCosmeticMeshes = function (avatar) {
@@ -48,6 +58,18 @@
       m.position.set(x, y, z);
       g.add(m);
       return m;
+    }
+    if (hat.style === 'santa_hat') {
+      const rojo = new THREE.MeshStandardMaterial({ color: 0xc91f3a, roughness: 0.65 });
+      const blanco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+      const copa = new THREE.Mesh(new THREE.ConeGeometry(0.43, 0.92, 16), rojo);
+      copa.position.set(0.08, 4.48, 0);
+      copa.rotation.z = -0.18;
+      const ala = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.16, 20), blanco);
+      ala.position.set(0, 4.04, 0);
+      const pompón = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), blanco);
+      pompón.position.set(0.18, 4.96, 0);
+      g.add(copa, ala, pompón);
     }
     if (hat.style === 'helmet') {
       caja(1.02, 0.4, 1.02, hat.color, 0, 3.12, 0);
