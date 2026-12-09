@@ -556,7 +556,7 @@
       if(myAvatar)myAvatar.visible=true;
       isPaused=false;
       say('Ronda '+data.round+' · '+data.team.toUpperCase());
-      actionReady=true;
+      actionReady={gun:true,knife:true};
     });
     socket.on('duelTracer',drawDuelTracer);
     socket.on('duelEliminated',data=>{
@@ -571,7 +571,7 @@
       action.style.display='none';toolsWrap.style.display='none';role=null;document.getElementById('duelRole').textContent=data.winnerTeam==='sheriff'?'🏆 ¡GANA SHERIFF!':'🏆 ¡GANA MURDERER!';
       document.getElementById('duelScore').textContent=scoreText(data.scores);say('Partida terminada. Pulsa salir para volver al menú.');
     });
-    socket.on('duelOpponentLeft',()=>{if(!active)return;role=null;action.style.display='none';say('Un jugador salió. La partida terminó.');});
+    socket.on('duelOpponentLeft',()=>{if(!active)return;role=null;action.style.display='none';toolsWrap.style.display='none';say('Un jugador salió. La partida terminó.');});
   });
 
   const oldLoad=window.loadGameMap;
