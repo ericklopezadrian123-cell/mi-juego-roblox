@@ -434,7 +434,11 @@ function renderShopCatalog() {
   const grid = document.getElementById('shopGrid');
   grid.innerHTML = '';
 
-  const list = SHOP_ITEMS.filter((it) => selectedShopType === 'ALL' || it.type === selectedShopType);
+  const ahora = Date.now();
+  const list = SHOP_ITEMS.filter((it) =>
+    (selectedShopType === 'ALL' || it.type === selectedShopType) &&
+    (!it.limitedUntil || ahora < it.limitedUntil || ownedItemIds.includes(it.id))
+  );
   list.forEach((item) => {
     const owned = ownedItemIds.includes(item.id);
     const equipped = equippedItems[item.type] === item.id;
