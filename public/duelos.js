@@ -381,6 +381,43 @@
     const snowCap=new THREE.Mesh(new THREE.BoxGeometry(12,.55,18),snow);snowCap.position.set(0,13.1,0);snowCap.rotation.z=.02;g.add(snowCap);
     g.position.set(x,0,z);scene.add(g);propsObjects.push(g);colliderOnly(x,0,z,19,17,16);
   }
+  function addMountainRidge(axis, side, baseColor, peakColor, seed=0) {
+    const g=new THREE.Group(), rock=sceneryMat(baseColor,1), peak=sceneryMat(peakColor,.96);
+    for(let i=0;i<9;i++){
+      const along=-142+i*35,height=38+((i*17+seed*13)%5)*11,width=25+((i*7+seed)%4)*6,depth=30+((i*11+seed)%3)*8;
+      const px=axis==='x'?along:side*145,pz=axis==='x'?side*145:along;
+      const mountain=new THREE.Mesh(new THREE.ConeGeometry(width,height,7),rock);
+      mountain.position.set(px,height*.48,pz);mountain.rotation.y=(i%3)*.28;mountain.castShadow=true;mountain.receiveShadow=true;g.add(mountain);
+      const shoulder=new THREE.Mesh(new THREE.ConeGeometry(width*.58,height*.48,7),peak);
+      shoulder.position.set(px,height*.78,pz);shoulder.rotation.y=(i%3)*.28;shoulder.castShadow=true;g.add(shoulder);
+      const foothill=new THREE.Mesh(new THREE.SphereGeometry(1,9,6),rock);
+      foothill.position.set(px,7,pz);foothill.scale.set(axis==='x'?width*1.3:depth,12,axis==='x'?depth:width*1.3);foothill.castShadow=true;g.add(foothill);
+    }
+    scene.add(g);propsObjects.push(g);
+  }
+  function addOutdoorDetails(mapId) {
+    // Cordilleras altas alrededor del horizonte.
+    const palette=mapId==='snow'?[0x64748b,0xf8fafc]:mapId==='desert'?[0x9a6539,0xe8bd78]:[0x365b45,0x8a9b83];
+    for(const axis of ['x','z'])for(const side of [-1,1])addMountainRidge(axis,side,palette[0],palette[1],axis==='x'?1:2);
+    if(mapId==='forest'){
+      for(let i=0;i<18;i++){const x=-132+(i*31)%264,z=-126+(i*53)%252;if(Math.abs(x)<58&&Math.abs(z)<58)continue;organicHill(x,z,10+(i%4)*4,5+(i%3)*3,9+(i%5)*2,[0x477a45,0x356b40,0x5c8b50][i%3]);}
+      for(const [x,z] of [[-108,-70],[-105,72],[105,-78],[108,65],[-72,112],[75,-112]]){addRock(x,z,1.8);addRoundTree(x+8,z+6,1.3,1);}
+      for(let i=0;i<12;i++){const x=-95+(i*37)%190,z=-92+(i*61)%184;if(Math.abs(x)<25&&Math.abs(z)<25)continue;sceneryMesh(new THREE.CylinderGeometry(.55,.72,9,7),sceneryMat(0x70452a),x,1.1,z);organicHill(x+5,z+4,4,2.2,3,0x2f6b3b);}
+      addWater(-118,0,8,72,0x299dbd);addWaterfall(-118,0,23,12);
+    }else if(mapId==='desert'){
+      for(let i=0;i<20;i++){const x=-132+(i*43)%264,z=-126+(i*67)%252;if(Math.abs(x)<55&&Math.abs(z)<55)continue;organicHill(x,z,14+(i%4)*5,4+(i%3)*2,10+(i%5)*3,[0xe7b965,0xc99145,0xf0c777][i%3]);}
+      for(const [x,z] of [[-115,-90],[112,-85],[-112,92],[115,88],[-72,120],[70,-120]]){addPyramid(x,z,15,0xb7793d);addPalm(x+9,z+5,1.2);}
+      addWater(90,-105,22,18,0x38a3c5);addPalm(78,-105,1.4);addPalm(102,-105,1.25);
+      for(let i=0;i<14;i++)addRuinedColumn(-115+(i*37)%230,-110+(i*59)%220,5+(i%4)*2);
+    }else if(mapId==='snow'){
+      for(let i=0;i<16;i++){const x=-132+(i*41)%264,z=-128+(i*73)%256;if(Math.abs(x)<58&&Math.abs(z)<58)continue;addSnowPeak(x,z,34+(i%4)*12);organicHill(x+7,z+8,12,6,10,0xf8fafc);}
+      for(let i=0;i<22;i++){const x=-130+(i*29)%260,z=-125+(i*47)%250;if(Math.abs(x)<55&&Math.abs(z)<55)continue;addPine(x,z,.75+(i%4)*.12);}
+      addWater(-105,105,32,22,0x9be5f5);for(const [x,z] of [[-118,-25],[118,25],[-95,112],[95,-112]])addRock(x,z,1.9);
+    }else if(mapId==='mansion'){
+      for(let i=0;i<18;i++){const x=-132+(i*37)%264,z=-125+(i*59)%250;if(Math.abs(x)<52&&Math.abs(z)<52)continue;addRoundTree(x,z,1.05+(i%3)*.18,i%3);organicHill(x+5,z+4,5,2.2,4,0x3b7045);}
+      for(const [x,z] of [[-112,-105],[112,-105],[-112,105],[112,105]]){addFountain(x,z,.65);addFlowerBeds(x+12,z,14);}
+    }
+  }
   function buildArena(mapId) {
     if(window.mundos&&window.mundos.world) window.mundos.world.active=false;
     clearMapObjects();
@@ -392,11 +429,11 @@
       snow:{sky:0x9bdcf5,ground:'#e2e8f0',floor:0xe2e8f0,wall:0x64748b}
     };
     const t=themes[mapId]||themes.forest;
-    scene.background=new THREE.Color(t.sky); fog.color=new THREE.Color(t.sky); fog.near=115; fog.far=390;
+    scene.background=new THREE.Color(t.sky); fog.color=new THREE.Color(t.sky); fog.near=145; fog.far=520;
     window.duelSolidColliders = [];
-    createBlock(0,-.5,0,250,1,250,t.floor,true,t.ground);
-    createPerimeterWalls(250,t.wall);
-    const edge=124, wallThickness=3;
+    createBlock(0,-.5,0,320,1,320,t.floor,true,t.ground);
+    createPerimeterWalls(320,t.wall);
+    const edge=159, wallThickness=3;
     window.duelSolidColliders.push(
       {minX:-edge,maxX:edge,minY:0,maxY:7,minZ:-edge-wallThickness/2,maxZ:-edge+wallThickness/2},
       {minX:-edge,maxX:edge,minY:0,maxY:7,minZ:edge-wallThickness/2,maxZ:edge+wallThickness/2},
@@ -478,6 +515,7 @@
         sceneryMesh(new THREE.IcosahedronGeometry(1.25+(i%3)*.4,0),sceneryMat(i%2?0xf8fafc:0xb9d7e8),x,.9,z,1.4,.8,1.1);
       }
     }
+    addOutdoorDetails(mapId);
     // Sectores exteriores con cobertura para que el mapa amplio también tenga rutas y escondites.
     if(mapId==='forest'){
       [[-100,-88],[100,-88],[-100,88],[100,88]].forEach(([x,z],i)=>addRoundTree(x,z,1.15,i));
