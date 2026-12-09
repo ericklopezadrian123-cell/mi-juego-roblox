@@ -18,6 +18,11 @@
   css.textContent = `
     #duelPanel{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:16;display:none;min-width:230px;max-width:92vw;padding:10px 16px;border:1px solid #ffffff55;border-radius:14px;background:#0f172add;color:#fff;text-align:center;font:800 14px/1.4 system-ui;pointer-events:none}
     #duelRole{font-size:18px;color:#fbbf24}#duelAction{display:none;min-width:92px;height:58px;padding:0 14px;border:2px solid #ffffff66;border-radius:15px;background:#2563eb;color:white;font-weight:900;touch-action:none}
+    /* Mantener accesibles el menú y el chat por encima del lobby/votación. */
+    #robloxMenuBtn{z-index:60!important}
+    #chatBox{z-index:59!important;pointer-events:auto}
+    #chatBox #messages{pointer-events:auto}
+    #chatBox #chatForm,#chatBox #chatInput{pointer-events:auto}
     #duelLobby,#duelVoteScreen{position:fixed;inset:0;z-index:42;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.88);backdrop-filter:blur(8px);color:#fff;font-family:system-ui}
     .duel-card{width:min(560px,96vw);max-height:90vh;overflow:auto;background:#111827;border:1px solid #475569;border-radius:20px;padding:20px;box-shadow:0 18px 55px #0009}
     .duel-card h2{margin:0 0 6px;font-size:24px}.duel-muted{color:#cbd5e1;font-size:13px;margin:0 0 16px}
