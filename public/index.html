@@ -329,6 +329,14 @@
   </style>
 </head>
 <body>
+  <!-- Intro de video -->
+<div id="videoIntro" style="position:fixed; inset:0; z-index:100; background:#000; display:flex; align-items:center; justify-content:center;">
+  <video id="introVideo" autoplay muted playsinline style="width:100%; height:100%; object-fit:cover;">
+    <source src="/intro.mp4" type="video/mp4">
+    Tu navegador no soporta el video.
+  </video>
+  <button id="skipIntro" style="position:absolute; bottom:30px; right:30px; padding:12px 24px; background:#2563eb; color:#fff; border:none; border-radius:10px; font-weight:800; font-size:1rem; cursor:pointer; z-index:101;">Saltar intro</button>
+</div>
 
   <!-- Pantalla inicial -->
   <div id="introScreen">
