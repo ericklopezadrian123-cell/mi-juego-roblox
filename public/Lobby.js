@@ -213,5 +213,17 @@
     };
     mas.onclick = poner;
     poner();
+
+    // Experiencia independiente de bloques, con su propio menú y controles.
+    if (category === 'TODOS' && (!f || 'minecraft bedrock'.includes(f) || 'minecraft'.includes(f) || 'bedrock'.includes(f))) {
+      const craft = document.createElement('div');
+      craft.className = 'game-card';
+      craft.innerHTML = `
+        <div class="game-thumb"><div style="height:100%;display:grid;place-items:center;background:linear-gradient(#75b9e7 0 58%,#4d8a35 58%);font-size:54px;text-shadow:3px 3px #253b20">🧱🌳</div></div>
+        <div class="game-body"><div><div class="game-name">Minecraft Bedrock</div><div class="game-meta">SANDBOX · MUNDOS Y BLOQUES</div></div><button class="play-game-btn">Jugar</button></div>`;
+      craft.onclick = () => { window.location.href = '/minecraft.html'; };
+      grid.appendChild(craft);
+      if (hd) hd.textContent = 'Experiencias Destacadas (' + (filtered.length + 1) + ')';
+    }
   };
 })();
