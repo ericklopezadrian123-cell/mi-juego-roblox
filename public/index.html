@@ -335,7 +335,6 @@
     <source src="/intro.mp4" type="video/mp4">
     Tu navegador no soporta el video.
   </video>
-  <button id="soundIntro" type="button" style="position:absolute; bottom:30px; left:30px; padding:12px 18px; background:#0f766e; color:#fff; border:none; border-radius:10px; font-weight:800; font-size:1rem; cursor:pointer; z-index:101; display:none;">🔊 Activar sonido</button>
   <button id="skipIntro" type="button" style="position:absolute; bottom:30px; right:30px; padding:12px 24px; background:#2563eb; color:#fff; border:none; border-radius:10px; font-weight:800; font-size:1rem; cursor:pointer; z-index:101;">Saltar intro</button>
 </div>
 
@@ -550,47 +549,63 @@
     const videoIntro = document.getElementById("videoIntro");
     const introVideo = document.getElementById("introVideo");
     const skipIntro = document.getElementById("skipIntro");
-    const soundIntro = document.getElementById("soundIntro");
     const introScreen = document.getElementById("introScreen");
 
     if (!videoIntro || !introVideo || !introScreen) return;
 
+    let introFinished = false;
+    let waitingForUserGesture = false;
+
     function hideIntro() {
+      if (introFinished) return;
+      introFinished = true;
       introVideo.pause();
+      introVideo.currentTime = 0;
       videoIntro.style.display = "none";
       introScreen.style.display = "flex";
+      window.removeEventListener("pointerdown", startWithSound, true);
+      window.removeEventListener("keydown", startWithSound, true);
+    }
+
+    async function startWithSound() {
+      if (introFinished || !waitingForUserGesture) return;
+      waitingForUserGesture = false;
+      introVideo.muted = false;
+      introVideo.volume = 1;
+      try {
+        await introVideo.play();
+      } catch (error) {
+        waitingForUserGesture = true;
+      }
+      if (!waitingForUserGesture) {
+        window.removeEventListener("pointerdown", startWithSound, true);
+        window.removeEventListener("keydown", startWithSound, true);
+      }
     }
 
     skipIntro?.addEventListener("click", hideIntro);
     introVideo.addEventListener("ended", hideIntro);
     introVideo.addEventListener("error", hideIntro, { once: true });
 
-    soundIntro?.addEventListener("click", async () => {
-      introVideo.muted = false;
-      introVideo.volume = 1;
-      try {
-        await introVideo.play();
-        soundIntro.style.display = "none";
-      } catch (error) {
-        soundIntro.textContent = "Toca para activar el sonido";
-        soundIntro.style.display = "block";
-      }
-    });
-
     introScreen.style.display = "none";
     introVideo.muted = false;
     introVideo.volume = 1;
+
     const playback = introVideo.play();
     if (playback && typeof playback.catch === "function") {
-      playback.catch(() => {
-        // Algunos navegadores bloquean el autoplay con audio hasta recibir un toque.
-        introVideo.muted = true;
-        introVideo.play().catch(() => {});
-        if (soundIntro) soundIntro.style.display = "block";
+      playback.catch(async () => {
+        if (introFinished) return;
+        waitingForUserGesture = true;
+        // Chrome/Android exige una interacción real para permitir audio.
+        // No se muestra un botón: el primer toque o tecla inicia la intro con sonido.
+        introVideo.pause();
+        introVideo.currentTime = 0;
+        window.addEventListener("pointerdown", startWithSound, true);
+        window.addEventListener("keydown", startWithSound, true);
       });
     }
   })();
-  </script>
+  </script>t>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
