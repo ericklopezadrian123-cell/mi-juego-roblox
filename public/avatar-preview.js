@@ -1,4 +1,4 @@
-// Visor de avatar de Nova Blox reutilizando el mismo rig y los accesorios del catálogo.
+// Visor de avatar de Nova Blox: utiliza el mismo modelo R6 y el catálogo equipado.
 const SHOP_ITEMS = [
   { id: 'hat_none', type: 'HAT', catLabel: 'Sombrero', name: 'Sin Sombrero', price: 0, color: '#cbd5e1', icon: '🙂', style: 'none' },
   { id: 'hat_cap_red', type: 'HAT', catLabel: 'Sombrero', name: 'Gorra Deportiva Roja', price: 350, color: '#ef4444', icon: '🧢', style: 'cap' },
@@ -29,9 +29,10 @@ const SHOP_ITEMS = [
 let equippedItems={HAT:'hat_none',SHIRT:'shirt_basic',SHOES:'shoes_none',GEAR:'gear_none'};
 let customColors={skin:'#fde047',torso:'#00a2ff',legs:'#1e3a8a'};
 let activeBodyType='classic';
-function baseBuildCosmeticMeshes(avatarGroup){
+function getItemById(id) {
   return SHOP_ITEMS.find((it) => it.id === id) || SHOP_ITEMS[0];
 }
+
 
 function baseBuildCosmeticMeshes(avatarGroup) {
   const oldCosmetics = avatarGroup.userData.cosmeticsGroup;
@@ -227,6 +228,7 @@ function baseBuildCosmeticMeshes(avatarGroup) {
   avatarGroup.add(cGroup);
   avatarGroup.userData.cosmeticsGroup = cGroup;
 }
+
 window.buildCosmeticMeshes=baseBuildCosmeticMeshes;
 function buildCosmeticMeshes(avatarGroup){window.buildCosmeticMeshes(avatarGroup)}
 function createAvatar(colorHex, name) {
@@ -538,7 +540,7 @@ function createAvatar(colorHex, name) {
     }
   };
 })()
-window.NovaAvatarPreview=function(config,scene){
+window.NovaAvatarPreview=function(config,previewScene){
  const c=config||{};
  equippedItems=Object.assign({HAT:'hat_none',SHIRT:'shirt_basic',SHOES:'shoes_none',GEAR:'gear_none'},c.eq||{});
  customColors=Object.assign({skin:'#fde047',torso:'#00a2ff',legs:'#1e3a8a'},c.colores||{});
@@ -546,6 +548,6 @@ window.NovaAvatarPreview=function(config,scene){
  const shirt=getItemById(equippedItems.SHIRT);
  const avatar=createAvatar(shirt.style==='basic'?customColors.torso:shirt.color,'');
  avatar.children.filter(x=>x.isSprite).forEach(x=>avatar.remove(x));
- scene.add(avatar);
+ previewScene.add(avatar);
  return avatar;
 };
