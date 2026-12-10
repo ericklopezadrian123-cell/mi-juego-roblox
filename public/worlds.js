@@ -295,8 +295,77 @@
     scene.add(sun, moon);
     propsObjects.push(sun, moon);
   }
+  // Texturas pixeladas originales para los suelos de cada mundo.
+  // Se generan localmente: no descargan imágenes ni modifican al avatar.
+  const groundTextureCache = {};
+  function groundTexture(theme, color, lava, size) {
+    const key = theme + '_' + color + '_' + (lava ? 'lava' : 'normal');
+    let tex = groundTextureCache[key];
+    if (!tex) {
+      const cv = document.createElement('canvas');
+      cv.width = 128;
+      cv.height = 128;
+      const ctx = cv.getContext('2d');
+      const base = new THREE.Color(color);
+      const rgb = [base.r, base.g, base.b];
+      const palette = [];
+      [-0.22, -0.12, -0.04, 0.04, 0.12].forEach((delta) => {
+        palette.push('rgb(' + rgb.map(v => Math.max(0, Math.min(255, Math.round((delta < 0 ? v * (1 + delta) : v + (1 - v) * delta) * 255))).join(',') + ')');
+      });
+      ctx.fillStyle = palette[2];
+      ctx.fillRect(0, 0, 128, 128);
+      // Cuadrícula de bloques de 8 píxeles, con variaciones de tono.
+      let seed = hash(key);
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          seed = (Math.imul(seed ^ (seed >>> 15), 1 | seed) + 0x6D2B79F5) >>> 0;
+          const shade = seed % palette.length;
+          ctx.fillStyle = palette[shade];
+          ctx.fillRect(x * 8, y * 8, 8, 8);
+          // Pequeños píxeles de detalle para dar aspecto de bloque.
+          if ((seed & 7) === 0) {
+            ctx.fillStyle = palette[(shade + 2) % palette.length];
+            ctx.fillRect(x * 8 + 2, y * 8 + 2, 3, 3);
+          }
+        }
+      }
+      // Bordes sutiles entre bloques, sin líneas demasiado marcadas.
+      ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+      ctx.lineWidth = 1;
+      for (let p = 0; p <= 128; p += 8) {
+        ctx.beginPath(); ctx.moveTo(p + 0.5, 0); ctx.lineTo(p + 0.5, 128); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p + 0.5); ctx.lineTo(128, p + 0.5); ctx.stroke();
+      }
+      tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(Math.max(1, size / 16), Math.max(1, size / 16));
+      tex.generateMipmaps = false;
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      groundTextureCache[key] = tex;
+    } else {
+      tex.repeat.set(Math.max(1, size / 16), Math.max(1, size / 16));
+    }
+    return tex;
+  }
+
   function ground(C, S, lava) {
-    createBlock(0, -0.5, 0, S, 1, S, 0x4ade80, true, lava ? '#ef4444' : C.th.ground, !!lava);
+    const groundColor = lava ? '#ef4444' : C.th.ground;
+    createBlock(0, -0.5, 0, S, 1, S, 0x4ade80, true, groundColor, !!lava);
+    const texturedTop = new THREE.Mesh(
+      new THREE.PlaneGeometry(S, S),
+      new THREE.MeshStandardMaterial({
+        map: groundTexture(C.th.k, groundColor, lava, S),
+        roughness: 1,
+        metalness: 0
+      })
+    );
+    texturedTop.rotation.x = -Math.PI / 2;
+    texturedTop.position.y = 0.012;
+    texturedTop.receiveShadow = true;
+    scene.add(texturedTop);
+    propsObjects.push(texturedTop);
     createPerimeterWalls(S, lava ? 0x7f1d1d : C.th.wall);
     if (C.th.clouds) createClouds();
     skyDecor(C);
