@@ -329,38 +329,14 @@
   </style>
 </head>
 <body>
-  <script>
-  const videoIntro = document.getElementById("videoIntro");
-  const introVideo = document.getElementById("introVideo");
-  const skipIntro = document.getElementById("skipIntro");
-  const introScreen = document.getElementById("introScreen");
-
-  function hideIntro() {
-    if (videoIntro) videoIntro.style.display = "none";
-    if (introScreen) introScreen.style.display = "flex";
-  }
-
-  if (introVideo) {
-    introVideo.addEventListener("ended", hideIntro);
-    introVideo.play().catch(() => hideIntro());
-  }
-
-  if (skipIntro) {
-    skipIntro.addEventListener("click", () => {
-      if (introVideo) introVideo.pause();
-      hideIntro();
-    });
-  }
-
-  if (introScreen) introScreen.style.display = "none";
-  </script>
-  <!-- Intro de video -->
+  <!-- Intro de video: los controles se conectan después de crear el HTML -->
 <div id="videoIntro" style="position:fixed; inset:0; z-index:100; background:#000; display:flex; align-items:center; justify-content:center;">
-  <video id="introVideo" autoplay muted playsinline style="width:100%; height:100%; object-fit:cover;">
+  <video id="introVideo" autoplay playsinline preload="auto" style="width:100%; height:100%; object-fit:cover;">
     <source src="/intro.mp4" type="video/mp4">
     Tu navegador no soporta el video.
   </video>
-  <button id="skipIntro" style="position:absolute; bottom:30px; right:30px; padding:12px 24px; background:#2563eb; color:#fff; border:none; border-radius:10px; font-weight:800; font-size:1rem; cursor:pointer; z-index:101;">Saltar intro</button>
+  <button id="soundIntro" type="button" style="position:absolute; bottom:30px; left:30px; padding:12px 18px; background:#0f766e; color:#fff; border:none; border-radius:10px; font-weight:800; font-size:1rem; cursor:pointer; z-index:101; display:none;">🔊 Activar sonido</button>
+  <button id="skipIntro" type="button" style="position:absolute; bottom:30px; right:30px; padding:12px 24px; background:#2563eb; color:#fff; border:none; border-radius:10px; font-weight:800; font-size:1rem; cursor:pointer; z-index:101;">Saltar intro</button>
 </div>
 
   <!-- Pantalla inicial -->
@@ -568,6 +544,53 @@
       <button class="btn-jump" id="jumpTouch">SALTAR</button>
     </div>
   </div>
+
+  <script>
+  (() => {
+    const videoIntro = document.getElementById("videoIntro");
+    const introVideo = document.getElementById("introVideo");
+    const skipIntro = document.getElementById("skipIntro");
+    const soundIntro = document.getElementById("soundIntro");
+    const introScreen = document.getElementById("introScreen");
+
+    if (!videoIntro || !introVideo || !introScreen) return;
+
+    function hideIntro() {
+      introVideo.pause();
+      videoIntro.style.display = "none";
+      introScreen.style.display = "flex";
+    }
+
+    skipIntro?.addEventListener("click", hideIntro);
+    introVideo.addEventListener("ended", hideIntro);
+    introVideo.addEventListener("error", hideIntro, { once: true });
+
+    soundIntro?.addEventListener("click", async () => {
+      introVideo.muted = false;
+      introVideo.volume = 1;
+      try {
+        await introVideo.play();
+        soundIntro.style.display = "none";
+      } catch (error) {
+        soundIntro.textContent = "Toca para activar el sonido";
+        soundIntro.style.display = "block";
+      }
+    });
+
+    introScreen.style.display = "none";
+    introVideo.muted = false;
+    introVideo.volume = 1;
+    const playback = introVideo.play();
+    if (playback && typeof playback.catch === "function") {
+      playback.catch(() => {
+        // Algunos navegadores bloquean el autoplay con audio hasta recibir un toque.
+        introVideo.muted = true;
+        introVideo.play().catch(() => {});
+        if (soundIntro) soundIntro.style.display = "block";
+      });
+    }
+  })();
+  </script>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
