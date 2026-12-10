@@ -338,7 +338,7 @@
     <source src="/intro.mp4" type="video/mp4">
     Tu navegador no soporta el video.
   </video>
-  <button id="skipIntro" type="button" style="position:absolute; bottom:30px; right:30px; padding:12px 24px; background:#2563eb; color:#fff; border:none; border-radius:10px; font-weight:800; font-size:1rem; cursor:pointer; z-index:101;">Saltar intro</button>
+  
 </div>
 
   <!-- Pantalla inicial -->
@@ -553,7 +553,6 @@
     const startButton = document.getElementById("startIntroBtn");
     const videoIntro = document.getElementById("videoIntro");
     const introVideo = document.getElementById("introVideo");
-    const skipIntro = document.getElementById("skipIntro");
     const introScreen = document.getElementById("introScreen");
 
     if (!startScreen || !startButton || !videoIntro || !introVideo || !introScreen) return;
@@ -589,7 +588,6 @@
     }
 
     startButton.addEventListener("click", beginIntro);
-    skipIntro?.addEventListener("click", showLogin);
     introVideo.addEventListener("ended", showLogin);
     introVideo.addEventListener("error", showLogin, { once: true });
 
