@@ -295,57 +295,104 @@
     scene.add(sun, moon);
     propsObjects.push(sun, moon);
   }
-  // Texturas pixeladas originales para los suelos de cada mundo.
-  // Se generan localmente: no descargan imágenes ni modifican al avatar.
+  // Texturas voxel estilo Minecraft para los suelos de cada mundo.
+  // Patrones dibujados en baja resolución y ampliados con filtro nearest.
   const groundTextureCache = {};
   function groundTexture(theme, color, lava, size) {
     const key = theme + '_' + color + '_' + (lava ? 'lava' : 'normal');
     let tex = groundTextureCache[key];
     if (!tex) {
       const cv = document.createElement('canvas');
-      cv.width = 128;
-      cv.height = 128;
+      cv.width = 64;
+      cv.height = 64;
       const ctx = cv.getContext('2d');
       const base = new THREE.Color(color);
-      const rgb = [base.r, base.g, base.b];
-      const palette = [];
-      [-0.22, -0.12, -0.04, 0.04, 0.12].forEach((delta) => {
-        palette.push('rgb(' + rgb.map(v => Math.max(0, Math.min(255, Math.round((delta < 0 ? v * (1 + delta) : v + (1 - v) * delta) * 255))).join(',') + ')');
-      });
-      ctx.fillStyle = palette[2];
-      ctx.fillRect(0, 0, 128, 128);
-      // Cuadrícula de bloques de 8 píxeles, con variaciones de tono.
-      let seed = hash(key);
-      for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
-          seed = (Math.imul(seed ^ (seed >>> 15), 1 | seed) + 0x6D2B79F5) >>> 0;
-          const shade = seed % palette.length;
-          ctx.fillStyle = palette[shade];
-          ctx.fillRect(x * 8, y * 8, 8, 8);
-          // Pequeños píxeles de detalle para dar aspecto de bloque.
-          if ((seed & 7) === 0) {
-            ctx.fillStyle = palette[(shade + 2) % palette.length];
-            ctx.fillRect(x * 8 + 2, y * 8 + 2, 3, 3);
-          }
+      const rgb = [base.r, base.g, base.b].map(v => Math.round(v * 255));
+      const tint = (factor, lift) => 'rgb(' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v * factor + lift)))).join(',') + ')';
+      const dark = tint(0.68, 0), mid = tint(0.88, 0), main = tint(1, 0), light = tint(1, 24), highlight = tint(1, 43);
+      const isSnow = /nieve|aurora|nubes|hielo/.test(theme);
+      const isSand = /desierto|pirata|oceano|egipto/.test(theme);
+      const isStone = /luna|fantasma|castillo|cristal|robot|volcan/.test(theme);
+      const isGrass = /pradera|selva|pantano|cerezo|jurasico|hongos|esmeralda|arcoiris/.test(theme);
+      const isWood = /otono|chocolate/.test(theme);
+
+      // Cada textura tiene una paleta y un patrón de bloque propio.
+      if (lava) {
+        ctx.fillStyle = '#4b2119'; ctx.fillRect(0, 0, 64, 64);
+        for (let y=0; y<64; y+=8) for (let x=0; x<64; x+=8) {
+          const n = (x*13 + y*7 + (x*y)%19) % 11;
+          ctx.fillStyle = n<3 ? '#ffdf55' : n<6 ? '#ff8a24' : n<9 ? '#e94316' : '#a92518';
+          ctx.fillRect(x, y, 8, 8);
+          if (n<5) { ctx.fillStyle='#ffd34d'; ctx.fillRect(x+2,y+2,3,2); }
+        }
+      } else if (isGrass) {
+        // Césped Minecraft: base verde, manchas en píxeles y pequeñas motas.
+        ctx.fillStyle = '#397b25'; ctx.fillRect(0,0,64,64);
+        for(let y=0;y<64;y+=4) for(let x=0;x<64;x+=4) {
+          const n=(x*17+y*29+(x*y)%31+hash(theme))%23;
+          ctx.fillStyle=n<5?'#285d20':n<10?'#4d9630':n<15?'#63a83a':n<19?'#397b25':main;
+          ctx.fillRect(x,y,4,4);
+        }
+        for(let i=0;i<20;i++) {
+          const x=(i*19+hash(theme))%60, y=(i*31+hash(theme+'detail'))%60;
+          ctx.fillStyle=i%2?'#78b94b':'#285d20'; ctx.fillRect(x,y,2,2);
+        }
+      } else if (isSnow) {
+        ctx.fillStyle='#e8f3f7'; ctx.fillRect(0,0,64,64);
+        for(let y=0;y<64;y+=4) for(let x=0;x<64;x+=4) {
+          const n=(x*11+y*23+hash(theme))%17;
+          ctx.fillStyle=n<4?'#cbdde5':n<8?'#f9ffff':n<12?'#dcebf0':'#edf6f8';
+          ctx.fillRect(x,y,4,4);
+        }
+        for(let i=0;i<18;i++){ctx.fillStyle='#ffffff';ctx.fillRect((i*23)%64,(i*37)%64,2,2);}
+      } else if (isSand) {
+        ctx.fillStyle='#c9a45a'; ctx.fillRect(0,0,64,64);
+        for(let y=0;y<64;y+=4) for(let x=0;x<64;x+=4) {
+          const n=(x*7+y*19+hash(theme))%19;
+          ctx.fillStyle=n<4?'#a98749':n<8?'#e1c47a':n<13?'#d5b66d':n<16?'#b99756':'#efd48a';
+          ctx.fillRect(x,y,4,4);
+        }
+        for(let i=0;i<26;i++){ctx.fillStyle=i%2?'#f0d58e':'#9e7d42';ctx.fillRect((i*17)%64,(i*29)%64,1,1);}
+      } else if (isStone) {
+        ctx.fillStyle='#666b70'; ctx.fillRect(0,0,64,64);
+        for(let y=0;y<64;y+=8) for(let x=0;x<64;x+=8) {
+          const n=(x*13+y*17+hash(theme))%19;
+          ctx.fillStyle=n<4?'#454b50':n<8?'#858b8f':n<13?'#73797e':'#5b6166';
+          ctx.fillRect(x,y,8,8);
+          ctx.fillStyle='rgba(25,29,32,.24)';ctx.fillRect(x,y+7,8,1);ctx.fillRect(x+7,y,1,8);
+          if(n%3===0){ctx.fillStyle='#9ba0a3';ctx.fillRect(x+2,y+2,2,2);}
+        }
+      } else if (isWood) {
+        ctx.fillStyle='#70451f';ctx.fillRect(0,0,64,64);
+        for(let y=0;y<64;y+=8) for(let x=0;x<64;x+=8) {
+          const n=(x*9+y*15+hash(theme))%13;
+          ctx.fillStyle=n<4?'#4e2d17':n<8?'#98632e':n<11?'#bd8542':'#79502a';
+          ctx.fillRect(x,y,8,8);
+          ctx.fillStyle='rgba(40,20,8,.25)';ctx.fillRect(x,y+6,8,1);
+        }
+      } else {
+        // Para mundos de colores especiales: aspecto de bloque Minecraft,
+        // conservando el color original de ese bioma.
+        ctx.fillStyle=mid;ctx.fillRect(0,0,64,64);
+        for(let y=0;y<64;y+=8) for(let x=0;x<64;x+=8) {
+          const n=(x*13+y*17+hash(theme))%5;
+          ctx.fillStyle=[dark,mid,main,light,highlight][n];
+          ctx.fillRect(x,y,8,8);
+          ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(x,y+7,8,1);ctx.fillRect(x+7,y,1,8);
+          ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x+1,y+1,2,1);
         }
       }
-      // Bordes sutiles entre bloques, sin líneas demasiado marcadas.
-      ctx.strokeStyle = 'rgba(0,0,0,0.10)';
-      ctx.lineWidth = 1;
-      for (let p = 0; p <= 128; p += 8) {
-        ctx.beginPath(); ctx.moveTo(p + 0.5, 0); ctx.lineTo(p + 0.5, 128); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, p + 0.5); ctx.lineTo(128, p + 0.5); ctx.stroke();
-      }
+
       tex = new THREE.CanvasTexture(cv);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(Math.max(1, size / 16), Math.max(1, size / 16));
+      tex.repeat.set(Math.max(1, size / 24), Math.max(1, size / 24));
       tex.generateMipmaps = false;
       tex.magFilter = THREE.NearestFilter;
       tex.minFilter = THREE.NearestFilter;
       groundTextureCache[key] = tex;
     } else {
-      tex.repeat.set(Math.max(1, size / 16), Math.max(1, size / 16));
+      tex.repeat.set(Math.max(1, size / 24), Math.max(1, size / 24));
     }
     return tex;
   }
