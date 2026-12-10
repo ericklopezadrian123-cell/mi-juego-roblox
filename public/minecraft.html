@@ -46,12 +46,73 @@ function drawHotbar(){$('hotbar').innerHTML=blockDefs.slice(0,7).map((b,i)=>'<di
 let renderer,scene,camera,raycaster,worldGroup,blocks=new Map(),activeWorld=null,keys={},touchMove={},yaw=0,pitch=0,velY=0,onGround=false,lookTouch=null,lastTouch=0;
 const mats={};function colorFor(type){const p=pack;const palette={classic:{grass:0x65a83e,dirt:0x80502e,stone:0x858585,wood:0x9b6a35,sand:0xd9c27b,brick:0x9b5143,glass:0x9ad9e8,leaves:0x347b32,water:0x347ec4},forest:{grass:0x397b2b,dirt:0x68452b,stone:0x68766b,wood:0x72502d,sand:0xb3a36b,brick:0x795044,glass:0x91c8b7,leaves:0x205a27,water:0x286d91},lava:{grass:0x554c35,dirt:0x49352c,stone:0x454343,wood:0x6d3825,sand:0xa47742,brick:0x792c24,glass:0xb8a69b,leaves:0x34442a,water:0x943c25},ice:{grass:0x9bb7a3,dirt:0x786f73,stone:0xa6b9c6,wood:0x8a9da8,sand:0xd7e3e9,brick:0x8299ae,glass:0xc8efff,leaves:0x7aa99b,water:0x5da8d2}};return palette[p][type]||0xffffff}
 function material(type){const key=pack+type;if(mats[key])return mats[key];const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.fillStyle='#'+colorFor(type).toString(16).padStart(6,'0');x.fillRect(0,0,16,16);for(let i=0;i<44;i++){const v=Math.random();x.fillStyle=v>.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.12)';x.fillRect(Math.random()*16|0,Math.random()*16|0,1+Math.random()*3|0,1+Math.random()*3|0)}const tex=new THREE.CanvasTexture(c);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;return mats[key]=new THREE.MeshLambertMaterial({map:tex,transparent:type==='glass'||type==='water',opacity:type==='glass'?.48:type==='water'?.78:1})}
-function key(x,y,z){return x+','+y+','+z}function addBlock(x,y,z,type,saveEdit=true){const k=key(x,y,z);if(blocks.has(k))return;const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material(type));mesh.position.set(x,y,z);mesh.userData={x,y,z,type};worldGroup.add(mesh);blocks.set(k,mesh);if(saveEdit&&activeWorld){activeWorld.edits=activeWorld.edits||[];activeWorld.edits.push({x,y,z,type});save()}}
-function removeBlock(mesh){if(!mesh||!mesh.userData)return;const {x,y,z}=mesh.userData;worldGroup.remove(mesh);blocks.delete(key(x,y,z));if(activeWorld){activeWorld.edits=activeWorld.edits||[];activeWorld.edits.push({x,y,z,remove:true});save()}}
-function startWorld(w){activeWorld=w;show('game');$('worldLabel').textContent=w.name;init3D();buildWorld(w);$('lookTip').textContent=innerWidth<700?'Arrastra la pantalla para mirar':'Clic en el mundo para capturar ratón · WASD';}
-function init3D(){if(renderer){renderer.domElement.remove();renderer.dispose()}scene=new THREE.Scene();scene.background=new THREE.Color(pack==='ice'?0xb8d9ec:0x8bc5ed);scene.fog=new THREE.Fog(scene.background,18,42);camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,120);camera.position.set(0,4,7);renderer=new THREE.WebGLRenderer({antialias:$('quality').value==='high'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);$('game').prepend(renderer.domElement);renderer.domElement.style.position='absolute';renderer.domElement.style.inset='0';renderer.domElement.style.zIndex='0';renderer.domElement.style.touchAction='none';const light=new THREE.HemisphereLight(0xffffff,0x52663b,1.25);scene.add(light);const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(10,20,5);scene.add(sun);worldGroup=new THREE.Group();scene.add(worldGroup);raycaster=new THREE.Raycaster();renderer.domElement.addEventListener('pointerdown',pointerDown);renderer.domElement.addEventListener('pointermove',pointerMove);renderer.domElement.addEventListener('pointerup',pointerUp);renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());animate()}
-function buildWorld(w){blocks.clear();while(worldGroup.children.length)worldGroup.remove(worldGroup.children[0]);const size=14;for(let x=-size;x<=size;x++)for(let z=-size;z<=size;z++){const h=2+Math.floor(Math.sin((x+w.seed%11)*.35)*1.2+Math.cos((z+w.seed%7)*.3)*1.1);for(let y=0;y<h;y++)addBlock(x,y,z,y===h-1?'grass':y>h-3?'dirt':'stone',false);if(Math.abs(x)%7===0&&Math.abs(z)%8===0&&Math.abs(x)>2){for(let y=h;y<h+4;y++)addBlock(x,y,z,'wood',false);for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=2;dy<=4;dy++)if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-3)<5)addBlock(x+dx,h+dy,z+dz,'leaves',false)}}(w.edits||[]).forEach(e=>{if(e.remove){const m=blocks.get(key(e.x,e.y,e.z));if(m){worldGroup.remove(m);blocks.delete(key(e.x,e.y,e.z))}}else addBlock(e.x,e.y,e.z,e.type,false)});camera.position.set(0,6,9)}
-function animate(){if(!$('game').classList.contains('active'))return;requestAnimationFrame(animate);const speed=.095;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.KeyW||touchMove.forward)move.add(forward);if(keys.KeyS||touchMove.back)move.sub(forward);if(keys.KeyD||touchMove.right)move.add(right);if(keys.KeyA||touchMove.left)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar(speed);camera.position.add(move);velY-=.018;camera.position.y+=velY;if(camera.position.y<3.1){camera.position.y=3.1;velY=0;onGround=true}else onGround=false;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;renderer.render(scene,camera)}
+
+function key(x,y,z){return x+','+y+','+z}
+const CHUNK_SIZE=16,chunkMeshes=new Map();
+const FACE_DATA=[
+ {n:[1,0,0],v:[[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5],[.5,-.5,.5]]},
+ {n:[-1,0,0],v:[[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5],[-.5,-.5,-.5]]},
+ {n:[0,1,0],v:[[-.5,.5,-.5],[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5]]},
+ {n:[0,-1,0],v:[[-.5,-.5,.5],[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5]]},
+ {n:[0,0,1],v:[[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5],[-.5,-.5,.5]]},
+ {n:[0,0,-1],v:[[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5],[.5,-.5,-.5]]}
+];
+function chunkKey(cx,cz){return cx+','+cz}
+function rebuildChunk(cx,cz){
+ const ck=chunkKey(cx,cz),old=chunkMeshes.get(ck);
+ if(old){worldGroup.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunkMeshes.delete(ck)}
+ const groups={};
+ for(const [k,type] of blocks){
+  const p=k.split(',').map(Number),x=p[0],y=p[1],z=p[2];
+  if(Math.floor(x/CHUNK_SIZE)!==cx||Math.floor(z/CHUNK_SIZE)!==cz)continue;
+  if(!groups[type])groups[type]={positions:[],normals:[],uvs:[]};
+  const g=groups[type];
+  for(const f of FACE_DATA){
+   const nx=x+f.n[0],ny=y+f.n[1],nz=z+f.n[2],neighbor=blocks.get(key(nx,ny,nz));
+   if(neighbor && neighbor!=='water' && type!=='water')continue;
+   for(let i=0;i<4;i++){const v=f.v[i];g.positions.push(x+v[0],y+v[1],z+v[2]);g.normals.push(...f.n);g.uvs.push(i===1||i===2?1:0,i>=2?1:0)}
+  }
+ }
+ const group=new THREE.Group();
+ for(const type of Object.keys(groups)){
+  const data=groups[type];if(!data.positions.length)continue;
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(data.normals,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(data.uvs,2));
+  const count=data.positions.length/3,indices=[];
+  for(let i=0;i<count;i+=4)indices.push(i,i+1,i+2,i,i+2,i+3);
+  geo.setIndex(indices);geo.computeBoundingSphere();
+  group.add(new THREE.Mesh(geo,material(type)));
+ }
+ if(group.children.length){worldGroup.add(group);chunkMeshes.set(ck,group)}
+}
+function rebuildAt(x,z){
+ const cx=Math.floor(x/CHUNK_SIZE),cz=Math.floor(z/CHUNK_SIZE);
+ rebuildChunk(cx,cz);
+ if(((x%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE===0)rebuildChunk(cx-1,cz);
+ if(((z%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE===0)rebuildChunk(cx,cz-1);
+ if(((x%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE===0&&((z%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE===0)rebuildChunk(cx-1,cz-1);
+}
+function addBlock(x,y,z,type,saveEdit=true){
+ const k=key(x,y,z);if(blocks.has(k))return;
+ blocks.set(k,type);rebuildAt(x,z);
+ if(saveEdit&&activeWorld){activeWorld.edits=activeWorld.edits||[];activeWorld.edits.push({x,y,z,type});save()}
+}
+function removeBlockAt(x,y,z,saveEdit=true){
+ const k=key(x,y,z);if(!blocks.has(k))return;
+ blocks.delete(k);rebuildAt(x,z);
+ if(saveEdit&&activeWorld){activeWorld.edits=activeWorld.edits||[];activeWorld.edits.push({x,y,z,remove:true});save()}
+}
+function terrainHeight(x,z,seed){
+ const a=Math.sin((x+(seed%29))*.14)*2.1;
+ const b=Math.cos((z+(seed%19))*.16)*2.0;
+ const c=Math.sin((x+z+(seed%37))*.075)*1.7;
+ const ridge=Math.max(0,Math.sin((x*.09-z*.055+(seed%101)*.01)))*2.2;
+ return Math.max(2,Math.min(12,Math.round(4+a+b+c+ridge)));
+}
+function seeded(x,z,seed){let n=Math.imul(x+seed,374761393)+Math.imul(z-seed,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+function buildWorld(w){blocks.clear();chunkMeshes.forEach(g=>{worldGroup.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()})});chunkMeshes.clear();while(worldGroup.children.length)worldGroup.remove(worldGroup.children[0]);const size=32,seed=w.seed||1;for(let x=-size;x<=size;x++)for(let z=-size;z<=size;z++){const h=terrainHeight(x,z,seed);for(let y=0;y<h;y++)blocks.set(key(x,y,z),y===h-1?'grass':y>=h-3?'dirt':'stone');const r=seeded(x,z,seed);if(Math.hypot(x,z)>7&&h>=4&&r>.965){const trunk=4+Math.floor(seeded(x+13,z-9,seed)*3);for(let y=h;y<h+trunk;y++)blocks.set(key(x,y,z),'wood');for(let dy=trunk-2;dy<=trunk+1;dy++){const radius=dy===trunk+1?1:dy===trunk-2?1:2;for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){if(Math.abs(dx)+Math.abs(dz)>radius+1)continue;const leafKey=key(x+dx,h+dy,z+dz);if(!blocks.has(leafKey))blocks.set(leafKey,'leaves')}}}else if(r>.986&&Math.hypot(x,z)>5)blocks.set(key(x,h,z),r>.994?'stone':'leaves')}(w.edits||[]).forEach(e=>{const k=key(e.x,e.y,e.z);if(e.remove)blocks.delete(k);else blocks.set(k,e.type)});for(let cx=-2;cx<=2;cx++)for(let cz=-2;cz<=2;cz++)rebuildChunk(cx,cz);camera.position.set(0,terrainHeight(0,9,seed)+2.2,9)}function animate(){if(!$('game').classList.contains('active'))return;requestAnimationFrame(animate);const speed=.095;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));let move=new THREE.Vector3();if(keys.KeyW||touchMove.forward)move.add(forward);if(keys.KeyS||touchMove.back)move.sub(forward);if(keys.KeyD)move.add(new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)));if(keys.KeyA)move.sub(new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)));if(move.lengthSq())move.normalize().multiplyScalar(speed);camera.position.add(move);velY-=.018;camera.position.y+=velY;const floor=terrainHeight(Math.round(camera.position.x),Math.round(camera.position.z),activeWorld.seed)+1.65;if(camera.position.y<floor){camera.position.y=floor;velY=0;onGround=true}else onGround=false;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;renderer.render(scene,camera)}
 function targetBlock(){raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(worldGroup.children,false);return hits.find(h=>h.distance<6)||null}
 function breakTarget(){const h=targetBlock();if(h)removeBlock(h.object)}
 function placeTarget(){const h=targetBlock();if(!h||counts[selected]<=0)return;const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);const p=h.object.position.clone().add(n);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(camera.position.distanceTo(new THREE.Vector3(x,y,z))<1.7)return;addBlock(x,y,z,blockDefs[selected][0]);counts[selected]--;drawHotbar()}
@@ -62,7 +123,7 @@ movePad.addEventListener('pointerdown',e=>{e.preventDefault();joystickPointer=e.
 movePad.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer){e.preventDefault();updateJoystick(e)}});
 movePad.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer)resetJoystick()});
 movePad.addEventListener('pointercancel',resetJoystick);
-function updateJoystick(e){const r=movePad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,max=r.width*.31;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}joystickKnob.style.left='calc(50% + '+dx+'px)';joystickKnob.style.top='calc(50% + '+dy+'px)';const nx=dx/max,ny=dy/max;touchMove.forward=ny<-.22;touchMove.back=ny>.22;touchMove.left=nx<-.22;touchMove.right=nx>.22}
+function updateJoystick(e){const r=movePad.getBoundingClientRect(),cy=r.top+r.height/2,max=r.height*.31;let dy=e.clientY-cy;dy=Math.max(-max,Math.min(max,dy));joystickKnob.style.left='50%';joystickKnob.style.top='calc(50% + '+dy+'px)';const ny=dy/max;touchMove.forward=ny<-.22;touchMove.back=ny>.22;touchMove.left=false;touchMove.right=false}
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Digit'))select(Math.min(6,Number(e.code.slice(5))-1));if(e.code==='Space')$('jump').click();if(e.code==='Escape'&&$('game').classList.contains('active'))$('pauseGame').click()});document.addEventListener('keyup',e=>keys[e.code]=false);
 function pointerDown(e){if(e.pointerType==='mouse'){if(document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();if(e.button===0)breakTarget();if(e.button===2)placeTarget()}else{lookTouch={x:e.clientX,y:e.clientY};lastTouch=Date.now()}}
 function pointerMove(e){if(e.pointerType==='mouse'&&document.pointerLockElement===renderer.domElement){const s=Number($('sensitivity').value)*.0007;yaw-=e.movementX*s;pitch-=e.movementY*s*( $('invertY').checked?-1:1);pitch=Math.max(-1.45,Math.min(1.45,pitch))}else if(lookTouch){const dx=e.clientX-lookTouch.x,dy=e.clientY-lookTouch.y;const s=Number($('sensitivity').value)*.001;yaw-=dx*s;pitch-=dy*s*( $('invertY').checked?-1:1);pitch=Math.max(-1.45,Math.min(1.45,pitch));lookTouch={x:e.clientX,y:e.clientY}}}
