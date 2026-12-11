@@ -233,11 +233,11 @@
             <rect width="400" height="220" fill="url(#ndSky)"/>
             <g stroke="#75eaff" stroke-width="1" opacity=".16"><path d="M0 45H400M0 85H400M0 125H400M0 165H400"/><path d="M40 0V220M100 0V220M160 0V220M220 0V220M280 0V220M340 0V220"/></g>
             <g fill="#8cefff" opacity=".75"><circle cx="32" cy="49" r="2"/><circle cx="95" cy="28" r="2"/><circle cx="350" cy="37" r="2"/><circle cx="300" cy="83" r="2"/><circle cx="54" cy="112" r="2"/><circle cx="246" cy="32" r="2"/></g>
-            <path d="M0 173 48 130l36 43 42-66 43 66 46-45 45 45 48-83 48 83 44-37v84H0z" fill="#15245f" opacity=".9"/>
+            <path d="M0 173 38 137l30 28 46-72 42 80 48-48 43 48 48-88 40 72 42-45 23 22v86H0z" fill="#15245f" opacity=".9"/><path d="M0 150 35 122l26 28 42-55 34 55 46-34 38 34 45-63 35 63 45-30 54 30" fill="none" stroke="#5a8dff" stroke-width="5" opacity=".65"/>
             <path d="M0 185H400" stroke="#48f5ff" stroke-width="4" filter="url(#ndGlow)"/>
             <path d="M0 190H400V220H0z" fill="url(#ndFloor)" opacity=".65"/>
             <g fill="none" stroke="#8af8ff" stroke-width="2" opacity=".6"><path d="M0 207 400 207M20 190 0 220M90 190 70 220M160 190 140 220M230 190 210 220M300 190 280 220M370 190 350 220"/></g>
-            <g filter="url(#ndGlow)"><path d="M70 184 91 144 112 184z" fill="#ff4fc2" stroke="#ffd6f4" stroke-width="2"/><path d="M285 184 306 144 327 184z" fill="#ff4fc2" stroke="#ffd6f4" stroke-width="2"/></g>
+            <g filter="url(#ndGlow)"><path d="M48 184 67 146 86 184zM86 184 105 146 124 184zM285 184 304 146 323 184zM323 184 342 146 361 184z" fill="#ff4fc2" stroke="#ffd6f4" stroke-width="2"/></g>
             <g transform="translate(177 91) rotate(12 27 27)" filter="url(#ndGlow)">
               <rect width="54" height="54" rx="3" fill="url(#ndCube)" stroke="#fff" stroke-width="4"/>
               <path d="M13 18h8v10h-8zM33 18h8v10h-8z" fill="#12265d"/>
