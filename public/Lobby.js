@@ -222,8 +222,36 @@
       const dash = document.createElement('div');
       dash.className = 'game-card';
       dash.innerHTML = `
-        <div class="game-thumb"><div style="height:100%;display:grid;place-items:center;background:linear-gradient(135deg,#06b6d4,#312e81);font-size:54px;text-shadow:3px 3px #111">🟦⚡</div></div>
-        <div class="game-body"><div><div class="game-name">NOVA DASH: Ritmo y Saltos</div><div class="game-meta">OBBY · RITMO Y PLATAFORMAS</div></div><button class="play-game-btn">Jugar</button></div>`;
+        <div class="game-thumb">
+          <svg viewBox="0 0 400 220" width="100%" height="100%" role="img" aria-label="Miniatura de Nova Dash, juego de ritmo y plataformas" preserveAspectRatio="xMidYMid slice" style="display:block">
+            <defs>
+              <linearGradient id="ndSky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07153f"/><stop offset=".55" stop-color="#2636a0"/><stop offset="1" stop-color="#7a1d93"/></linearGradient>
+              <linearGradient id="ndFloor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#21e9ff"/><stop offset="1" stop-color="#1649bd"/></linearGradient>
+              <linearGradient id="ndCube" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="#56f4ff"/><stop offset="1" stop-color="#3970ff"/></linearGradient>
+              <filter id="ndGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="400" height="220" fill="url(#ndSky)"/>
+            <g stroke="#75eaff" stroke-width="1" opacity=".16"><path d="M0 45H400M0 85H400M0 125H400M0 165H400"/><path d="M40 0V220M100 0V220M160 0V220M220 0V220M280 0V220M340 0V220"/></g>
+            <g fill="#8cefff" opacity=".75"><circle cx="32" cy="49" r="2"/><circle cx="95" cy="28" r="2"/><circle cx="350" cy="37" r="2"/><circle cx="300" cy="83" r="2"/><circle cx="54" cy="112" r="2"/><circle cx="246" cy="32" r="2"/></g>
+            <path d="M0 173 48 130l36 43 42-66 43 66 46-45 45 45 48-83 48 83 44-37v84H0z" fill="#15245f" opacity=".9"/>
+            <path d="M0 185H400" stroke="#48f5ff" stroke-width="4" filter="url(#ndGlow)"/>
+            <path d="M0 190H400V220H0z" fill="url(#ndFloor)" opacity=".65"/>
+            <g fill="none" stroke="#8af8ff" stroke-width="2" opacity=".6"><path d="M0 207 400 207M20 190 0 220M90 190 70 220M160 190 140 220M230 190 210 220M300 190 280 220M370 190 350 220"/></g>
+            <g filter="url(#ndGlow)"><path d="M70 184 91 144 112 184z" fill="#ff4fc2" stroke="#ffd6f4" stroke-width="2"/><path d="M285 184 306 144 327 184z" fill="#ff4fc2" stroke="#ffd6f4" stroke-width="2"/></g>
+            <g transform="translate(177 91) rotate(12 27 27)" filter="url(#ndGlow)">
+              <rect width="54" height="54" rx="3" fill="url(#ndCube)" stroke="#fff" stroke-width="4"/>
+              <path d="M13 18h8v10h-8zM33 18h8v10h-8z" fill="#12265d"/>
+              <path d="M17 39q10 8 20 0" fill="none" stroke="#12265d" stroke-width="4"/>
+              <path d="M5 5h12M5 5v12M49 5H37M49 5v12" stroke="#fff" stroke-width="2" opacity=".8"/>
+            </g>
+            <path d="M134 117 155 102M246 117 266 100M142 137 160 126" stroke="#56efff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+            <g transform="translate(16 15)"><rect width="116" height="27" rx="7" fill="#07112f" stroke="#6df4ff" stroke-width="1.5"/><text x="58" y="19" text-anchor="middle" font-size="13" font-weight="900" letter-spacing="2" fill="#fff" font-family="Arial">NOVA BLOX</text></g>
+            <text x="200" y="68" text-anchor="middle" font-size="31" font-weight="1000" letter-spacing="3" fill="#fff" stroke="#162c79" stroke-width="5" paint-order="stroke" font-family="Arial">NOVA DASH</text>
+            <text x="200" y="82" text-anchor="middle" font-size="9" font-weight="900" letter-spacing="3" fill="#7cf7ff" font-family="Arial">RHYTHM • JUMP • REPEAT</text>
+            <g transform="translate(336 16)" fill="#ffe65b" filter="url(#ndGlow)"><path d="M16 0 0 22h13l-5 18 25-27H19z"/></g>
+          </svg>
+        </div>
+        <div class="game-body"><div><div class="game-name">NOVA DASH: Ritmo y Saltos</div><div class="game-meta">⚡ OBBY · RITMO Y PLATAFORMAS</div></div><button class="play-game-btn">Jugar</button></div>`;
       dash.onclick = (e) => { if (e.target.closest('.play-game-btn')) return; window.location.href = '/nova-dash.html'; };
       dash.querySelector('.play-game-btn').onclick = () => { window.location.href = '/nova-dash.html'; };
       grid.insertBefore(dash, grid.firstChild);
