@@ -182,20 +182,6 @@
     const grid = document.getElementById('gamesGrid');
     grid.innerHTML = '';
     const f = filterText.trim().toLowerCase();
-    // NHR2 se presenta como experiencia destacada fija, independiente del filtro.
-    const nhr2 = GAMES_CATALOG.find((g) => g.id === 'nova_hill_racing');
-    if (nhr2) {
-      const featured = document.createElement('div');
-      featured.className = 'game-card nhr2-featured';
-      featured.style.cssText = 'grid-column:1/-1;max-width:760px;width:100%;margin:0 auto 16px;border:2px solid #f5c95c;box-shadow:0 8px 28px #d99b2440;overflow:hidden';
-      const art = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#62c5ed"/><stop offset="1" stop-color="#d8f6c0"/></linearGradient><linearGradient id="hill" x2="0" y2="1"><stop stop-color="#78c94e"/><stop offset="1" stop-color="#245c36"/></linearGradient></defs><rect width="900" height="300" fill="url(#sky)"/><circle cx="730" cy="68" r="42" fill="#ffe68a"/><path d="M0 220 Q130 90 260 210 T520 190 T900 205 V300 H0" fill="#70a95a"/><path d="M0 250 Q160 140 330 245 T650 230 T900 225 V300 H0" fill="url(#hill)"/><path d="M0 280 Q180 205 350 270 T690 255 T900 255" fill="none" stroke="#f3d27a" stroke-width="7"/><g transform="translate(330 190)"><circle cx="48" cy="63" r="28" fill="#172b32"/><circle cx="48" cy="63" r="13" fill="#d9e6e8"/><circle cx="190" cy="63" r="28" fill="#172b32"/><circle cx="190" cy="63" r="13" fill="#d9e6e8"/><path d="M22 45 L35 5 Q42 -4 75 0 L145 7 Q165 10 180 43 L207 48 L215 68 L16 68Z" fill="#e94f36" stroke="#fff0bf" stroke-width="5"/><path d="M70 5 L135 10 L158 40 L58 40Z" fill="#9de3ef" stroke="#193e4b" stroke-width="5"/><path d="M7 47 H215" stroke="#f9d66b" stroke-width="8"/></g><text x="34" y="70" font-family="Arial,sans-serif" font-size="54" font-weight="900" fill="#123d2c">NOVA HILL RACING 2</text><text x="38" y="108" font-family="Arial,sans-serif" font-size="23" font-weight="700" fill="#164a34">¡DOMINA LAS COLINAS!</text><path d="M0 0H900V300H0Z" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="8"/></svg>';
-      const cover = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art);
-      featured.innerHTML = '<div class="game-thumb"><img src="' + cover + '" alt="Miniatura de Nova Hill Racing 2" loading="eager" style="width:100%;display:block;aspect-ratio:3/1;object-fit:cover"></div><div class="game-body"><div><div class="game-name">🏁 NOVA HILL RACING 2</div><div class="game-meta">Carreras de colinas · Aventura · Garaje · Copas</div></div><button class="play-game-btn">▶ JUGAR NHR2</button></div>';
-      featured.addEventListener('click', (e) => { if (e.target.closest('.play-game-btn')) return; openDetail(nhr2); });
-      featured.querySelector('.play-game-btn').onclick = (e) => { e.stopPropagation(); launchNovaHillRacing(); };
-      grid.appendChild(featured);
-    }
-
     const filtered = GAMES_CATALOG.filter((g) => {
       if (g.id === 'nova_hill_racing') return false;
       // NOVA DASH se muestra como experiencia destacada fija al principio del lobby.
