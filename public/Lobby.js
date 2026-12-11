@@ -11,7 +11,7 @@
     arena: 'exploras un mapa enorme con 12 torres e islas altas. Salta, explora y junta monedas.'
   };
   const GOAL = {
-    hill: 'Alcanza 1,500 m en una aventura → recompensa diaria de Nova Hill Racing',
+    hill: 'Alcanza 1,500 m en una aventura → recompensa diaria de Nova Hill Racing 2',
     city: 'Junta 10 monedas → +1 Rotbux',
     egg: 'Anota 1 punto con el Huevo → +1 Rotbux',
     obby: 'Llega a la cima alta → +2 Rotbux',
