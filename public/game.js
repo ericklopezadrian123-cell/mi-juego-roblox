@@ -61,6 +61,7 @@ function createStudTexture(baseHex) {
 }
 
 const RAW_GAMES = [
+  { id: 'nova_dash', title: 'NOVA DASH: Ritmo y Saltos', cat: 'OBBY', mode: 'dash', c1: '#06b6d4', c2: '#312e81', acc: '#a5f3fc', sky: 0x0b1026, ground: '#172554' },
   { id: 'ciudad_central_rp', title: 'Ciudad Central RP', cat: 'ROLEPLAY', mode: 'city', c1: '#0284c7', c2: '#16a34a', acc: '#facc15', sky: 0x7dd3fc, ground: '#4ade80' },
   { id: 'roba_huevo_1', title: 'Roba un Huevo: Arena Gigante', cat: 'HUEVO', mode: 'egg', c1: '#d97706', c2: '#7c2d12', acc: '#fde047', sky: 0x93c5fd, ground: '#86efac' },
   { id: 'mega_obby_1', title: 'Mega Obby Arcoíris Extremo', cat: 'OBBY', mode: 'obby', c1: '#16a34a', c2: '#0284c7', acc: '#facc15', sky: 0x7dd3fc, ground: '#4ade80' },
@@ -103,7 +104,6 @@ const RAW_GAMES = [
   { id: 'arena_titanes', title: 'Arena de Titanes', cat: 'ARENA', mode: 'arena', c1: '#991b1b', c2: '#1e293b', acc: '#facc15', sky: 0xfdba74, ground: '#94a3b8' },
   { id: 'ciudad_metro', title: 'Metrópolis Central RP', cat: 'ROLEPLAY', mode: 'city', c1: '#334155', c2: '#0284c7', acc: '#22d3ee', sky: 0xbae6fd, ground: '#64748b' },
   { id: 'roba_huevo_final', title: 'Roba un Huevo Supremo', cat: 'HUEVO', mode: 'egg', c1: '#b45309', c2: '#4c1d95', acc: '#fde047', sky: 0x312e81, ground: '#4ade80' },
-  { id: 'nova_dash', title: 'NOVA DASH: Ritmo y Saltos', cat: 'OBBY', mode: 'dash', c1: '#06b6d4', c2: '#312e81', acc: '#a5f3fc', sky: 0x0b1026, ground: '#172554' }
 ];
 
 const GAMES_CATALOG = RAW_GAMES.map((g, idx) => ({
