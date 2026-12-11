@@ -96,7 +96,7 @@ let level=levels[0],x=0,y=0,vy=0,rotation=0,ground=0,cube=32,cam=0,particles=[],
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);ground=H*.78;cube=Math.max(27,Math.min(38,H*.055));}
 addEventListener('resize',resize);resize();
 function show(which){['home','levelScreen','result'].forEach(id=>$(id).classList.toggle('hidden',id!==which));$('hud').classList.toggle('hidden',which!=='play');}
-function start(i=0,p=false){stopMusic();levelIndex=i;level=levels[i];practice=p;attempts++;x=0;y=ground-cube;vy=0;rotation=0;cam=0;mode=0;gravityDir=1;orbCooldown=0;checkpoint=0;particles=[];trail=[];alive=true;state='play';show('play');$('levelName').textContent=level.name+' '+MODE_DATA[0][1];$('toast').classList.add('hidden');jumpHeld=false;last=performance.now();if(!muted)startMusic('game');cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
+function start(i=0,p=false){stopMusic();levelIndex=i;level=levels[i];practice=p;attempts++;x=90;y=ground-cube;vy=0;rotation=0;cam=0;mode=0;gravityDir=1;orbCooldown=0;checkpoint=0;particles=[];trail=[];alive=true;state='play';show('play');$('levelName').textContent=level.name+' '+MODE_DATA[0][1];$('toast').classList.add('hidden');jumpHeld=false;last=performance.now();if(!muted)startMusic('game');cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
 function stopMusic(){
  if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
  if(audio){try{audio.close()}catch(e){}}
@@ -152,7 +152,7 @@ function jump(){
  if(state!=='play'||!alive)return false;
  if(mode===1){return false;}
  if(mode===2){gravityDir*=-1;return true;}
- if(mode===3||mode===5){vy=-10.5;return true;}
+ if(mode===3){vy=-10.5;return true;}if(mode===5){vy=-15;return true;}
  if(mode===6){gravityDir*=-1;y=gravityDir===1?ground-cube:82;vy=0;return true;}
  if(mode===7){vy-=gravityDir*5.5;return true;}
  if(mode===4){return false;}
