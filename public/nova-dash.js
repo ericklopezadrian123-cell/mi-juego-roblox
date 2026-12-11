@@ -121,7 +121,7 @@ const levels=levelSpecs.map(buildLevel);
 let level=levels[0],x=0,y=0,vy=0,rotation=0,ground=0,cube=32,cam=0,particles=[],trail=[],checkpoint=0,worldTime=0,raf=0,last=0,audio=null,osc=null,gain=null,musicTimer=null,musicTrack='',masterGain=null,mode=0,gravityDir=1,orbCooldown=0;
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);ground=H*.78;cube=Math.max(40,Math.min(50,H*.072));}
 addEventListener('resize',resize);resize();
-function show(which){['home','levelScreen','result'].forEach(id=>$(id).classList.toggle('hidden',id!==which));$('hud').classList.toggle('hidden',which!=='play');}
+function show(which){['home','levelScreen','result','editorScreen'].forEach(id=>$(id).classList.toggle('hidden',id!==which));$('hud').classList.toggle('hidden',which!=='play');}
 function start(i=0,p=false){stopMusic();levelIndex=i;level=levels[i];practice=p;attempts++;x=90;y=ground-cube;vy=0;rotation=0;cam=0;mode=0;gravityDir=1;orbCooldown=0;checkpoint=0;particles=[];trail=[];alive=true;state='play';show('play');$('levelName').textContent=level.name+' '+MODE_DATA[0][1];$('toast').classList.add('hidden');jumpHeld=false;jumpBuffer=0;coyote=0;last=performance.now();if(!muted)startMusic('game');cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
 function stopMusic(){
  if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
