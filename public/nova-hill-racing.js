@@ -14,7 +14,7 @@ const vehicles=[
 const maps=[{id:'green',name:'Praderas',sky:'#8ed7ef',ground:'#6ca94a',accent:'#d9c57b'},{id:'desert',name:'Desierto',sky:'#f4c78b',ground:'#bd7a3d',accent:'#f4d58b'},{id:'snow',name:'Nieve',sky:'#b9e7fa',ground:'#dcecf1',accent:'#80b6d0'},{id:'volcano',name:'Volcán',sky:'#4b3441',ground:'#554044',accent:'#f27b36'}];
 let save={rotbux:0,coins:0,owned:['starter'],car:'starter',upgrades:{starter:{engine:0,tires:0,susp:0}},passes:{vip:false,premium:false},best:0,map:'green',daily:0};
 try{const old=JSON.parse(localStorage.getItem(key)||'null');if(old)save={...save,...old,upgrades:old.upgrades||save.upgrades,passes:old.passes||save.passes};}catch(e){}
-const bridge=Number(localStorage.getItem(walletKey));if(Number.isFinite(bridge)&&bridge>=0)save.rotbux=Math.max(save.rotbux,bridge);
+const bridgeRaw=localStorage.getItem(walletKey),bridge=Number(bridgeRaw);if(bridgeRaw!==null&&Number.isFinite(bridge)&&bridge>=0)save.rotbux=bridge;
 function persist(){localStorage.setItem(key,JSON.stringify(save));localStorage.setItem(walletKey,String(save.rotbux));}
 let carX=80,carY=0,vx=0,vy=0,angle=0,angular=0,camera=0,dist=0,runCoins=0,runRotbux=0,worldTime=0,flipReward=0,cupMode=false,terrain=[],coinItems=[],map=maps[0],wheels=[],rivals=[];
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);}addEventListener('resize',resize);resize();
@@ -63,7 +63,7 @@ function backHome(){running=false;cancelAnimationFrame(raf);$('controls').style.
 function upgradePart(k){const p=priceUpgrade(k);if(upgrade()[k]>=10){notify('Mejora al máximo.');return;}if(save.coins<p){notify('Necesitas '+p+' monedas.');return;}save.coins-=p;upgrade()[k]++;persist();refresh();notify('¡Mejora instalada!');}
 $('adventure').onclick=()=>start(false);$('cups').onclick=()=>start(true);$('garage').onclick=()=>{drawGarage();show('garageScreen')};$('shop').onclick=()=>{drawShop();show('shopScreen')};$('maps').onclick=()=>{drawMaps();show('mapScreen')};$('garageBack').onclick=backHome;$('shopBack').onclick=backHome;$('mapBack').onclick=backHome;$('resultHome').onclick=backHome;$('retry').onclick=()=>start(cupMode);
 $('upgradeEngine').onclick=()=>upgradePart('engine');$('upgradeTires').onclick=()=>upgradePart('tires');$('upgradeSusp').onclick=()=>upgradePart('susp');
-$('daily').onclick=()=>notify('Reto: alcanza 1,500 m en una sola aventura.');
+$('daily').onclick=()=>notify('Reto: alcanza 1,500 m en una sola aventura.');$('returnHub').onclick=()=>{persist();location.href='/';};
 function hold(el,on,off){el.addEventListener('pointerdown',e=>{e.preventDefault();on();});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,off));}
 hold($('gas'),()=>gas=true,()=>gas=false);hold($('brake'),()=>brake=true,()=>brake=false);
 addEventListener('keydown',e=>{if(e.code==='ArrowRight'||e.code==='KeyD')gas=true;if(e.code==='ArrowLeft'||e.code==='KeyA')brake=true;if(e.code==='Escape'&&running)endRun();});addEventListener('keyup',e=>{if(e.code==='ArrowRight'||e.code==='KeyD')gas=false;if(e.code==='ArrowLeft'||e.code==='KeyA')brake=false;});
