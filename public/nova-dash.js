@@ -72,7 +72,7 @@ function buildLevel(spec,index){
   if(sequence.length>2 && modeSlot<sequence.length-1 && pos>span*modeSlot/(sequence.length-1)){
    objects.push({x:pos,type:'portal',mode:sequence[modeSlot]});modeSlot++;pos+=105;
   } else if(pattern===1||pattern===9){
-   objects.push({x:pos,type:'orb',y:ground-112-(n%3)*18,color:['#ffcf48','#57f5ff','#d77bff'][(n+index)%3]});pos+=gapBase*.7;
+   objects.push({x:pos,type:'orb',color:['#ffcf48','#57f5ff','#d77bff'][(n+index)%3]});pos+=gapBase*.7;
   } else if(pattern===2||pattern===7){
    objects.push({x:pos,type:'spike'});objects.push({x:pos+37,type:'spike'});pos+=gapBase*1.15;
   } else if(pattern===4&&difficulty>=3){
@@ -90,12 +90,12 @@ function buildLevel(spec,index){
  if(difficulty>=2){
   const airStep=Math.max(610,900-difficulty*42);
   for(let ax=760+index*17;ax<span-300;ax+=airStep){
-   const pick=(Math.floor(ax/airStep)+index)%4, ay=ground-(145+((Math.floor(ax/airStep)*37+index*19)%115));
-   if(pick===0)objects.push({x:ax,type:'airSpike',y:ay,w:38,h:40});
-   else if(pick===1)objects.push({x:ax,type:'floatingBlock',y:ay,w:42,h:42});
-   else if(pick===2)objects.push({x:ax,type:'airSaw',y:ay,w:46,h:46});
-   else objects.push({x:ax,type:'ceilingSpike',y:92+(index%3)*18,w:38,h:40});
-   if(difficulty>=4&&pick!==3&&ax+92<span-180)objects.push({x:ax+92,type:'airSpike',y:Math.min(ground-92,ay+74),w:34,h:36});
+   const pick=(Math.floor(ax/airStep)+index)%4, rise=145+((Math.floor(ax/airStep)*37+index*19)%115);
+   if(pick===0)objects.push({x:ax,type:'airSpike',heightOffset:rise,w:38,h:40});
+   else if(pick===1)objects.push({x:ax,type:'floatingBlock',heightOffset:rise,w:42,h:42});
+   else if(pick===2)objects.push({x:ax,type:'airSaw',heightOffset:rise,w:46,h:46});
+   else objects.push({x:ax,type:'ceilingSpike',topY:92+(index%3)*18,w:38,h:40});
+   if(difficulty>=4&&pick!==3&&ax+92<span-180)objects.push({x:ax+92,type:'airSpike',heightOffset:Math.max(92,rise-74),w:34,h:36});
   }
  }
  const notesBase=[261.63,293.66,329.63,392,440,523.25,587.33,659.25];
@@ -234,7 +234,7 @@ function loop(t){
   if(o.type==='saw'&&Math.abs(screenX+cube/2-(sx+18))<25&&Math.abs(y+cube/2-(ground-28))<26){die();return;}
   if(o.type==='laser'&&screenX+cube>sx&&screenX<sx+42&&y+cube>ground-90&&y<ground-18){die();return;}
   if(['airSpike','floatingBlock','airSaw','ceilingSpike'].includes(o.type)){
-   const oy=o.y||ground-130,ow=o.w||38,oh=o.h||40;
+   const oy=o.topY??(ground-(o.heightOffset||130)),ow=o.w||38,oh=o.h||40;
    if(screenX+cube-5>sx+4&&screenX+5<sx+ow-4&&y+cube-5>oy+4&&y+5<oy+oh-4){die();return;}
   }
  }
@@ -299,7 +299,7 @@ function draw(){
  // Obstacles, glowing orbs, mode portals, saws and laser gates.
  for(const o of level.objects){if(!obstacleAt(o))continue;const sx=o.x-cam;
   if(o.type==='airSpike'||o.type==='ceilingSpike'){
-   const oy=o.y||ground-130,down=o.type==='ceilingSpike';ctx.beginPath();
+   const oy=o.topY??(ground-(o.heightOffset||130)),down=o.type==='ceilingSpike';ctx.beginPath();
    if(down){ctx.moveTo(sx,oy);ctx.lineTo(sx+19,oy+40);ctx.lineTo(sx+38,oy);}else{ctx.moveTo(sx,oy+40);ctx.lineTo(sx+19,oy);ctx.lineTo(sx+38,oy+40);}
    ctx.closePath();ctx.fillStyle=theme.accent;ctx.shadowColor=theme.accent;ctx.shadowBlur=20;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
    ctx.strokeStyle=theme.glow;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx+19,down?oy+7:oy+33);ctx.lineTo(sx+19,down?oy+29:oy+11);ctx.stroke();
