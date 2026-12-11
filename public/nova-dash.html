@@ -34,23 +34,23 @@ button.gold{background:linear-gradient(180deg,#ffe76d,#ff9b27 60%,#d64a28);color
 .small{font-size:.78rem;color:#a9c7fa;margin:14px 0 0}
 #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none}
 #back{pointer-events:auto;padding:9px 13px;background:#0d173dcc}#levelName{font-weight:900;text-shadow:0 2px 6px #000}#progressWrap{height:13px;flex:1;background:#ffffff25;border:1px solid #ffffff80;border-radius:99px;overflow:hidden}#progress{height:100%;width:0;background:linear-gradient(90deg,#39f1ff,#b66aff,#ff60b7);box-shadow:0 0 12px #5dfaff}#percent{font-variant-numeric:tabular-nums;font-weight:900;min-width:42px;text-align:right}
-#hint{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#d8e8ff;text-shadow:0 2px 5px #000;font-weight:800;pointer-events:none}
+
 #toast{position:fixed;top:55px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:99px;background:#101b42dd;color:#dffaff;font-size:.85rem;font-weight:800;white-space:nowrap}
 .levels{display:grid;grid-template-columns:1fr;gap:9px;margin-top:16px;max-height:min(58vh,520px);overflow-y:auto;padding:3px 5px 3px 0;overscroll-behavior:contain}.levels::-webkit-scrollbar{width:7px}.levels::-webkit-scrollbar-thumb{background:#5274aa;border-radius:9px}.level{display:flex;justify-content:space-between;align-items:center;text-align:left;background:#111d43}
-@media(max-width:480px){.panel{padding:19px 15px}.btns{gap:9px}.logo{font-size:3.2rem}.menu-hero{gap:16px}.hero-cube{width:70px;height:70px;flex-basis:70px}.hero-cube:before,.hero-cube:after{top:22px;width:10px;height:14px}.hero-cube:before{left:13px}.hero-cube:after{right:13px}.hero-cube i{left:20px;bottom:10px;width:22px}.hero-copy strong{font-size:1rem}.hero-copy span{font-size:.78rem}#hint{font-size:.78rem;padding:0 12px}}
+@media(max-width:480px){.panel{padding:19px 15px}.btns{gap:9px}.logo{font-size:3.2rem}.menu-hero{gap:16px}.hero-cube{width:70px;height:70px;flex-basis:70px}.hero-cube:before,.hero-cube:after{top:22px;width:10px;height:14px}.hero-cube:before{left:13px}.hero-cube:after{right:13px}.hero-cube i{left:20px;bottom:10px;width:22px}.hero-copy strong{font-size:1rem}.hero-copy span{font-size:.78rem}}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud" class="hidden"><button id="back">Ⅱ</button><span id="levelName">NOVA DASH</span><div id="progressWrap"><div id="progress"></div></div><span id="percent">0%</span></div>
-<div id="toast" class="hidden"></div><div id="hint" class="hidden">MANTÉN EL DEDO O CLIC PARA SALTAR AUTOMÁTICAMENTE · ESPACIO</div>
+<div id="toast" class="hidden"></div>
 <section id="home" class="screen"><div class="panel">
 <div class="logo">NOVA<br>DASH</div>
 <p class="sub">¡EL RITMO NO SE DETIENE! · SALTA, VUELA Y SUPERA CADA NIVEL</p>
-<div class="menu-hero"><div class="hero-cube"><i></i></div><div class="hero-copy"><strong>PREPÁRATE PARA EL DESAFÍO</strong><span>Avanza al ritmo, esquiva pinchos y bloques, y mantén pulsado para encadenar saltos.</span></div></div>
+<div class="menu-hero"><div class="hero-cube"><i></i></div><div class="hero-copy"><strong>PREPÁRATE PARA EL DESAFÍO</strong><span>Avanza al ritmo y esquiva pinchos y bloques en cada nivel.</span></div></div>
 <div class="statrow"><span>🏆 RÉCORD: <b id="bestHome">0%</b></span><span>⭐ NIVELES: <b id="unlocked">22/22</b></span></div>
 <div class="btns"><button id="play">▶ JUGAR</button><button id="select" class="secondary">▦ NIVELES</button><button id="practice" class="secondary">◇ PRÁCTICA</button><button id="sound" class="secondary">♫ MÚSICA: ON</button></div>
-<p class="small">NOVA BLOX ORIGINAL · CONTROLES TÁCTILES Y TECLADO</p>
+<p class="small">NOVA BLOX ORIGINAL</p>
 </div></section>
 <section id="levelScreen" class="screen hidden"><div class="panel"><h2>SELECCIONAR NIVEL</h2><p class="sub">22 niveles principales · ¡Todos los niveles están disponibles desde el principio!</p><div id="levelList" class="levels"></div><button id="levelBack" class="secondary" style="width:100%;margin-top:14px">VOLVER</button></div></section>
 <section id="result" class="screen hidden"><div class="panel"><div id="resultIcon" class="logo" style="font-size:3.4rem">¡GENIAL!</div><h2 id="resultTitle">NIVEL COMPLETADO</h2><p id="resultText" class="sub">100% completado</p><div class="statrow"><span>🏆 Mejor: <b id="resultBest">0%</b></span><span>💎 Intentos: <b id="attempts">1</b></span></div><div class="btns"><button id="retry">↻ REINTENTAR</button><button id="next" class="gold">SIGUIENTE ➜</button><button id="resultHome" class="secondary" style="grid-column:1/-1">MENÚ PRINCIPAL</button></div></div></section>
