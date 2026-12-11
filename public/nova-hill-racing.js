@@ -42,7 +42,7 @@ function weekKey(){const d=new Date();const first=new Date(Date.UTC(d.getUTCFull
 function resetChallenges(){if(save.dailyKey!==dayKey()){save.dailyKey=dayKey();save.dailyClaimed=false;}if(save.weeklyKey!==weekKey()){save.weeklyKey=weekKey();save.weeklyDistance=0;save.weeklyClaimed=false;}}
 resetChallenges();
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);}addEventListener('resize',resize);resize();
-function show(name){['home','garageScreen','shopScreen','mapScreen','editorScreen','resultScreen'].forEach(id=>$(id).classList.toggle('hidden',id!==name));screen=name;$('controls').style.display=name==='race'?'flex':'none';}
+function show(name){['home','garageScreen','shopScreen','mapScreen','customizationScreen','editorScreen','resultScreen'].forEach(id=>$(id).classList.toggle('hidden',id!==name));screen=name;$('controls').style.display=name==='race'?'flex':'none';}
 function notify(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.style.display='none',1900);}
 function selected(){return vehicles.find(v=>v.id===save.car)||vehicles[0];}
 function upgrade(){return save.upgrades[save.car]||(save.upgrades[save.car]={engine:0,tires:0,susp:0});}
