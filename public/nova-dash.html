@@ -58,6 +58,18 @@ button.gold{background:linear-gradient(180deg,#ffe76d,#ff9b27 60%,#d64a28);color
 .nova-panel .small{letter-spacing:.2em;font-weight:900;color:#8dcfff}
 @media(max-width:520px){.nova-panel{padding:18px 14px}.nova-panel .menu-hero{gap:14px;padding:12px}.nova-panel .hero-cube{width:68px;height:68px;flex-basis:68px}.nova-panel .hero-cube:before,.nova-panel .hero-cube:after{top:20px;width:9px;height:13px}.nova-panel .hero-cube:before{left:12px}.nova-panel .hero-cube:after{right:12px}.nova-panel .hero-cube i{left:19px;bottom:9px;width:20px}.nova-panel .hero-copy strong{font-size:.92rem}.nova-panel .hero-copy span{font-size:.75rem}.menu-features span{font-size:.62rem;padding:6px 8px}}
 
+
+/* Editor de niveles Nova Dash */
+.editor-panel{width:min(980px,100%);max-height:94vh;overflow:auto;text-align:left}
+.editor-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.editor-toolbar button,.editor-toolbar select,.editor-toolbar input{min-height:42px}
+.editor-toolbar select,.editor-toolbar input{background:#101d4b;color:#fff;border:1px solid #75eaff;border-radius:8px;padding:9px;min-width:110px}
+.editor-grid-wrap{overflow:auto;border:1px solid #70eaff88;border-radius:10px;background:#080f2d;padding:8px}
+.editor-grid{display:grid;grid-template-columns:repeat(20,38px);grid-template-rows:repeat(8,38px);gap:3px;width:max-content}
+.editor-cell{padding:0;border:1px solid #5c80b9;border-radius:4px;background:linear-gradient(145deg,#182e61,#111a42);font-size:17px;min-width:0;min-height:0;box-shadow:inset 0 1px #fff2}
+.editor-cell.ground{background:linear-gradient(180deg,#226b91,#132958);border-color:#65f4ff}
+.editor-cell.selected{outline:2px solid #ffe45c;outline-offset:1px}
+.editor-help{font-size:.78rem;color:#c4dcff;line-height:1.5}
 </style>
 </head>
 <body>
@@ -71,10 +83,27 @@ button.gold{background:linear-gradient(180deg,#ffe76d,#ff9b27 60%,#d64a28);color
 <div class="menu-hero"><div class="hero-cube"><i></i></div><div class="hero-copy"><strong>DOMINA EL RECORRIDO</strong><span>Salta, vuela, cambia de gravedad y atraviesa escenarios llenos de estructuras, luces y obstáculos.</span></div></div>
 <div class="menu-features"><span>⚡ AUTO-RUN</span><span>🌀 8 MODOS</span><span>✦ 23 NIVELES</span></div>
 <div class="statrow"><span>🏆 RÉCORD: <b id="bestHome">0%</b></span><span>⭐ NIVELES: <b id="unlocked">22/22</b></span></div>
-<div class="btns"><button id="play">▶ JUGAR</button><button id="select" class="secondary">▦ NIVELES</button><button id="practice" class="secondary">◇ PRÁCTICA</button><button id="sound" class="secondary">♫ MÚSICA: ON</button></div>
+<div class="btns"><button id="play">▶ JUGAR</button><button id="select" class="secondary">▦ NIVELES</button><button id="practice" class="secondary">◇ PRÁCTICA</button><button id="editorOpen" class="gold">✎ CREAR NIVEL</button><button id="sound" class="secondary">♫ MÚSICA: ON</button></div>
 <p class="small">READY PLAYER · NOVA DASH</p>
 </div></section>
 <section id="levelScreen" class="screen hidden"><div class="panel"><h2>SELECCIONAR NIVEL</h2><p class="sub">23 niveles principales · ¡Todos los niveles están disponibles desde el principio!</p><div id="levelList" class="levels"></div><button id="levelBack" class="secondary" style="width:100%;margin-top:14px">VOLVER</button></div></section>
 <section id="result" class="screen hidden"><div class="panel"><div id="resultIcon" class="logo" style="font-size:3.4rem">¡GENIAL!</div><h2 id="resultTitle">NIVEL COMPLETADO</h2><p id="resultText" class="sub">100% completado</p><div class="statrow"><span>🏆 Mejor: <b id="resultBest">0%</b></span><span>💎 Intentos: <b id="attempts">1</b></span></div><div class="btns"><button id="retry">↻ REINTENTAR</button><button id="next" class="gold">SIGUIENTE ➜</button><button id="resultHome" class="secondary" style="grid-column:1/-1">MENÚ PRINCIPAL</button></div></div></section>
+
+<section id="editorScreen" class="screen hidden"><div class="panel editor-panel">
+<h2>✎ NOVA DASH — EDITOR DE NIVELES</h2>
+<p class="sub">Construye tu propio recorrido y pruébalo cuando quieras.</p>
+<div class="editor-toolbar">
+<input id="editorName" maxlength="28" placeholder="Nombre del nivel" value="Mi primer nivel">
+<select id="editorTool" aria-label="Objeto">
+<option value="spike">▲ Pincho</option><option value="block">▣ Bloque</option><option value="saw">✹ Sierra</option><option value="orb">● Orbe</option><option value="pad">⌃ Pad</option><option value="airSpike">△ Pincho aéreo</option><option value="floatingBlock">▧ Bloque flotante</option><option value="airSaw">✹ Sierra aérea</option><option value="laser">━ Láser</option><option value="portal">◉ Portal</option><option value="erase">⌫ Borrar</option>
+</select>
+<select id="editorMode" aria-label="Modo del portal"><option value="0">Cubo</option><option value="1">Nave</option><option value="2">Bola</option><option value="3">UFO</option><option value="4">Wave</option><option value="5">Robot</option><option value="6">Araña</option><option value="7">Swing</option></select>
+<button id="editorClear" class="secondary">LIMPIAR</button>
+</div>
+<div class="editor-grid-wrap"><div id="editorGrid" class="editor-grid"></div></div>
+<p class="editor-help">Toca una casilla para colocar el objeto seleccionado. La fila inferior representa el suelo; las filas superiores permiten crear obstáculos aéreos. Los niveles se guardan en este dispositivo.</p>
+<div class="btns"><button id="editorSave" class="gold">GUARDAR NIVEL</button><button id="editorTest">▶ PROBAR NIVEL</button><button id="editorBack" class="secondary" style="grid-column:1/-1">VOLVER AL MENÚ</button></div>
+<div id="savedLevels" class="editor-help"></div>
+</div></section>
 <script src="/nova-dash.js"></script>
 </body></html>
