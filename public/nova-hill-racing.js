@@ -136,7 +136,7 @@ function loop(t){
  const springTorque=(front.force-back.force)*(base*.5);
  const driveTorque=onGround?(gas?-.0016*vx:0):0;
  const airTorque=!onGround?(gas?.0032:brake?-.0032:0)*(1+save.tuning.airControl*.12):0;
- angular+=(springTorque/inertia*9500+driveTorque+airTorque)*dt;
+ angular+=(springTorque/inertia*.9+driveTorque+airTorque)*dt;
  angular*=Math.pow(onGround?.91:.995,dt);
  angle+=angular*dt;
  if(onGround&&Math.abs(slope-angle)<.012&&Math.abs(angular)<.0015){angle=slope;angular*=.25;}
@@ -162,25 +162,44 @@ function draw(){ctx.clearRect(0,0,W,H);const grad=ctx.createLinearGradient(0,0,0
  const bodyColor=save.passes.vip?'#f5d66d':save.cosmetics.paint, wheelR=v.id==='monster'?22:v.id==='tank'?19:(v.id==='moto'||v.id==='scooter'||v.id==='snowmobile'?12:15);
  const base=v.id==='moto'||v.id==='scooter'||v.id==='snowmobile'?38:v.id==='monster'||v.id==='tank'?70:58;
  ctx.fillStyle='#172326';ctx.strokeStyle='#0c1718';ctx.lineWidth=3;
- if(v.id==='moto'||v.id==='scooter'||v.id==='snowmobile'){
-   ctx.beginPath();ctx.moveTo(-base*.52,-4);ctx.lineTo(-base*.25,-18);ctx.lineTo(base*.2,-19);ctx.lineTo(base*.52,-5);ctx.lineTo(base*.35,0);ctx.lineTo(-base*.45,0);ctx.closePath();ctx.fill();
-   ctx.strokeStyle='#b8d6df';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-base*.18,-18);ctx.lineTo(base*.14,-30);ctx.stroke();
+ if(v.id==='moto'){
+   ctx.fillStyle='#252d31';ctx.beginPath();ctx.moveTo(-base*.55,-5);ctx.lineTo(-base*.3,-17);ctx.lineTo(base*.12,-21);ctx.lineTo(base*.52,-7);ctx.lineTo(base*.38,0);ctx.lineTo(-base*.45,0);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#dce8e9';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-5,-18);ctx.lineTo(8,-32);ctx.lineTo(19,-30);ctx.stroke();
+   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-9,-19);ctx.lineTo(8,-25);ctx.lineTo(20,-17);ctx.lineTo(3,-12);ctx.closePath();ctx.fill();
+ } else if(v.id==='scooter'){
+   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-base*.45,-5);ctx.lineTo(-base*.2,-10);ctx.lineTo(-2,-12);ctx.lineTo(7,-30);ctx.lineTo(14,-30);ctx.lineTo(9,-10);ctx.lineTo(base*.5,-5);ctx.lineTo(base*.42,0);ctx.lineTo(-base*.45,0);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#dce8e9';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(8,-28);ctx.lineTo(16,-35);ctx.stroke();
+ } else if(v.id==='snowmobile'){
+   ctx.fillStyle='#26343b';ctx.beginPath();ctx.moveTo(-base*.6,1);ctx.lineTo(-base*.48,-5);ctx.lineTo(base*.48,-5);ctx.lineTo(base*.62,1);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-base*.55,-7);ctx.lineTo(-base*.25,-21);ctx.lineTo(base*.22,-22);ctx.lineTo(base*.55,-7);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#aee8f3';ctx.fillRect(-4,-19,17,8);ctx.strokeStyle='#dce8e9';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(base*.45,-6);ctx.lineTo(base*.7,1);ctx.stroke();
  } else if(v.id==='tractor'){
-   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-35,-4);ctx.lineTo(-28,-25);ctx.lineTo(-7,-25);ctx.lineTo(-4,-42);ctx.lineTo(17,-42);ctx.lineTo(23,-24);ctx.lineTo(34,-14);ctx.lineTo(36,0);ctx.lineTo(-35,0);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.fillStyle='#aee8f3';ctx.fillRect(-2,-38,15,13);
+   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-39,-4);ctx.lineTo(-34,-21);ctx.lineTo(-12,-21);ctx.lineTo(-8,-43);ctx.lineTo(18,-43);ctx.lineTo(24,-22);ctx.lineTo(38,-13);ctx.lineTo(40,0);ctx.lineTo(-39,0);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#aee8f3';ctx.fillRect(-3,-38,17,14);ctx.strokeStyle='#e4e9df';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-9,-44);ctx.lineTo(21,-44);ctx.stroke();
  } else if(v.id==='tank'){
-   ctx.fillStyle='#253c32';ctx.fillRect(-38,-8,76,15);ctx.fillStyle=bodyColor;ctx.fillRect(-32,-25,64,18);ctx.fillRect(-12,-35,30,12);ctx.strokeRect(-32,-25,64,18);
+   ctx.fillStyle='#263c32';ctx.fillRect(-39,-9,78,16);ctx.fillStyle=bodyColor;ctx.fillRect(-33,-27,66,19);ctx.fillRect(-13,-37,31,12);ctx.strokeRect(-33,-27,66,19);ctx.fillStyle='#b4d3d0';ctx.fillRect(-7,-34,18,7);
  } else if(v.id==='monster'){
-   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-39,-8);ctx.lineTo(-31,-27);ctx.lineTo(-15,-34);ctx.lineTo(24,-34);ctx.lineTo(39,-15);ctx.lineTo(42,-5);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.fillStyle='#aee8f3';ctx.fillRect(-8,-29,18,13);
+   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-43,-7);ctx.lineTo(-36,-29);ctx.lineTo(-17,-38);ctx.lineTo(24,-38);ctx.lineTo(42,-17);ctx.lineTo(45,-5);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#aee8f3';ctx.fillRect(-11,-32,20,15);ctx.fillStyle='#f5d36b';ctx.fillRect(26,-15,12,5);
  } else if(v.id==='formula'){
-   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-43,-5);ctx.lineTo(-30,-13);ctx.lineTo(-15,-13);ctx.lineTo(-5,-25);ctx.lineTo(20,-25);ctx.lineTo(29,-12);ctx.lineTo(44,-7);ctx.lineTo(44,0);ctx.lineTo(-43,0);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.fillStyle='#aee8f3';ctx.fillRect(-1,-22,15,10);
+   ctx.fillStyle='#222c31';ctx.fillRect(-45,-5,90,6);ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-45,-7);ctx.lineTo(-29,-15);ctx.lineTo(-15,-15);ctx.lineTo(-5,-28);ctx.lineTo(20,-28);ctx.lineTo(30,-15);ctx.lineTo(45,-8);ctx.lineTo(45,0);ctx.lineTo(-45,0);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#aee8f3';ctx.fillRect(-1,-25,16,10);ctx.fillStyle='#f3d56b';ctx.fillRect(-42,-8,12,3);
+ } else if(v.id==='rally'){
+   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-39,-5);ctx.lineTo(-33,-24);ctx.lineTo(-19,-32);ctx.lineTo(15,-32);ctx.lineTo(29,-22);ctx.lineTo(40,-7);ctx.lineTo(40,0);ctx.lineTo(-39,0);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#aee8f3';ctx.beginPath();ctx.moveTo(-15,-28);ctx.lineTo(12,-28);ctx.lineTo(25,-13);ctx.lineTo(-20,-13);ctx.closePath();ctx.fill();ctx.fillStyle='#202a30';ctx.fillRect(-37,-34,13,4);ctx.fillRect(24,-34,13,4);
+   ctx.fillStyle='#f4d66a';ctx.fillRect(-34,-8,9,3);ctx.fillRect(28,-8,8,3);
+ } else if(v.id==='sport'){
+   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-43,-5);ctx.lineTo(-31,-17);ctx.lineTo(-14,-21);ctx.lineTo(2,-31);ctx.lineTo(25,-28);ctx.lineTo(38,-12);ctx.lineTo(46,-6);ctx.lineTo(46,0);ctx.lineTo(-43,0);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#aee8f3';ctx.beginPath();ctx.moveTo(1,-27);ctx.lineTo(23,-25);ctx.lineTo(34,-12);ctx.lineTo(-9,-12);ctx.closePath();ctx.fill();ctx.fillStyle='#f6df8a';ctx.fillRect(34,-8,9,3);
+ } else if(v.id==='superdiesel'||v.id==='van'){
+   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-39,-5);ctx.lineTo(-39,-35);ctx.quadraticCurveTo(-39,-40,-31,-40);ctx.lineTo(20,-40);ctx.quadraticCurveTo(34,-40,39,-20);ctx.lineTo(44,-8);ctx.lineTo(44,0);ctx.lineTo(-39,0);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#aee8f3';ctx.fillRect(-31,-34,23,17);ctx.fillRect(-3,-34,24,17);ctx.fillStyle='#f5d36b';ctx.fillRect(34,-10,8,4);
+   if(v.id==='van'){ctx.fillStyle='#e9f0e9';ctx.fillRect(-1,-6,23,3);}
  } else {
-   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-38,-5);ctx.lineTo(-31,-24);ctx.lineTo(-18,-31);ctx.lineTo(17,-31);ctx.lineTo(31,-20);ctx.lineTo(39,-7);ctx.lineTo(39,0);ctx.lineTo(-38,0);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.fillStyle='#aee8f3';ctx.beginPath();ctx.moveTo(-13,-27);ctx.lineTo(12,-27);ctx.lineTo(25,-12);ctx.lineTo(-15,-12);ctx.closePath();ctx.fill();
- }
- if(!['moto','scooter','snowmobile'].includes(v.id)){ctx.fillStyle=save.cosmetics.suit;ctx.fillRect(-2,-43,14,17);ctx.fillStyle=save.cosmetics.helmet;ctx.beginPath();ctx.arc(6,-46,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#243b42';ctx.fillRect(9,-48,6,3);}
+   ctx.fillStyle=bodyColor;ctx.beginPath();ctx.moveTo(-39,-5);ctx.lineTo(-34,-23);ctx.lineTo(-19,-33);ctx.lineTo(19,-33);ctx.lineTo(33,-21);ctx.lineTo(42,-7);ctx.lineTo(42,0);ctx.lineTo(-39,0);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#aee8f3';ctx.beginPath();ctx.moveTo(-14,-29);ctx.lineTo(13,-29);ctx.lineTo(26,-13);ctx.lineTo(-19,-13);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#273b39';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-22,-33);ctx.lineTo(-15,-43);ctx.lineTo(20,-43);ctx.lineTo(27,-31);ctx.stroke();
+ } if(!['moto','scooter','snowmobile'].includes(v.id)){ctx.fillStyle=save.cosmetics.suit;ctx.fillRect(-2,-43,14,17);ctx.fillStyle=save.cosmetics.helmet;ctx.beginPath();ctx.arc(6,-46,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#243b42';ctx.fillRect(9,-48,6,3);}
  for(const wx of [-base/2,base/2]){ctx.beginPath();ctx.arc(wx,3,wheelR,0,Math.PI*2);ctx.fillStyle='#182326';ctx.fill();ctx.save();ctx.rotate(worldTime*vx*.07);ctx.beginPath();ctx.arc(wx,3,wheelR*.48,0,Math.PI*2);ctx.fillStyle=save.cosmetics.tire==='neon'?'#74f7ef':save.cosmetics.tire==='mud'?'#8b6746':save.cosmetics.tire==='snow'?'#d8f4ff':save.cosmetics.tire==='sport'?'#e4e7eb':'#c4d1bd';ctx.fill();ctx.strokeStyle='#52685c';ctx.lineWidth=2;ctx.stroke();ctx.restore();}
  ctx.restore();
  ctx.fillStyle='#fff';ctx.font='bold 14px Arial';ctx.fillText((cupMode?'COPA':'AVENTURA')+' · '+Math.floor(dist)+' m',16,Math.max(95,H*.16));
