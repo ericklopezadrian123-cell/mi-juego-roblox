@@ -261,6 +261,25 @@ function draw(){
   else {ctx.strokeStyle=theme.glow;ctx.lineWidth=4;ctx.strokeRect(-30,ground-120,60,90);ctx.strokeRect(-18,ground-108,36,66);}
   ctx.restore();
  }
+ // Decoración de primer plano: arquitectura, engranajes, cadenas, marcos y señales con contraste propio.
+ for(let i=0;i<22;i++){
+  const wx=i*330+145,sx=wx-cam*.96,kind=(i+levelIndex)%5,cy=ground-150-((i*43+levelIndex*17)%155);
+  if(sx<-150||sx>W+150)continue;
+  ctx.save();ctx.globalAlpha=.82;ctx.shadowColor=theme.glow;ctx.shadowBlur=18;ctx.strokeStyle=theme.glow;ctx.fillStyle='#08142c';ctx.lineWidth=4;
+  if(kind===0){
+   ctx.fillRect(sx-34,cy-70,68,142);ctx.strokeRect(sx-34,cy-70,68,142);ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.strokeRect(sx-24,cy-59,48,120);
+   for(let k=0;k<4;k++){ctx.fillStyle=theme.accent;ctx.fillRect(sx-20,cy-42+k*25,40,5);}
+  }else if(kind===1){
+   ctx.translate(sx,cy);ctx.rotate(worldTime*.012*(i%2?1:-1));ctx.beginPath();for(let k=0;k<32;k++){const a=k*Math.PI/16,r=k%4<2?42:32;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.stroke();ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.stroke();ctx.fillStyle=theme.accent;ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.fill();
+  }else if(kind===2){
+   ctx.beginPath();ctx.moveTo(sx-48,cy-90);ctx.lineTo(sx-48,cy+68);ctx.moveTo(sx+48,cy-90);ctx.lineTo(sx+48,cy+68);ctx.stroke();for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(sx-48,cy-78+k*30);ctx.lineTo(sx+48,cy-78+k*30);ctx.stroke();}ctx.fillStyle=theme.accent;ctx.beginPath();ctx.moveTo(sx,cy-110);ctx.lineTo(sx+18,cy-82);ctx.lineTo(sx,cy-54);ctx.lineTo(sx-18,cy-82);ctx.closePath();ctx.fill();
+  }else if(kind===3){
+   ctx.beginPath();ctx.moveTo(sx-58,cy+48);ctx.lineTo(sx,cy-58);ctx.lineTo(sx+58,cy+48);ctx.stroke();ctx.beginPath();ctx.arc(sx,cy,25,0,Math.PI*2);ctx.stroke();ctx.fillStyle=theme.accent;ctx.fillRect(sx-5,cy-5,10,10);
+  }else{
+   ctx.fillRect(sx-52,cy-28,104,56);ctx.strokeRect(sx-52,cy-28,104,56);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(sx-42,cy-18,84,36);ctx.fillStyle=theme.accent;ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText('NOVA // '+String(i+1).padStart(2,'0'),sx,cy+5);
+  }
+  ctx.restore();
+ }
  // Bloques decorativos flotantes y paneles luminosos dentro del área visible.
  for(let i=0;i<18;i++){
   const wx=i*205+85, sx=wx-cam*.82, yy=ground-118-((i*41)%105), sz=18+(i%3)*7;
