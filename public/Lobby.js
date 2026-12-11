@@ -220,7 +220,7 @@
         if (e.target.closest('.play-game-btn')) return;
         openDetail(game);
       });
-      c.querySelector('.play-game-btn').onclick = () => { if (game.id === 'nova_hill_racing') { location.href = '/nova-hill-racing.html'; return; } loadGameMap(game.id); };
+      c.querySelector('.play-game-btn').onclick = () => { if (game.id === 'nova_hill_racing') { launchNovaHillRacing(); return; } loadGameMap(game.id); };
       grid.appendChild(c);
     });
     puestos += 60;
