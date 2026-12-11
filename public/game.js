@@ -61,7 +61,7 @@ function createStudTexture(baseHex) {
 }
 
 const RAW_GAMES = [
-  { id: 'nova_hill_racing', title: 'Nova Hill Racing', cat: 'ROLEPLAY', mode: 'hill', c1: '#3f8c45', c2: '#183b39', acc: '#d9ff9c', sky: 0x8ed7ef, ground: '#6ca94a' },
+  { id: 'nova_hill_racing', title: 'Nova Hill Racing 2', cat: 'ROLEPLAY', mode: 'hill', c1: '#3f8c45', c2: '#183b39', acc: '#d9ff9c', sky: 0x8ed7ef, ground: '#6ca94a' },
   { id: 'nova_dash', title: 'NOVA DASH: Ritmo y Saltos', cat: 'OBBY', mode: 'dash', c1: '#06b6d4', c2: '#312e81', acc: '#a5f3fc', sky: 0x0b1026, ground: '#172554' },
   { id: 'ciudad_central_rp', title: 'Ciudad Central RP', cat: 'ROLEPLAY', mode: 'city', c1: '#0284c7', c2: '#16a34a', acc: '#facc15', sky: 0x7dd3fc, ground: '#4ade80' },
   { id: 'roba_huevo_1', title: 'Roba un Huevo: Arena Gigante', cat: 'HUEVO', mode: 'egg', c1: '#d97706', c2: '#7c2d12', acc: '#fde047', sky: 0x93c5fd, ground: '#86efac' },
