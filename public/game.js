@@ -1077,7 +1077,7 @@ function renderGamesList(filterText = '', category = 'TODOS') {
     `;
     card.querySelector('.play-game-btn').onclick = () => {
       if (game.id === 'nova_dash') { window.location.href = '/nova-dash.html'; return; }
-      if (game.id === 'nova_hill_racing') { localStorage.setItem('novaBloxRotbuxBridge', String(robuxCount)); window.location.href = '/nova-hill-racing.html'; return; }
+      if (game.id === 'nova_hill_racing') { localStorage.setItem('novaBloxRotbuxBridge', String(robuxCount)); try { localStorage.setItem('novaCraftAvatar', JSON.stringify({ eq: { ...equippedItems }, colores: { ...customColors }, body: activeBodyType, name: playerProfile && playerProfile.name ? playerProfile.name : 'Jugador' })); } catch (e) { console.warn('No se pudo sincronizar el piloto:', e); } window.location.href = '/nova-hill-racing.html'; return; }
       loadGameMap(game.id);
     };
     grid.appendChild(card);
