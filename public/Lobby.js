@@ -139,6 +139,18 @@
   document.body.appendChild(overlay);
   const card = overlay.querySelector('#gdCard');
 
+  function launchNovaHillRacing() {
+    try {
+      localStorage.setItem('novaCraftAvatar', JSON.stringify({
+        eq: { ...equippedItems },
+        colores: { ...customColors },
+        body: activeBodyType,
+        name: playerProfile && playerProfile.name ? playerProfile.name : 'Jugador'
+      }));
+    } catch (e) { console.warn('No se pudo sincronizar el piloto:', e); }
+    location.href = '/nova-hill-racing.html';
+  }
+
   function closeDetail() { overlay.style.display = 'none'; }
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDetail(); });
   window.addEventListener('keydown', (e) => {
@@ -160,7 +172,7 @@
         <div class="gd-sec"><h4>🌐 Servidores</h4><p>Próximamente: aquí verás las salas y cuántos jugadores hay en cada una.</p></div>
       </div>`;
     card.querySelector('.gd-close').onclick = closeDetail;
-    card.querySelector('.gd-play').onclick = () => { closeDetail(); if (g.id === 'nova_hill_racing') { location.href = '/nova-hill-racing.html'; return; } loadGameMap(g.id); };
+    card.querySelector('.gd-play').onclick = () => { closeDetail(); if (g.id === 'nova_hill_racing') { launchNovaHillRacing(); return; } loadGameMap(g.id); };
     card.scrollTop = 0;
     overlay.style.display = 'flex';
   }
