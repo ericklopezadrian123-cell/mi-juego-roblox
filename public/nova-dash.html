@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080b20"><title>NOVA DASH — Nova Blox</title>
+<style>
+:root{color-scheme:dark;--cyan:#45eaff;--pink:#ff4eae;--gold:#ffe66d}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b20;color:#fff;font-family:system-ui,Segoe UI,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,rgba(6,10,34,.78),rgba(20,9,48,.72));}
+.hidden{display:none!important}.panel{width:min(560px,100%);padding:26px;border:1px solid rgba(93,232,255,.35);border-radius:24px;background:linear-gradient(145deg,rgba(13,24,60,.96),rgba(27,13,64,.96));box-shadow:0 20px 80px #0009;text-align:center}
+.logo{font-size:clamp(2.8rem,10vw,5rem);font-weight:1000;letter-spacing:.08em;line-height:1;text-shadow:0 0 18px #3deaff,0 0 40px #9a45ff;margin:8px 0}
+.sub{color:#b7c9f5;margin:10px 0 22px}.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+button{border:1px solid #6eeeff55;border-radius:13px;padding:13px 16px;color:white;background:linear-gradient(135deg,#087eaa,#4935a7);font-weight:900;font-size:1rem;cursor:pointer;box-shadow:0 6px 20px #0005}
+button:active{transform:scale(.97)}button.secondary{background:#18264d}button.gold{background:linear-gradient(135deg,#b87512,#ed4d9c)}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none}
+#back{pointer-events:auto;padding:9px 13px;background:#0d173dcc}#levelName{font-weight:900;text-shadow:0 2px 6px #000}#progressWrap{height:12px;flex:1;background:#ffffff25;border:1px solid #ffffff55;border-radius:99px;overflow:hidden}#progress{height:100%;width:0;background:linear-gradient(90deg,#39f1ff,#b66aff,#ff60b7);box-shadow:0 0 12px #5dfaff}
+#percent{font-variant-numeric:tabular-nums;font-weight:900;min-width:42px;text-align:right}
+#hint{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#d8e8ff;text-shadow:0 2px 5px #000;font-weight:700;pointer-events:none}
+#toast{position:fixed;top:55px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:99px;background:#101b42dd;color:#dffaff;font-size:.85rem;font-weight:800;white-space:nowrap}
+.levels{display:grid;grid-template-columns:1fr;gap:9px;margin-top:16px}.level{display:flex;justify-content:space-between;align-items:center;text-align:left;background:#111d43}
+.small{font-size:.83rem;color:#a9bee9}.statrow{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;color:#c9d9ff;font-weight:800;margin:12px}
+@media(max-width:480px){.panel{padding:20px 16px}.btns{grid-template-columns:1fr 1fr}.logo{font-size:2.8rem}#hint{font-size:.78rem;padding:0 12px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="hidden"><button id="back">Ⅱ</button><span id="levelName">NOVA DASH</span><div id="progressWrap"><div id="progress"></div></div><span id="percent">0%</span></div>
+<div id="toast" class="hidden"></div><div id="hint" class="hidden">TOCA / HAZ CLIC / ESPACIO PARA SALTAR</div>
+<section id="home" class="screen"><div class="panel">
+<div class="logo">NOVA<br>DASH</div><p class="sub">Salta al ritmo. Esquiva los pinchos. Llega al final.</p>
+<div class="statrow"><span>🏆 Récord: <b id="bestHome">0%</b></span><span>⭐ Niveles: <b id="unlocked">1/3</b></span></div>
+<div class="btns"><button id="play">▶ JUGAR</button><button id="select" class="secondary">▦ NIVELES</button><button id="practice" class="secondary">◇ PRÁCTICA</button><button id="sound" class="secondary">♫ MÚSICA: ON</button></div>
+<p class="small">Un juego original de Nova Blox · Hecho para teclado y pantalla táctil</p>
+</div></section>
+<section id="levelScreen" class="screen hidden"><div class="panel"><h2>SELECCIONAR NIVEL</h2><p class="sub">Completa niveles para desbloquear el siguiente.</p><div id="levelList" class="levels"></div><button id="levelBack" class="secondary" style="width:100%;margin-top:14px">VOLVER</button></div></section>
+<section id="result" class="screen hidden"><div class="panel"><div id="resultIcon" class="logo" style="font-size:3.4rem">¡GENIAL!</div><h2 id="resultTitle">NIVEL COMPLETADO</h2><p id="resultText" class="sub">100% completado</p><div class="statrow"><span>🏆 Mejor: <b id="resultBest">0%</b></span><span>💎 Intentos: <b id="attempts">1</b></span></div><div class="btns"><button id="retry">↻ REINTENTAR</button><button id="next" class="gold">SIGUIENTE ➜</button><button id="resultHome" class="secondary" style="grid-column:1/-1">MENÚ PRINCIPAL</button></div></div></section>
+<script src="/nova-dash.js"></script>
+</body></html>
