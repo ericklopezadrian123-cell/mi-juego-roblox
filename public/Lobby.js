@@ -327,4 +327,13 @@
     }
     if (hd) hd.textContent = 'Experiencias Destacadas (' + (filtered.length + (mostrarDestacadas ? 2 : 0)) + ')';
   };
+
+  // game.js dibuja el catálogo antes de cargar este archivo. Volvemos a
+  // renderizar ahora que el lobby ya tiene sus tarjetas destacadas instaladas.
+  try {
+    const search = document.getElementById('gameSearch');
+    window.renderGamesList(search ? search.value : '', 'TODOS');
+  } catch (error) {
+    console.error('No se pudo actualizar el catálogo de Nova Blox:', error);
+  }
 })();
