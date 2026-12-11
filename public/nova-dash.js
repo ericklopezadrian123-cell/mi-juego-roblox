@@ -156,7 +156,7 @@ function jump(){
  if(mode===4){jumpHeld=true;return true;}
  if(mode===5){if((gravityDir===1&&y>=ground-cube-4)||(gravityDir===-1&&y<=82)){vy=-14.2*gravityDir;return true;}return false;}
  if(mode===6){gravityDir*=-1;y=gravityDir===1?ground-cube:82;vy=0;return true;}
- if(mode===7){gravityDir*=-1;vy=-gravityDir*5.8;return true;}
+ if(mode===7){gravityDir*=-1;vy=gravityDir*5.8;return true;}
  if(mode===0&&y>=ground-cube-3){vy=-12.2;for(let i=0;i<7;i++)particles.push({x:x-cam,y:ground-3,vx:(Math.random()-.5)*3.8,vy:-Math.random()*3.6,life:24});return true;}
  return false;
 }
@@ -204,7 +204,7 @@ function loop(t){
  else if(mode===3){vy+=.62*gravityDir*dt;}
  else if(mode===4){vy=(jumpHeld?-6.6:6.6);}
  else if(mode===6){vy+=.72*gravityDir*dt;}
- else if(mode===7){vy+=(jumpHeld?-.30:.30)*dt;vy=Math.max(-6.2,Math.min(6.2,vy));}
+ else if(mode===7){vy+=.34*gravityDir*dt;vy=Math.max(-6.2,Math.min(6.2,vy));}
  y+=vy*dt;
  if(y>ground-cube){y=ground-cube;if(mode===0||mode===3||mode===5){vy=0;gravityDir=1;}else{vy=0;if(mode===1&&jumpHeld)vy=-3.8;}}
  if(y<78){y=78;if(mode===2||mode===6){vy=0;gravityDir=-1;}else{vy=0;if(mode===1&&jumpHeld)vy=3.8;}}
@@ -244,6 +244,17 @@ function draw(){
   else if(theme.deco==='ocean'||theme.deco==='storm'){ctx.strokeStyle=theme.glow;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-45,ground-35);ctx.bezierCurveTo(-10,ground-85,20,ground+5,60,ground-45);ctx.stroke();}
   else {ctx.strokeStyle=theme.glow;ctx.lineWidth=4;ctx.strokeRect(-30,ground-120,60,90);ctx.strokeRect(-18,ground-108,36,66);}
   ctx.restore();
+ }
+ // Bloques decorativos flotantes y paneles luminosos dentro del área visible.
+ for(let i=0;i<18;i++){
+  const wx=i*205+85, sx=wx-cam*.82, yy=ground-118-((i*41)%105), sz=18+(i%3)*7;
+  if(sx<-70||sx>W+70)continue;
+  ctx.save();ctx.globalAlpha=.48;ctx.shadowColor=theme.glow;ctx.shadowBlur=12;
+  ctx.fillStyle='#0c1b43';ctx.fillRect(sx,yy,sz,sz);
+  ctx.strokeStyle=theme.glow;ctx.lineWidth=2;ctx.strokeRect(sx,yy,sz,sz);
+  ctx.fillStyle=theme.accent;ctx.globalAlpha=.24;ctx.fillRect(sx+5,yy+5,sz-10,sz-10);
+  ctx.restore();
+  if(i%3===0){ctx.save();ctx.globalAlpha=.25;ctx.strokeStyle=theme.accent;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx-24,yy+sz+12);ctx.lineTo(sx+sz+24,yy+sz+12);ctx.stroke();ctx.restore();}
  }
  // Animated energy rails and patterned floor.
  ctx.fillStyle='#071027';ctx.fillRect(0,ground,W,H-ground);
