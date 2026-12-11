@@ -233,7 +233,36 @@
       const craft = document.createElement('div');
       craft.className = 'game-card';
       craft.innerHTML = `
-        <div class="game-thumb"><div style="height:100%;display:grid;place-items:center;background:linear-gradient(#75b9e7 0 58%,#4d8a35 58%);font-size:54px;text-shadow:3px 3px #253b20">🧱🌳</div></div>
+        <div class="game-thumb">
+          <svg viewBox="0 0 400 220" width="100%" height="100%" role="img" aria-label="Paisaje de bloques de Minecraft Bedrock" preserveAspectRatio="xMidYMid slice" style="display:block;image-rendering:pixelated">
+            <defs>
+              <linearGradient id="craftSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55b9f5"/><stop offset="1" stop-color="#c5edff"/></linearGradient>
+              <linearGradient id="craftGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff7a8"/><stop offset="1" stop-color="#ffb52e"/></linearGradient>
+              <linearGradient id="craftWater" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#42c8ed"/><stop offset="1" stop-color="#1675bd"/></linearGradient>
+            </defs>
+            <rect width="400" height="220" fill="url(#craftSky)"/>
+            <circle cx="326" cy="48" r="27" fill="url(#craftGlow)"/>
+            <g fill="#fff" opacity=".92"><path d="M35 55h55v13H35zM48 42h30v13H48zM78 50h26v13H78z"/><path d="M215 33h46v12h-46zM228 21h24v12h-24zM250 33h25v12h-25z"/></g>
+            <path d="M0 132 65 76l38 35 47-58 62 77 49-48 64 57 37-36 38 32v85H0z" fill="#6f9eaa"/>
+            <path d="m45 94 20-18 18 18-11-3-8 8-7-8zM130 75l20-22 23 29-13-7-10 9-8-8zM237 98l24-25 24 25-15-7-9 9-8-8z" fill="#f1fbff"/>
+            <path d="M0 145 52 116l45 22 55-35 58 41 57-34 55 30 43-27 35 20v87H0z" fill="#4f8d42"/>
+            <g>
+              <rect x="36" y="105" width="18" height="49" fill="#754321"/><rect x="22" y="92" width="46" height="27" fill="#2f8d3e"/><rect x="29" y="79" width="32" height="20" fill="#43ad4b"/><rect x="16" y="106" width="22" height="16" fill="#369743"/>
+              <rect x="308" y="112" width="18" height="44" fill="#754321"/><rect x="292" y="96" width="48" height="29" fill="#2f8d3e"/><rect x="300" y="80" width="32" height="22" fill="#43ad4b"/><rect x="284" y="108" width="24" height="17" fill="#369743"/>
+            </g>
+            <path d="M0 155h400v65H0z" fill="#5c9d3e"/>
+            <path d="M0 173h400v47H0z" fill="#80512f"/>
+            <g fill="#4f8c35"><rect x="0" y="153" width="400" height="9"/><rect x="12" y="164" width="24" height="8"/><rect x="85" y="158" width="18" height="7"/><rect x="175" y="160" width="30" height="7"/><rect x="270" y="157" width="22" height="8"/></g>
+            <g fill="#a87543"><rect x="24" y="184" width="42" height="12"/><rect x="112" y="199" width="50" height="12"/><rect x="218" y="181" width="36" height="13"/><rect x="327" y="199" width="48" height="12"/></g>
+            <path d="M146 220 190 174h35l48 46z" fill="url(#craftWater)"/>
+            <path d="M177 199h61M189 210h65" stroke="#9beaff" stroke-width="4" opacity=".8"/>
+            <g transform="translate(184 116)">
+              <rect x="0" y="0" width="27" height="27" fill="#8d5a35"/><rect x="0" y="0" width="27" height="7" fill="#5da83f"/><rect x="5" y="9" width="17" height="14" fill="#b77b45"/><rect x="8" y="11" width="4" height="4" fill="#e1b879"/>
+            </g>
+            <g transform="translate(18 16)"><rect width="142" height="27" rx="7" fill="#102b43" opacity=".82"/><text x="12" y="19" fill="#fff" font-size="13" font-weight="900" font-family="Arial,sans-serif" letter-spacing="1">MUNDO DE BLOQUES</text></g>
+            <rect x="0" y="214" width="400" height="6" fill="#fff" opacity=".25"/>
+          </svg>
+        </div>
         <div class="game-body"><div><div class="game-name">Minecraft Bedrock</div><div class="game-meta">SANDBOX · MUNDOS Y BLOQUES</div></div><button class="play-game-btn">Jugar</button></div>`;
       craft.onclick = (e) => { if (e.target.closest('.play-game-btn')) return; try { const snapshot = { eq: { ...equippedItems }, colores: { ...customColors }, body: activeBodyType, name: playerProfile && playerProfile.name ? playerProfile.name : 'Jugador' }; localStorage.setItem('novaCraftAvatar', JSON.stringify(snapshot)); } catch (e) { console.warn('No se pudo sincronizar el avatar con Nova Craft:', e); } window.location.href = '/minecraft.html'; };
       craft.querySelector('.play-game-btn').onclick = () => { try { const snapshot = { eq: { ...equippedItems }, colores: { ...customColors }, body: activeBodyType, name: playerProfile && playerProfile.name ? playerProfile.name : 'Jugador' }; localStorage.setItem('novaCraftAvatar', JSON.stringify(snapshot)); } catch (e) { console.warn('No se pudo sincronizar el avatar con Nova Craft:', e); } window.location.href = '/minecraft.html'; };
