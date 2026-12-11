@@ -169,6 +169,8 @@
     grid.innerHTML = '';
     const f = filterText.trim().toLowerCase();
     const filtered = GAMES_CATALOG.filter((g) => {
+      // NOVA DASH se muestra como experiencia destacada fija al principio del lobby.
+      if (g.id === 'nova_dash') return false;
       const okText = g.title.toLowerCase().includes(f) || g.cat.toLowerCase().includes(f);
       const okCat = category === 'TODOS' || (category === 'NUEVAS' ? !!g.estilo : g.cat === category);
       return okText && okCat;
@@ -214,17 +216,29 @@
     mas.onclick = poner;
     poner();
 
-    // Experiencia independiente de bloques, con su propio menú y controles.
-    if (category === 'TODOS' && (!f || 'minecraft bedrock'.includes(f) || 'minecraft'.includes(f) || 'bedrock'.includes(f))) {
+    // NOVA DASH y Minecraft Bedrock son experiencias destacadas fijas al inicio.
+    const mostrarDestacadas = category === 'TODOS';
+    if (mostrarDestacadas && (!f || 'nova dash ritmo y saltos'.includes(f) || 'nova dash'.includes(f))) {
+      const dash = document.createElement('div');
+      dash.className = 'game-card';
+      dash.innerHTML = `
+        <div class="game-thumb"><div style="height:100%;display:grid;place-items:center;background:linear-gradient(135deg,#06b6d4,#312e81);font-size:54px;text-shadow:3px 3px #111">🟦⚡</div></div>
+        <div class="game-body"><div><div class="game-name">NOVA DASH: Ritmo y Saltos</div><div class="game-meta">OBBY · RITMO Y PLATAFORMAS</div></div><button class="play-game-btn">Jugar</button></div>`;
+      dash.onclick = (e) => { if (e.target.closest('.play-game-btn')) return; window.location.href = '/nova-dash.html'; };
+      dash.querySelector('.play-game-btn').onclick = () => { window.location.href = '/nova-dash.html'; };
+      grid.insertBefore(dash, grid.firstChild);
+    }
+
+    if (mostrarDestacadas && (!f || 'minecraft bedrock'.includes(f) || 'minecraft'.includes(f) || 'bedrock'.includes(f))) {
       const craft = document.createElement('div');
       craft.className = 'game-card';
       craft.innerHTML = `
         <div class="game-thumb"><div style="height:100%;display:grid;place-items:center;background:linear-gradient(#75b9e7 0 58%,#4d8a35 58%);font-size:54px;text-shadow:3px 3px #253b20">🧱🌳</div></div>
         <div class="game-body"><div><div class="game-name">Minecraft Bedrock</div><div class="game-meta">SANDBOX · MUNDOS Y BLOQUES</div></div><button class="play-game-btn">Jugar</button></div>`;
-      craft.onclick = () => { try { const snapshot = { eq: { ...equippedItems }, colores: { ...customColors }, body: activeBodyType, name: playerProfile && playerProfile.name ? playerProfile.name : 'Jugador' }; localStorage.setItem('novaCraftAvatar', JSON.stringify(snapshot)); } catch (e) { console.warn('No se pudo sincronizar el avatar con Nova Craft:', e); } window.location.href = '/minecraft.html'; };
-      // Minecraft Bedrock queda justo debajo de la primera experiencia destacada (Nova Dash).
+      craft.onclick = (e) => { if (e.target.closest('.play-game-btn')) return; try { const snapshot = { eq: { ...equippedItems }, colores: { ...customColors }, body: activeBodyType, name: playerProfile && playerProfile.name ? playerProfile.name : 'Jugador' }; localStorage.setItem('novaCraftAvatar', JSON.stringify(snapshot)); } catch (e) { console.warn('No se pudo sincronizar el avatar con Nova Craft:', e); } window.location.href = '/minecraft.html'; };
+      craft.querySelector('.play-game-btn').onclick = () => { try { const snapshot = { eq: { ...equippedItems }, colores: { ...customColors }, body: activeBodyType, name: playerProfile && playerProfile.name ? playerProfile.name : 'Jugador' }; localStorage.setItem('novaCraftAvatar', JSON.stringify(snapshot)); } catch (e) { console.warn('No se pudo sincronizar el avatar con Nova Craft:', e); } window.location.href = '/minecraft.html'; };
       grid.insertBefore(craft, grid.children[1] || null);
-      if (hd) hd.textContent = 'Experiencias Destacadas (' + (filtered.length + 1) + ')';
     }
+    if (hd) hd.textContent = 'Experiencias Destacadas (' + (filtered.length + (mostrarDestacadas ? 2 : 0)) + ')';
   };
 })();
