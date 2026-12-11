@@ -1,8 +1,9 @@
 // lobby.js: miniaturas únicas + ventana de detalle de cada experiencia.
 // Se carga DESPUÉS de game.js y reemplaza solo la lista de juegos del lobby.
 (function () {
-  const MODE_LABEL = { city: 'Ciudad', egg: 'Roba un Huevo', obby: 'Obby', lava: 'Piso es Lava', arena: 'Arena' };
+  const MODE_LABEL = { city: 'Ciudad', egg: 'Roba un Huevo', obby: 'Obby', lava: 'Piso es Lava', arena: 'Arena', hill: 'Carreras de colinas' };
   const DESC = {
+    hill: 'conduces vehículos con físicas, recorres praderas, desiertos, nieve y volcanes, recoges monedas, mejoras motores y neumáticos y compites en copas contra rivales del juego.',
     city: 'recorres una ciudad enorme con casas, fuente, rampas de salto y 10 autos para manejar. Junta monedas por las calles y gana Rotbux.',
     egg: 'tu objetivo es robar el Huevo dorado de la base roja y llevarlo a la base verde sin soltarlo. Usa los autos para escapar rápido.',
     obby: 'saltas por 46 etapas de plataformas de colores, con plataformas móviles y puntos de descanso, hasta llegar a la meta dorada.',
@@ -10,6 +11,7 @@
     arena: 'exploras un mapa enorme con 12 torres e islas altas. Salta, explora y junta monedas.'
   };
   const GOAL = {
+    hill: 'Alcanza 1,500 m en una aventura → recompensa diaria de Nova Hill Racing',
     city: 'Junta 10 monedas → +1 Rotbux',
     egg: 'Anota 1 punto con el Huevo → +1 Rotbux',
     obby: 'Llega a la cima alta → +2 Rotbux',
@@ -158,7 +160,7 @@
         <div class="gd-sec"><h4>🌐 Servidores</h4><p>Próximamente: aquí verás las salas y cuántos jugadores hay en cada una.</p></div>
       </div>`;
     card.querySelector('.gd-close').onclick = closeDetail;
-    card.querySelector('.gd-play').onclick = () => { closeDetail(); loadGameMap(g.id); };
+    card.querySelector('.gd-play').onclick = () => { closeDetail(); if (g.id === 'nova_hill_racing') { location.href = '/nova-hill-racing.html'; return; } loadGameMap(g.id); };
     card.scrollTop = 0;
     overlay.style.display = 'flex';
   }
@@ -174,7 +176,7 @@
       const okText = g.title.toLowerCase().includes(f) || g.cat.toLowerCase().includes(f);
       const okCat = category === 'TODOS' || (category === 'NUEVAS' ? !!g.estilo : g.cat === category);
       return okText && okCat;
-    });
+    }).sort((a, b) => (a.id === 'nova_hill_racing' ? -1 : b.id === 'nova_hill_racing' ? 1 : 0));
 
     const hd = document.getElementById('gamesHeading');
     if (hd) hd.textContent = 'Experiencias Destacadas (' + filtered.length + ')';
@@ -206,7 +208,7 @@
         if (e.target.closest('.play-game-btn')) return;
         openDetail(game);
       });
-      c.querySelector('.play-game-btn').onclick = () => loadGameMap(game.id);
+      c.querySelector('.play-game-btn').onclick = () => { if (game.id === 'nova_hill_racing') { location.href = '/nova-hill-racing.html'; return; } loadGameMap(game.id); };
       grid.appendChild(c);
     });
     puestos += 60;
