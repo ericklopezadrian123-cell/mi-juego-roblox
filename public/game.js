@@ -102,7 +102,8 @@ const RAW_GAMES = [
   { id: 'obby_cristal', title: 'Cueva de Cristal Obby', cat: 'OBBY', mode: 'obby', c1: '#0e7490', c2: '#6366f1', acc: '#67e8f9', sky: 0xbae6fd, ground: '#93c5fd' },
   { id: 'arena_titanes', title: 'Arena de Titanes', cat: 'ARENA', mode: 'arena', c1: '#991b1b', c2: '#1e293b', acc: '#facc15', sky: 0xfdba74, ground: '#94a3b8' },
   { id: 'ciudad_metro', title: 'Metrópolis Central RP', cat: 'ROLEPLAY', mode: 'city', c1: '#334155', c2: '#0284c7', acc: '#22d3ee', sky: 0xbae6fd, ground: '#64748b' },
-  { id: 'roba_huevo_final', title: 'Roba un Huevo Supremo', cat: 'HUEVO', mode: 'egg', c1: '#b45309', c2: '#4c1d95', acc: '#fde047', sky: 0x312e81, ground: '#4ade80' }
+  { id: 'roba_huevo_final', title: 'Roba un Huevo Supremo', cat: 'HUEVO', mode: 'egg', c1: '#b45309', c2: '#4c1d95', acc: '#fde047', sky: 0x312e81, ground: '#4ade80' },
+  { id: 'nova_dash', title: 'NOVA DASH: Ritmo y Saltos', cat: 'OBBY', mode: 'dash', c1: '#06b6d4', c2: '#312e81', acc: '#a5f3fc', sky: 0x0b1026, ground: '#172554' }
 ];
 
 const GAMES_CATALOG = RAW_GAMES.map((g, idx) => ({
@@ -1072,7 +1073,10 @@ function renderGamesList(filterText = '', category = 'TODOS') {
         <button class="play-game-btn">Jugar</button>
       </div>
     `;
-    card.querySelector('.play-game-btn').onclick = () => loadGameMap(game.id);
+    card.querySelector('.play-game-btn').onclick = () => {
+      if (game.id === 'nova_dash') { window.location.href = '/nova-dash.html'; return; }
+      loadGameMap(game.id);
+    };
     grid.appendChild(card);
   });
 }
