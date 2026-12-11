@@ -406,7 +406,13 @@ function loadCustomLevels(){
 function openEditor(){state='editor';stopMusic();show('editorScreen');renderEditor();renderSavedLevels();}
 function renderSavedLevels(){
  const el=$('savedLevels');if(!el)return;
- el.textContent=customLevels.length?'Niveles guardados: '+customLevels.map(v=>v.name).join(' · '):'Todavía no has guardado niveles.';
+ el.innerHTML='';
+ const heading=document.createElement('p');heading.textContent=customLevels.length?'NIVELES GUARDADOS — toca uno para editarlo':'Todavía no has guardado niveles.';el.appendChild(heading);
+ customLevels.forEach((data,index)=>{
+  const b=document.createElement('button');b.type='button';b.className='secondary';b.style.margin='4px';b.style.padding='9px 12px';b.textContent='✎ '+data.name;
+  b.onclick=()=>{editorCells=Array.from({length:EDITOR_COLS*EDITOR_ROWS},(_,i)=>data.cells[i]?{...data.cells[i]}:null);$('editorName').value=data.name;renderEditor();};
+  el.appendChild(b);
+ });
 }
 function saveEditorLevel(){
  const name=($('editorName').value||'Mi nivel').trim().slice(0,28)||'Mi nivel';
