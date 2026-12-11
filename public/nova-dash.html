@@ -4,23 +4,40 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#080b20"><title>NOVA DASH — Nova Blox</title>
 <style>
-:root{color-scheme:dark;--cyan:#45eaff;--pink:#ff4eae;--gold:#ffe66d}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b20;color:#fff;font-family:system-ui,Segoe UI,sans-serif;touch-action:none}
+:root{color-scheme:dark;--cyan:#45f5ff;--blue:#168dff;--purple:#823bff;--pink:#ff43bd;--gold:#ffe45c}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b25;color:#fff;font-family:Arial,Helvetica,sans-serif;touch-action:pan-y}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 8%,#254c9b 0%,transparent 48%),linear-gradient(180deg,#101b4a 0%,#090d2e 60%,#080a22 100%)}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.17;background-image:linear-gradient(#8deaff 1px,transparent 1px),linear-gradient(90deg,#8deaff 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(transparent,#000 35%,#000)}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
-.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,rgba(6,10,34,.78),rgba(20,9,48,.72));}
-.hidden{display:none!important}.panel{width:min(560px,100%);padding:26px;border:1px solid rgba(93,232,255,.35);border-radius:24px;background:linear-gradient(145deg,rgba(13,24,60,.96),rgba(27,13,64,.96));box-shadow:0 20px 80px #0009;text-align:center}
-.logo{font-size:clamp(2.8rem,10vw,5rem);font-weight:1000;letter-spacing:.08em;line-height:1;text-shadow:0 0 18px #3deaff,0 0 40px #9a45ff;margin:8px 0}
-.sub{color:#b7c9f5;margin:10px 0 22px}.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-button{border:1px solid #6eeeff55;border-radius:13px;padding:13px 16px;color:white;background:linear-gradient(135deg,#087eaa,#4935a7);font-weight:900;font-size:1rem;cursor:pointer;box-shadow:0 6px 20px #0005}
-button:active{transform:scale(.97)}button.secondary{background:#18264d}button.gold{background:linear-gradient(135deg,#b87512,#ed4d9c)}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(180deg,rgba(4,8,28,.12),rgba(4,7,25,.45));z-index:2}
+.hidden{display:none!important}
+.panel{position:relative;width:min(650px,100%);padding:clamp(18px,4vw,30px);border:3px solid #6eeeff;border-radius:18px;background:linear-gradient(155deg,rgba(19,47,105,.97),rgba(34,19,93,.98) 55%,rgba(16,21,67,.98));box-shadow:0 0 0 4px #172c69,0 0 0 7px #07102e,0 0 35px #27dfff99,0 22px 70px #000b;text-align:center;overflow:hidden}
+.panel:before{content:"";position:absolute;inset:7px;border:1px solid #ffffff30;border-radius:10px;pointer-events:none}
+.panel>*{position:relative}
+.logo{font-size:clamp(3rem,11vw,5.7rem);font-weight:1000;letter-spacing:.04em;line-height:.86;margin:8px 0 12px;color:#fff;text-shadow:0 4px 0 #3154a8,0 7px 0 #15245a,0 0 12px #49eaff,0 0 30px #218cff;transform:skewY(-2deg)}
+.logo:after{content:"";display:block;width:72%;height:5px;margin:13px auto 0;background:linear-gradient(90deg,transparent,#58f7ff,#fff,#ff55c8,transparent);box-shadow:0 0 15px #48eaff}
+.sub{color:#d8e8ff;margin:10px 0 18px;font-weight:700;text-shadow:0 2px 3px #0008}
+.menu-hero{display:flex;align-items:center;justify-content:center;gap:22px;margin:12px auto 18px;min-height:112px}
+.hero-cube{width:86px;height:86px;flex:0 0 86px;position:relative;transform:rotate(12deg);background:linear-gradient(135deg,#eaffff 0%,#50eaff 38%,#236bff 100%);border:5px solid #fff;box-shadow:inset -10px -10px 0 #123b9c66,0 0 0 5px #172a6a,0 0 25px #42eaff;animation:cubefloat 2.4s ease-in-out infinite}
+.hero-cube:before,.hero-cube:after{content:"";position:absolute;background:#11265d;width:12px;height:17px;top:27px;border:2px solid #fff}
+.hero-cube:before{left:17px}.hero-cube:after{right:17px}
+.hero-cube i{position:absolute;left:25px;bottom:13px;width:27px;height:10px;border-bottom:5px solid #11265d;border-radius:0 0 20px 20px}
+.hero-copy{text-align:left;max-width:290px}.hero-copy strong{display:block;color:#fff;font-size:1.12rem;text-shadow:0 0 10px #47eaff}.hero-copy span{display:block;color:#bcd9ff;font-size:.85rem;line-height:1.4;margin-top:5px}
+@keyframes cubefloat{0%,100%{transform:translateY(0) rotate(12deg)}50%{transform:translateY(-9px) rotate(20deg)}}
+.statrow{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.statrow span{padding:8px 13px;border:1px solid #71eaff80;border-radius:9px;background:linear-gradient(180deg,#174b84,#172b62);font-size:.86rem;font-weight:900;box-shadow:inset 0 1px #fff3,0 4px 0 #08143b}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:18px auto 14px;max-width:490px}
+button{border:2px solid #d7fcff;border-radius:10px;padding:14px 16px;color:white;background:linear-gradient(180deg,#26d8ef,#0872d7 55%,#1743a6);font-weight:1000;font-size:1rem;letter-spacing:.04em;cursor:pointer;text-shadow:0 2px 2px #00305f;box-shadow:inset 0 2px #ffffff80,0 5px 0 #091b51,0 0 15px #27dfff55;transition:filter .12s,transform .12s}
+button:hover{filter:brightness(1.18)}button:active{transform:translateY(3px);box-shadow:inset 0 2px #ffffff60,0 2px 0 #091b51}
+button.secondary{background:linear-gradient(180deg,#8a63ff,#5230bd 60%,#30217c)}
+button.gold{background:linear-gradient(180deg,#ffe76d,#ff9b27 60%,#d64a28);color:#351441;text-shadow:0 1px #fff8}
+.small{font-size:.78rem;color:#a9c7fa;margin:14px 0 0}
 #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none}
-#back{pointer-events:auto;padding:9px 13px;background:#0d173dcc}#levelName{font-weight:900;text-shadow:0 2px 6px #000}#progressWrap{height:12px;flex:1;background:#ffffff25;border:1px solid #ffffff55;border-radius:99px;overflow:hidden}#progress{height:100%;width:0;background:linear-gradient(90deg,#39f1ff,#b66aff,#ff60b7);box-shadow:0 0 12px #5dfaff}
-#percent{font-variant-numeric:tabular-nums;font-weight:900;min-width:42px;text-align:right}
-#hint{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#d8e8ff;text-shadow:0 2px 5px #000;font-weight:700;pointer-events:none}
+#back{pointer-events:auto;padding:9px 13px;background:#0d173dcc}#levelName{font-weight:900;text-shadow:0 2px 6px #000}#progressWrap{height:13px;flex:1;background:#ffffff25;border:1px solid #ffffff80;border-radius:99px;overflow:hidden}#progress{height:100%;width:0;background:linear-gradient(90deg,#39f1ff,#b66aff,#ff60b7);box-shadow:0 0 12px #5dfaff}#percent{font-variant-numeric:tabular-nums;font-weight:900;min-width:42px;text-align:right}
+#hint{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#d8e8ff;text-shadow:0 2px 5px #000;font-weight:800;pointer-events:none}
 #toast{position:fixed;top:55px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:99px;background:#101b42dd;color:#dffaff;font-size:.85rem;font-weight:800;white-space:nowrap}
 .levels{display:grid;grid-template-columns:1fr;gap:9px;margin-top:16px;max-height:min(58vh,520px);overflow-y:auto;padding:3px 5px 3px 0;overscroll-behavior:contain}.levels::-webkit-scrollbar{width:7px}.levels::-webkit-scrollbar-thumb{background:#5274aa;border-radius:9px}.level{display:flex;justify-content:space-between;align-items:center;text-align:left;background:#111d43}
-.small{font-size:.83rem;color:#a9bee9}.statrow{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;color:#c9d9ff;font-weight:800;margin:12px}
-@media(max-width:480px){.panel{padding:20px 16px}.btns{grid-template-columns:1fr 1fr}.logo{font-size:2.8rem}#hint{font-size:.78rem;padding:0 12px}}
+@media(max-width:480px){.panel{padding:19px 15px}.btns{gap:9px}.logo{font-size:3.2rem}.menu-hero{gap:16px}.hero-cube{width:70px;height:70px;flex-basis:70px}.hero-cube:before,.hero-cube:after{top:22px;width:10px;height:14px}.hero-cube:before{left:13px}.hero-cube:after{right:13px}.hero-cube i{left:20px;bottom:10px;width:22px}.hero-copy strong{font-size:1rem}.hero-copy span{font-size:.78rem}#hint{font-size:.78rem;padding:0 12px}}
 </style>
 </head>
 <body>
@@ -28,10 +45,12 @@ button:active{transform:scale(.97)}button.secondary{background:#18264d}button.go
 <div id="hud" class="hidden"><button id="back">Ⅱ</button><span id="levelName">NOVA DASH</span><div id="progressWrap"><div id="progress"></div></div><span id="percent">0%</span></div>
 <div id="toast" class="hidden"></div><div id="hint" class="hidden">TOCA / HAZ CLIC / ESPACIO PARA SALTAR</div>
 <section id="home" class="screen"><div class="panel">
-<div class="logo">NOVA<br>DASH</div><p class="sub">Salta al ritmo. Esquiva los pinchos. Llega al final.</p>
-<div class="statrow"><span>🏆 Récord: <b id="bestHome">0%</b></span><span>⭐ Niveles: <b id="unlocked">1/22</b></span></div>
+<div class="logo">NOVA<br>DASH</div>
+<p class="sub">¡EL RITMO NO SE DETIENE! · SALTA, VUELA Y SUPERA CADA NIVEL</p>
+<div class="menu-hero"><div class="hero-cube"><i></i></div><div class="hero-copy"><strong>PREPÁRATE PARA EL DESAFÍO</strong><span>Un mundo de neón, obstáculos y velocidad. ¡Cada intento te acerca al 100%!</span></div></div>
+<div class="statrow"><span>🏆 RÉCORD: <b id="bestHome">0%</b></span><span>⭐ NIVELES: <b id="unlocked">1/22</b></span></div>
 <div class="btns"><button id="play">▶ JUGAR</button><button id="select" class="secondary">▦ NIVELES</button><button id="practice" class="secondary">◇ PRÁCTICA</button><button id="sound" class="secondary">♫ MÚSICA: ON</button></div>
-<p class="small">Un juego original de Nova Blox · Hecho para teclado y pantalla táctil</p>
+<p class="small">NOVA BLOX ORIGINAL · CONTROLES TÁCTILES Y TECLADO</p>
 </div></section>
 <section id="levelScreen" class="screen hidden"><div class="panel"><h2>SELECCIONAR NIVEL</h2><p class="sub">22 niveles principales · Completa uno para desbloquear el siguiente.</p><div id="levelList" class="levels"></div><button id="levelBack" class="secondary" style="width:100%;margin-top:14px">VOLVER</button></div></section>
 <section id="result" class="screen hidden"><div class="panel"><div id="resultIcon" class="logo" style="font-size:3.4rem">¡GENIAL!</div><h2 id="resultTitle">NIVEL COMPLETADO</h2><p id="resultText" class="sub">100% completado</p><div class="statrow"><span>🏆 Mejor: <b id="resultBest">0%</b></span><span>💎 Intentos: <b id="attempts">1</b></span></div><div class="btns"><button id="retry">↻ REINTENTAR</button><button id="next" class="gold">SIGUIENTE ➜</button><button id="resultHome" class="secondary" style="grid-column:1/-1">MENÚ PRINCIPAL</button></div></div></section>
