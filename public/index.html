@@ -327,7 +327,11 @@
     }
     #shiftLockTouch.active { background: rgba(16,185,129,.95); border-color: #a7f3d0; }
   </style>
-</head>
+<style>
+/* Controles táctiles Nova: evita seleccionar texto al mantener pulsado. */
+#mobileControls,#mobileControls *,.btn-touch,.btn-act,.btn-jump,#gas,#brake{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent;touch-action:none}
+#mobileControls button,#gas,#brake{cursor:pointer;-webkit-user-drag:none;user-drag:none}
+</style></head>
 <body>
   <!-- Intro de video: los controles se conectan después de crear el HTML -->
 <div id="startIntroScreen" style="position:fixed; inset:0; z-index:110; background:radial-gradient(circle at top,#1e3a5f,#070b14 70%); display:flex; align-items:center; justify-content:center; padding:20px;">
