@@ -95,43 +95,50 @@ const driver=document.createElement('div');driver.className='tile';let avatar={n
 }
 function groundAt(x){const amp=customRun?Number(save.customTrack.hill)||55:55;const style=map.id;const rough=style==='moon'?1.55:style==='canyon'?1.28:style==='snow'?.78:1;const a=(Math.sin(x*.006)*amp+Math.sin(x*.014+1.4)*amp*.4+Math.sin(x*.0023)*amp*1.4+Math.sin(x*.027)*amp*.12)*rough;return H*.72-a;}
 function makeCoins(){coinItems=[];const limit=customRun?Number(save.customTrack.length)||8000:26000;for(let x=360;x<limit;x+=250+Math.random()*160){coinItems.push({x,y:groundAt(x)-75-Math.random()*75,taken:false});}}
-function start(cups=false,custom=false){customRun=custom;cupMode=cups;screen='race';running=true;gas=false;brake=false;$('top').style.display='flex';carX=80;carY=groundAt(carX)-42;vx=0;vy=0;angle=0;angular=0;camera=0;dist=0;runCoins=0;runRotbux=0;worldTime=0;flipReward=0;rivals=cups?[{x:70,speed:8.9,color:'#e95b45'},{x:70,speed:9.5,color:'#438ce0'},{x:70,speed:8.4,color:'#e9c34a'}]:[];map=maps.find(m=>m.id===save.map)||maps[0];makeCoins();$('controls').style.display='flex';['home','garageScreen','shopScreen','mapScreen','editorScreen','resultScreen'].forEach(id=>$(id).classList.add('hidden'));$('top').style.display='flex';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
+function start(cups=false,custom=false){
+ customRun=custom;cupMode=cups;screen='race';running=true;gas=false;brake=false;
+ map=maps.find(m=>m.id===save.map)||maps[0];
+ const v=selected(),wheelR=v.id==='monster'?22:(v.id==='tank'||v.id==='tractor'?19:(['moto','scooter','snowmobile'].includes(v.id)?12:15));
+ carX=80;carY=groundAt(carX)-wheelR-3;vx=0;vy=0;angle=0;angular=0;camera=0;dist=0;runCoins=0;runRotbux=0;worldTime=0;flipReward=0;
+ rivals=cups?[{x:70,speed:8.9,color:'#e95b45'},{x:70,speed:9.5,color:'#438ce0'},{x:70,speed:8.4,color:'#e9c34a'}]:[];
+ makeCoins();$('controls').style.display='flex';
+ ['home','garageScreen','shopScreen','mapScreen','editorScreen','resultScreen'].forEach(id=>$(id).classList.add('hidden'));
+ $('top').style.display='flex';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
 function endRun(){if(!running)return;running=false;cancelAnimationFrame(raf);resetChallenges();let reward=Math.floor(runCoins/35)+(save.passes.vip?1:0)+(save.passes.premium?1:0);let bonusText='';if(!cupMode&&!save.dailyClaimed&&dist>=1500){save.dailyClaimed=true;reward+=5;bonusText+=' · Desafío diario +5 Rotbux';}if(!cupMode){save.weeklyDistance=(save.weeklyDistance||0)+Math.floor(dist);if(!save.weeklyClaimed&&save.weeklyDistance>=10000){save.weeklyClaimed=true;reward+=20;bonusText+=' · Evento semanal +20 Rotbux';}}save.coins+=runCoins;save.rotbux+=reward;runRotbux=reward;save.best=Math.max(save.best,Math.floor(dist));persist();refresh();$('resultTitle').textContent=cupMode?'🏁 ¡COPA TERMINADA!':'🏞️ FIN DE AVENTURA';$('resultDistance').textContent=Math.floor(dist)+' m';$('resultCoins').textContent=runCoins+' monedas';$('resultRotbux').textContent='+'+reward+' Rotbux';$('resultMessage').textContent=(cupMode?'Terminaste tu carrera. Mejora el vehículo y vuelve a competir.':'¡Buen recorrido! Cada 35 monedas consigues 1 Rotbux de misión.')+bonusText;show('resultScreen');}
 function loop(t){
  if(!running)return;
  const dt=Math.min(1.5,Math.max(.5,(t-last)/16.667||1));last=t;worldTime+=dt;
  const v=selected(),up=upgrade(),bike=['moto','scooter','snowmobile'].includes(v.id),heavy=['monster','tank','tractor'].includes(v.id);
- const wheelBase=bike?38:(heavy?70:58),wheelR=v.id==='monster'?22:(v.id==='tank'||v.id==='tractor'?19:(bike?12:15));
- const mass=v.mass*(1+up.susp*.018),inertia=Math.max(900,mass*wheelBase*wheelBase*.42);
- const surfaceGrip=map.id==='snow'?.62:map.id==='moon'?.82:map.id==='desert'?.91:1;
- const traction=Math.max(.3,v.grip*(1+up.tires*.075)*surfaceGrip),power=v.torque*(1+up.engine*.09),gravity=map.id==='moon'?.22:.48;
- const c=Math.cos(angle),sn=Math.sin(angle);
- const wheels=[-1,1].map(side=>{
-  const lx=side*wheelBase*.5,wx=carX+c*lx-sn*3,wy=carY+sn*lx+c*3,floor=groundAt(wx),penetration=wy+wheelR-floor;
-  const pointVelocity=vy+angular*lx,spring=Math.max(0,penetration)*.235,damping=pointVelocity*.19;
-  return {side,lx,wx,penetration,normalForce:Math.max(0,Math.min(3.8,spring+damping))};
- });
- const front=wheels[1],rear=wheels[0],normalTotal=front.normalForce+rear.normalForce;
- const slope=Math.atan2(groundAt(carX+wheelBase*.5)-groundAt(carX-wheelBase*.5),wheelBase),onGround=normalTotal>.12;
- const slopeAcceleration=onGround?Math.sin(slope)*gravity*.72:0;
- let drive=gas&&onGround?(.055+power*.052)*traction*Math.max(.22,1-Math.abs(vx)/(bike?13.5:heavy?11:15)):0;
- if(brake)drive-=Math.sign(vx||1)*(.19+(onGround?.08:0));
- const resistance=(onGround?.012:.002)*Math.sign(vx),airDrag=.0018*vx*Math.abs(vx),gripForce=onGround?Math.min(Math.abs(vx)*.035,traction*.12):0;
- vx+=(drive-slopeAcceleration-resistance-airDrag-gripForce*Math.sign(vx))*dt;
- vx*=Math.pow(onGround?.997:.999,dt);
- const maxSpeed=(v.id==='formula'?17:v.id==='sport'?15.2:heavy?11.5:13.8)+up.engine*.2;
- vx=Math.max(-4.2,Math.min(maxSpeed,vx));carX+=vx*dt*2.05;dist=Math.max(0,carX/10);
- vy+=(gravity-normalTotal/mass)*dt;carY+=vy*dt;
- const suspensionTorque=(rear.normalForce-front.normalForce)*(wheelBase*.5),driveTorque=onGround?(gas?-vx*.0012:0):0;
- const airControl=!onGround?(gas?.0042:brake?-.0042:0)*(1+save.tuning.airControl*.14):0;
- angular+=(suspensionTorque/inertia*.8+driveTorque+airControl)*dt;angular*=Math.pow(onGround?.88:.993,dt);angle+=angular*dt;
- if(onGround&&Math.abs(slope-angle)<.018&&Math.abs(angular)<.002){angle+=(slope-angle)*.16;angular*=.72;}
- if(carY>H+200){endRun();return;}
+ const wheelR=v.id==='monster'?22:(v.id==='tank'||v.id==='tractor'?19:(bike?12:15));
+ const wheelBase=bike?38:(heavy?70:58),gravity=map.id==='moon'?.22:.48;
+ const targetY=groundAt(carX)-wheelR-3;
+ const slope=Math.atan2(groundAt(carX+wheelBase*.5)-groundAt(carX-wheelBase*.5),wheelBase);
+ let onGround=false;
+ if(carY>=targetY){
+  carY=targetY;if(vy>0)vy=0;onGround=true;
+  const suspension=1+up.susp*.075+save.tuning.shock*.08;
+  angular+=(slope-angle)*(.055*suspension)-angular*.24;angle+=angular*dt;
+ }else{
+  vy+=gravity*dt;carY+=vy*dt;
+  const airAssist=gas?.0035:brake?-.0035:0;angular+=airAssist*(1+save.tuning.airControl*.12)*dt;
+  angular*=Math.pow(.994,dt);angle+=angular*dt;
+ }
+ const surface=map.id==='snow'?.76:map.id==='desert'?.92:map.id==='moon'?.88:1;
+ const traction=Math.max(.45,v.grip*(1+up.tires*.07)*surface),power=v.torque*(1+up.engine*.08);
+ if(gas&&onGround){const speedLimit=(bike?12.5:heavy?11.5:v.id==='formula'?17:15)+up.engine*.25;vx+=.115*power*traction*Math.max(.25,1-Math.abs(vx)/speedLimit)*dt;}
+ else if(brake&&onGround)vx-=Math.sign(vx||1)*.22*dt;
+ else vx*=Math.pow(onGround?.994:.999,dt);
+ if(onGround)vx-=Math.sin(slope)*gravity*.38*dt;
+ vx=Math.max(-3.8,Math.min(bike?13.5:heavy?12.5:18,vx));
+ carX+=vx*dt*2.15;dist=Math.max(0,carX/10);
+ if(carY>H+160){endRun();return;}
  camera=Math.max(0,carX-W*.28);rivals.forEach(r=>r.x+=r.speed*dt*2.2);
  coinItems.forEach(c=>{const reach=48+save.tuning.magnet*22;if(!c.taken&&Math.hypot(c.x-carX,c.y-carY)<reach){c.taken=true;const got=10+save.tuning.coinBoost*3;runCoins+=got;notify('+'+got+' monedas');}});
  if(Math.abs(angle)>Math.PI*1.85&&Math.abs(vx)>1.2){flipReward+=dt;if(flipReward>35){runCoins+=25;flipReward=0;notify('¡Giro completo! +25 monedas');}}else if(Math.abs(angle)<Math.PI*.7)flipReward=0;
  if(carX>(customRun?Number(save.customTrack.length)*10:24000)||(cupMode&&(carX>6500||rivals.some(r=>r.x>6500)))){endRun();return;}
- $('coinsHud').textContent='🪙 '+(save.coins+runCoins);$('distanceHud').textContent='📍 '+Math.floor(dist)+' m';draw();raf=requestAnimationFrame(loop);
+ $('coinsHud').textContent='🪙 '+(save.coins+runCoins);$('distanceHud').textContent='📍 '+Math.floor(dist)+' m';
+ draw();raf=requestAnimationFrame(loop);
 }
 function draw(){ctx.clearRect(0,0,W,H);const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,map.sky);grad.addColorStop(1,'#e7f4d4');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
  // distant hills
@@ -181,7 +188,7 @@ function draw(){ctx.clearRect(0,0,W,H);const grad=ctx.createLinearGradient(0,0,0
    ctx.fillStyle='#aee8f3';ctx.beginPath();ctx.moveTo(-14,-29);ctx.lineTo(13,-29);ctx.lineTo(26,-13);ctx.lineTo(-19,-13);ctx.closePath();ctx.fill();
    ctx.strokeStyle='#273b39';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-22,-33);ctx.lineTo(-15,-43);ctx.lineTo(20,-43);ctx.lineTo(27,-31);ctx.stroke();
  } if(!['moto','scooter','snowmobile'].includes(v.id)){ctx.fillStyle=save.cosmetics.suit;ctx.fillRect(-2,-43,14,17);ctx.fillStyle=save.cosmetics.helmet;ctx.beginPath();ctx.arc(6,-46,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#243b42';ctx.fillRect(9,-48,6,3);}
- for(const wx of [-base/2,base/2]){ctx.beginPath();ctx.arc(wx,3,wheelR,0,Math.PI*2);ctx.fillStyle='#182326';ctx.fill();ctx.save();ctx.rotate(worldTime*vx*.07);ctx.beginPath();ctx.arc(wx,3,wheelR*.48,0,Math.PI*2);ctx.fillStyle=save.cosmetics.tire==='neon'?'#74f7ef':save.cosmetics.tire==='mud'?'#8b6746':save.cosmetics.tire==='snow'?'#d8f4ff':save.cosmetics.tire==='sport'?'#e4e7eb':'#c4d1bd';ctx.fill();ctx.strokeStyle='#52685c';ctx.lineWidth=2;ctx.stroke();ctx.restore();}
+ for(const wx of [-base/2,base/2]){ctx.beginPath();ctx.arc(wx,3,wheelR,0,Math.PI*2);ctx.fillStyle='#182326';ctx.fill();ctx.save();ctx.rotate(worldTime*vx*.07);ctx.beginPath();ctx.arc(wx,3,wheelR*.48,0,Math.PI*2);ctx.fillStyle=save.cosmetics.tire==='mud'?'#9a7654':save.cosmetics.tire==='snow'?'#dceaf0':save.cosmetics.tire==='sport'?'#aebbc2':'#9aa9a4';ctx.fill();ctx.strokeStyle='#263a3c';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(wx,3,wheelR*.16,0,Math.PI*2);ctx.fillStyle='#34484a';ctx.fill();ctx.restore();}
  ctx.restore();
  ctx.fillStyle='#fff';ctx.font='bold 14px Arial';ctx.fillText((cupMode?'COPA':'AVENTURA')+' · '+Math.floor(dist)+' m',16,Math.max(95,H*.16));
 }
