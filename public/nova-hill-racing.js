@@ -71,17 +71,17 @@ function drawGarage(){
  const el=$('garageList');el.innerHTML='';
  const chosen=selected(),up=upgrade(),hero=document.createElement('div');hero.className='tile';hero.style.cssText='grid-column:1/-1;text-align:center;padding:14px;background:linear-gradient(145deg,#244b3c,#102a31)';
  hero.innerHTML=vehicleArt(chosen)+'<strong style="font-size:1.2rem">'+chosen.name+'</strong><small>VEHÍCULO ACTUAL · Motor '+Math.round(chosen.torque*100)+' · Agarre '+Math.round(chosen.grip*100)+' · Peso '+chosen.mass.toFixed(2)+'</small><div class="vehicle-stats">Motor '+up.engine+'/10 · Neumáticos '+up.tires+'/10 · Suspensión '+up.susp+'/10</div>';
- const art=hero.querySelector('.vehicle-art');if(art)art.style.height='clamp(130px,28vw,210px)';
+ const art=hero.querySelector('.vehicle-art');if(art)art.style.height='clamp(190px,38vw,270px)';
  el.appendChild(hero);
  vehicles.forEach(v=>{
   const owned=save.owned.includes(v.id),d=document.createElement('div');d.className='tile garage-card';
   d.innerHTML=vehicleArt(v)+'<div class="vehicle-row"><div><div class="vehicle-name">'+v.emoji+' '+v.name+'</div><small>'+(owned?(save.car===v.id?'✓ SELECCIONADO':'EN TU GARAJE'):'🔒 '+v.price.toLocaleString('en-US')+' Rotbux')+'</small><div class="vehicle-stats">Potencia '+Math.round(v.torque*100)+' · Tracción '+Math.round(v.grip*100)+' · Masa '+v.mass.toFixed(2)+'</div></div><button>'+(owned?'ELEGIR':'COMPRAR')+'</button></div>';
-  const art=d.querySelector('.vehicle-art');if(art)art.style.height='112px';
+  const art=d.querySelector('.vehicle-art');if(art)art.style.height='clamp(145px,24vw,190px)';
   d.querySelector('button').onclick=()=>{if(owned){save.car=v.id;refresh();drawGarage();}else buyCar(v);};el.appendChild(d);
  });refresh();
 }
 function buyCar(v){if(save.owned.includes(v.id))return;if(save.rotbux<v.price){notify('Te faltan Rotbux.');return;}save.rotbux-=v.price;save.owned.push(v.id);save.car=v.id;save.upgrades[v.id]={engine:0,tires:0,susp:0};persist();drawGarage();drawShop();refresh();notify('¡Vehículo desbloqueado!');}
-function drawShop(){const el=$('shopList');el.innerHTML='';vehicles.filter(v=>v.price>0).forEach(v=>{const owned=save.owned.includes(v.id),d=document.createElement('div');d.className='tile';d.innerHTML=vehicleArt(v)+'<strong>'+v.emoji+' '+v.name+'</strong><small>Vista previa del vehículo · '+v.price.toLocaleString('en-US')+' Rotbux · Potencia '+Math.round(v.torque*100)+' · Tracción '+Math.round(v.grip*100)+'</small><button>'+(owned?'YA EN TU GARAJE':'COMPRAR')+'</button>';const art=d.querySelector('.vehicle-art');if(art)art.style.height='130px';d.querySelector('button').disabled=owned;d.querySelector('button').onclick=()=>buyCar(v);el.appendChild(d);});
+function drawShop(){const el=$('shopList');el.innerHTML='';vehicles.filter(v=>v.price>0).forEach(v=>{const owned=save.owned.includes(v.id),d=document.createElement('div');d.className='tile';d.innerHTML=vehicleArt(v)+'<strong>'+v.emoji+' '+v.name+'</strong><small>Vista previa del vehículo · '+v.price.toLocaleString('en-US')+' Rotbux · Potencia '+Math.round(v.torque*100)+' · Tracción '+Math.round(v.grip*100)+'</small><button>'+(owned?'YA EN TU GARAJE':'COMPRAR')+'</button>';const art=d.querySelector('.vehicle-art');if(art)art.style.height='clamp(155px,26vw,205px)';d.querySelector('button').disabled=owned;d.querySelector('button').onclick=()=>buyCar(v);el.appendChild(d);});
 [{id:'vip',name:'👑 Pase VIP',price:1200,desc:'Insignia VIP, recompensa de monedas +20% y vehículo dorado.'},{id:'premium',name:'⭐ Nova Premium',price:2200,desc:'Recompensas +35%, color especial y acceso a desafíos Premium.'}].forEach(p=>{const d=document.createElement('div');d.className='tile';d.innerHTML='<strong>'+p.name+'</strong><small>'+p.desc+'</small><small>'+p.price.toLocaleString('en-US')+' Rotbux · Permanente</small><button>'+(save.passes[p.id]?'ACTIVADO':'COMPRAR')+'</button>';d.querySelector('button').disabled=save.passes[p.id];d.querySelector('button').onclick=()=>{if(save.rotbux<p.price){notify('No tienes suficientes Rotbux.');return;}save.rotbux-=p.price;save.passes[p.id]=true;persist();drawShop();refresh();notify('¡Pase '+p.id.toUpperCase()+' activado!');};el.appendChild(d);});}
 function drawMaps(){const el=$('mapList');el.innerHTML='';maps.forEach(m=>{const d=document.createElement('div');d.className='tile';d.innerHTML='<strong>🗺️ '+m.name+'</strong><small>'+(save.map===m.id?'Mapa seleccionado':'Terreno: '+(m.id==='moon'?'gravedad ligera':m.id==='snow'?'superficie resbaladiza':m.id==='canyon'?'colinas rocosas':'colinas variables'))+'</small><button>'+(save.map===m.id?'SELECCIONADO':'ELEGIR')+'</button>';d.querySelector('button').onclick=()=>{save.map=m.id;persist();drawMaps();};el.appendChild(d);});}
 const paintOptions=[{v:'#398c59',n:'Verde Nova',p:0},{v:'#e84b3c',n:'Rojo Turbo',p:180},{v:'#2689d8',n:'Azul Cielo',p:180},{v:'#f2c94c',n:'Amarillo Rally',p:220},{v:'#a855f7',n:'Violeta Neón',p:300},{v:'#f3f4f6',n:'Blanco Perla',p:260},{v:'#20242b',n:'Negro Mate',p:260},{v:'#e879b7',n:'Rosa Pop',p:300}];
@@ -99,58 +99,39 @@ function start(cups=false,custom=false){customRun=custom;cupMode=cups;screen='ra
 function endRun(){if(!running)return;running=false;cancelAnimationFrame(raf);resetChallenges();let reward=Math.floor(runCoins/35)+(save.passes.vip?1:0)+(save.passes.premium?1:0);let bonusText='';if(!cupMode&&!save.dailyClaimed&&dist>=1500){save.dailyClaimed=true;reward+=5;bonusText+=' · Desafío diario +5 Rotbux';}if(!cupMode){save.weeklyDistance=(save.weeklyDistance||0)+Math.floor(dist);if(!save.weeklyClaimed&&save.weeklyDistance>=10000){save.weeklyClaimed=true;reward+=20;bonusText+=' · Evento semanal +20 Rotbux';}}save.coins+=runCoins;save.rotbux+=reward;runRotbux=reward;save.best=Math.max(save.best,Math.floor(dist));persist();refresh();$('resultTitle').textContent=cupMode?'🏁 ¡COPA TERMINADA!':'🏞️ FIN DE AVENTURA';$('resultDistance').textContent=Math.floor(dist)+' m';$('resultCoins').textContent=runCoins+' monedas';$('resultRotbux').textContent='+'+reward+' Rotbux';$('resultMessage').textContent=(cupMode?'Terminaste tu carrera. Mejora el vehículo y vuelve a competir.':'¡Buen recorrido! Cada 35 monedas consigues 1 Rotbux de misión.')+bonusText;show('resultScreen');}
 function loop(t){
  if(!running)return;
- const dt=Math.min(1.65,Math.max(.45,(t-last)/16.67||1));last=t;worldTime+=dt;
- const v=selected(),up=upgrade();
- const bike=['moto','scooter','snowmobile'].includes(v.id),heavy=['monster','tank','tractor'].includes(v.id);
- const base=bike?38:heavy?70:58,wheelR=v.id==='monster'?22:v.id==='tank'||v.id==='tractor'?19:bike?12:15;
- const mass=v.mass*(1+up.susp*.025),inertia=Math.max(850,mass*base*base*.34);
- const traction=Math.max(.42,v.grip*(1+up.tires*.085)*(map.id==='snow'?.68:map.id==='moon'?.88:1));
- const power=v.torque*(1+up.engine*.105);
- const gravity=map.id==='moon'?.19:.38;
- const localY=3;
- const c=Math.cos(angle),s=Math.sin(angle);
- const wheelData=[-1,1].map(side=>{
-   const lx=side*base/2,wx=carX+c*lx-s*localY,wy=carY+s*lx+c*localY;
-   const floor=groundAt(wx),penetration=wy+wheelR-floor;
-   const velocityAtWheel=vy+angular*lx;
-   const spring=Math.max(0,penetration)*.105;
-   const damper=Math.max(0,velocityAtWheel)*.12;
-   return {side,wx,penetration,force:Math.max(0,spring-damper)};
+ const dt=Math.min(1.5,Math.max(.5,(t-last)/16.667||1));last=t;worldTime+=dt;
+ const v=selected(),up=upgrade(),bike=['moto','scooter','snowmobile'].includes(v.id),heavy=['monster','tank','tractor'].includes(v.id);
+ const wheelBase=bike?38:(heavy?70:58),wheelR=v.id==='monster'?22:(v.id==='tank'||v.id==='tractor'?19:(bike?12:15));
+ const mass=v.mass*(1+up.susp*.018),inertia=Math.max(900,mass*wheelBase*wheelBase*.42);
+ const surfaceGrip=map.id==='snow'?.62:map.id==='moon'?.82:map.id==='desert'?.91:1;
+ const traction=Math.max(.3,v.grip*(1+up.tires*.075)*surfaceGrip),power=v.torque*(1+up.engine*.09),gravity=map.id==='moon'?.22:.48;
+ const c=Math.cos(angle),sn=Math.sin(angle);
+ const wheels=[-1,1].map(side=>{
+  const lx=side*wheelBase*.5,wx=carX+c*lx-sn*3,wy=carY+sn*lx+c*3,floor=groundAt(wx),penetration=wy+wheelR-floor;
+  const pointVelocity=vy+angular*lx,spring=Math.max(0,penetration)*.235,damping=pointVelocity*.19;
+  return {side,lx,wx,penetration,normalForce:Math.max(0,Math.min(3.8,spring+damping))};
  });
- const front=wheelData[1],back=wheelData[0],contact=front.force+back.force;
- const slope=Math.atan2(groundAt(carX+base*.5)-groundAt(carX-base*.5),base);
- const onGround=contact>0.025;
- let drive=0;
- if(gas)drive=.105*power*traction;
- if(brake)drive-=Math.sign(vx||1)*.22;
- const slopePull=onGround?Math.sin(slope)*.052*mass:0;
- const drag=onGround?.994:.999;
- vx+=(drive-slopePull)*dt;
- vx*=Math.pow(drag,dt);
- const maxSpeed=(v.id==='formula'?15.5:v.id==='sport'?13.8:heavy?10.8:12.2)+up.engine*.16;
- vx=Math.max(-3.5,Math.min(maxSpeed,vx));
- carX+=vx*dt*2.05;dist=Math.max(0,carX/10);
- const springTotal=front.force+back.force;
- vy+=(gravity-springTotal/mass)*dt;
- carY+=vy*dt;
- const springTorque=(front.force-back.force)*(base*.5);
- const driveTorque=onGround?(gas?-.0016*vx:0):0;
- const airTorque=!onGround?(gas?.0032:brake?-.0032:0)*(1+save.tuning.airControl*.12):0;
- angular+=(springTorque/inertia*.9+driveTorque+airTorque)*dt;
- angular*=Math.pow(onGround?.91:.995,dt);
- angle+=angular*dt;
- if(onGround&&Math.abs(slope-angle)<.012&&Math.abs(angular)<.0015){angle=slope;angular*=.25;}
+ const front=wheels[1],rear=wheels[0],normalTotal=front.normalForce+rear.normalForce;
+ const slope=Math.atan2(groundAt(carX+wheelBase*.5)-groundAt(carX-wheelBase*.5),wheelBase),onGround=normalTotal>.12;
+ const slopeAcceleration=onGround?Math.sin(slope)*gravity*.72:0;
+ let drive=gas&&onGround?(.055+power*.052)*traction*Math.max(.22,1-Math.abs(vx)/(bike?13.5:heavy?11:15)):0;
+ if(brake)drive-=Math.sign(vx||1)*(.19+(onGround?.08:0));
+ const resistance=(onGround?.012:.002)*Math.sign(vx),airDrag=.0018*vx*Math.abs(vx),gripForce=onGround?Math.min(Math.abs(vx)*.035,traction*.12):0;
+ vx+=(drive-slopeAcceleration-resistance-airDrag-gripForce*Math.sign(vx))*dt;
+ vx*=Math.pow(onGround?.997:.999,dt);
+ const maxSpeed=(v.id==='formula'?17:v.id==='sport'?15.2:heavy?11.5:13.8)+up.engine*.2;
+ vx=Math.max(-4.2,Math.min(maxSpeed,vx));carX+=vx*dt*2.05;dist=Math.max(0,carX/10);
+ vy+=(gravity-normalTotal/mass)*dt;carY+=vy*dt;
+ const suspensionTorque=(rear.normalForce-front.normalForce)*(wheelBase*.5),driveTorque=onGround?(gas?-vx*.0012:0):0;
+ const airControl=!onGround?(gas?.0042:brake?-.0042:0)*(1+save.tuning.airControl*.14):0;
+ angular+=(suspensionTorque/inertia*.8+driveTorque+airControl)*dt;angular*=Math.pow(onGround?.88:.993,dt);angle+=angular*dt;
+ if(onGround&&Math.abs(slope-angle)<.018&&Math.abs(angular)<.002){angle+=(slope-angle)*.16;angular*=.72;}
  if(carY>H+200){endRun();return;}
- camera=Math.max(0,carX-W*.28);
- rivals.forEach(r=>r.x+=r.speed*dt*2.2);
- coinItems.forEach(c=>{
-   const reach=48+save.tuning.magnet*22;
-   if(!c.taken&&Math.hypot(c.x-carX,c.y-carY)<reach){c.taken=true;const got=10+save.tuning.coinBoost*3;runCoins+=got;notify('+'+got+' monedas');}
- });
+ camera=Math.max(0,carX-W*.28);rivals.forEach(r=>r.x+=r.speed*dt*2.2);
+ coinItems.forEach(c=>{const reach=48+save.tuning.magnet*22;if(!c.taken&&Math.hypot(c.x-carX,c.y-carY)<reach){c.taken=true;const got=10+save.tuning.coinBoost*3;runCoins+=got;notify('+'+got+' monedas');}});
  if(Math.abs(angle)>Math.PI*1.85&&Math.abs(vx)>1.2){flipReward+=dt;if(flipReward>35){runCoins+=25;flipReward=0;notify('¡Giro completo! +25 monedas');}}else if(Math.abs(angle)<Math.PI*.7)flipReward=0;
  if(carX>(customRun?Number(save.customTrack.length)*10:24000)||(cupMode&&(carX>6500||rivals.some(r=>r.x>6500)))){endRun();return;}
- $('coinsHud').textContent='🪙 '+(save.coins+runCoins);$('distanceHud').textContent='📍 '+Math.floor(dist)+' m';
- draw();raf=requestAnimationFrame(loop);
+ $('coinsHud').textContent='🪙 '+(save.coins+runCoins);$('distanceHud').textContent='📍 '+Math.floor(dist)+' m';draw();raf=requestAnimationFrame(loop);
 }
 function draw(){ctx.clearRect(0,0,W,H);const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,map.sky);grad.addColorStop(1,'#e7f4d4');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
  // distant hills
@@ -212,12 +193,12 @@ $('upgradeEngine').onclick=()=>upgradePart('engine');$('upgradeTires').onclick=(
 $('daily').onclick=()=>{resetChallenges();notify(save.dailyClaimed?'Desafío diario completado.':'Alcanza 1,500 m en una aventura para ganar 5 Rotbux.');};$('weeklyInfo').onclick=()=>notify(save.weeklyClaimed?'Evento semanal completado.':('Llevas '+save.weeklyDistance+' de 10,000 m. Premio: 20 Rotbux.'));$('trackEditor').onclick=()=>{const t=save.customTrack||{length:8000,hill:55};$('trackLength').value=t.length;$('trackHill').value=t.hill;$('trackLengthLabel').textContent=t.length.toLocaleString('en-US')+' m';$('trackHillLabel').textContent=t.hill>80?'Difícil':t.hill>50?'Media':'Suave';show('editorScreen');};$('trackLength').oninput=()=>{$('trackLengthLabel').textContent=Number($('trackLength').value).toLocaleString('en-US')+' m';};$('trackHill').oninput=()=>{$('trackHillLabel').textContent=Number($('trackHill').value)>80?'Difícil':Number($('trackHill').value)>50?'Media':'Suave';};$('saveTrack').onclick=()=>{save.customTrack={length:Number($('trackLength').value),hill:Number($('trackHill').value)};persist();notify('¡Pista guardada!');};$('testTrack').onclick=()=>{save.customTrack={length:Number($('trackLength').value),hill:Number($('trackHill').value)};persist();start(false,true);};$('editorBack').onclick=backHome;$('returnHub').onclick=()=>{persist();location.href='/';};
 function hold(el,on,off){
  el.style.touchAction='none';el.style.userSelect='none';el.style.webkitUserSelect='none';el.style.webkitTouchCallout='none';el.setAttribute('draggable','false');
- ['contextmenu','selectstart','dragstart'].forEach(ev=>el.addEventListener(ev,e=>e.preventDefault()));
+ ['contextmenu','selectstart','dragstart','dblclick'].forEach(ev=>el.addEventListener(ev,e=>e.preventDefault()));
  el.addEventListener('pointerdown',e=>{e.preventDefault();if(el.setPointerCapture)el.setPointerCapture(e.pointerId);on();});
- el.addEventListener('touchstart',e=>{e.preventDefault();on();},{passive:false});
- ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel'].forEach(ev=>el.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault();off();},{passive:false}));
+ ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>el.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault();off();}));
 }
 hold($('gas'),()=>gas=true,()=>gas=false);hold($('brake'),()=>brake=true,()=>brake=false);
-addEventListener('keydown',e=>{if(e.code==='ArrowRight'||e.code==='KeyD')gas=true;if(e.code==='ArrowLeft'||e.code==='KeyA')brake=true;if(e.code==='Escape'&&running)endRun();});addEventListener('keyup',e=>{if(e.code==='ArrowRight'||e.code==='KeyD')gas=false;if(e.code==='ArrowLeft'||e.code==='KeyA')brake=false;});
+addEventListener('keydown',e=>{if(e.code==='ArrowRight'||e.code==='KeyD')gas=true;if(e.code==='ArrowLeft'||e.code==='KeyA')brake=true;if(e.code==='Escape'&&running)endRun();});
+addEventListener('keyup',e=>{if(e.code==='ArrowRight'||e.code==='KeyD')gas=false;if(e.code==='ArrowLeft'||e.code==='KeyA')brake=false;});
 $('top').style.display='none';refresh();draw();
 })();
