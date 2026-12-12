@@ -1484,19 +1484,16 @@ window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
 });
 
-document.querySelectorAll('.btn-touch').forEach((btn) => {
-  btn.addEventListener('touchstart', (e) => { e.preventDefault(); if (!isPaused) keys[btn.dataset.key] = true; });
-  btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[btn.dataset.key] = false; });
-});
-document.getElementById('jumpTouch').addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  if (!isPaused && myData.onGround && !activeCar) { myData.vy = 0.29 * (window.multSalto || 1); myData.onGround = false; }
-});
-document.getElementById('actionTouch').addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  interactAction();
-});
-
+function bindHoldControl(btn,down,up){
+ btn.style.touchAction='none';btn.style.userSelect='none';btn.style.webkitUserSelect='none';btn.style.webkitTouchCallout='none';btn.setAttribute('draggable','false');
+ ['contextmenu','selectstart','dragstart'].forEach(type=>btn.addEventListener(type,e=>e.preventDefault()));
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();if(btn.setPointerCapture)btn.setPointerCapture(e.pointerId);down();});
+ ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(type=>btn.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();up&&up();}));
+}
+document.querySelectorAll('.btn-touch').forEach(btn=>bindHoldControl(btn,()=>{if(!isPaused)keys[btn.dataset.key]=true;},()=>{keys[btn.dataset.key]=false;}));
+bindHoldControl(document.getElementById('jumpTouch'),()=>{if(!isPaused&&myData.onGround&&!activeCar){myData.vy=0.29*(window.multSalto||1);myData.onGround=false;}});
+document.getElementById('actionTouch').addEventListener('pointerdown',e=>{e.preventDefault();interactAction();});
+document.getElementById('actionTouch').addEventListener('contextmenu',e=>e.preventDefault());
 const chatForm = document.getElementById('chatForm');
 const chatInput = document.getElementById('chatInput');
 const messagesDiv = document.getElementById('messages');
